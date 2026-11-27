@@ -1069,6 +1069,137 @@ HEROES = [
             },
         }],
     },
+    {
+        "id": "light_dark",
+        "name": "光暗双生",
+        "class_name": "双面裁决者",
+        "tagline": "是谁说，光与暗不能共存呢？",
+        "initial": "光",
+        "accent": "light_dark",
+        "price": 3000,
+        "palette": {"main": "#b388ff", "light": "#ffe9a8", "dark": "#2b1b4d"},
+        "stats": {"攻击": 85, "防御": 60, "机动": 82},
+        "combat": {
+            "speed": 235,
+            "basic_range": 300,
+            "basic_damage": 14,
+            "basic_effect": "",
+            "basic_effect_turns": 0,
+            "basic_beam": {"color": "#d9b3ff", "duration": 0.2},
+            "basic_restore_label": "RANGED_RESTORE",
+            "bot_skill_effect": "眩晕",
+            "bot_skill_effect_turns": 0.6,
+            "bot_skill_damage_scale": 2,
+            "thorns_damage": 0,
+        },
+        "passive": {
+            "id": "ld_duality_charge",
+            "charge_duration": 30,
+            "charge_max": 1,
+        },
+        "skills": [
+            {
+                "id": "ld-ult",
+                "name": "光暗裁决",
+                "description": "消耗光/暗充能 · 四种截然不同的大招",
+                "kind": "大招",
+                "target": "self",
+                "action": "ld_ultimate",
+                "cost": 65,
+                "cooldown": 18,
+                "damage": 20,
+                "radius": 300,
+                "effect": "",
+                "effect_turns": 0,
+                "sword_count": 3,
+                "sword_duration": 5,
+                "sword_damage": 12,
+                "sword_end_damage": 0,
+                "burn_damage": 5,
+                "light_interval": 1,
+                "light_radius_multiplier": 2,
+                "overflow_damage": 0,
+                "dark_interval": 0.5,
+                "dark_damage": 18,
+                "dark_execute_ratio": 0.3,
+                "dark_execute_chance": 0.3,
+                "dark_kill_chance": 0,
+                "dark_targets": 1,
+                "dual_interval": 0.5,
+                "dual_damage": 60,
+                "dual_explode": 0,
+                "dual_confession_chance": 0,
+                "dual_instant": 0,
+                "tier_effects": {
+                    2: {
+                        "label": "6把剑 · 圣光半秒一层 · 暗流5%斩杀 · 共存引爆",
+                        "patch": {
+                            "sword_count": {"set": 6},
+                            "light_interval": {"set": 0.5},
+                            "overflow_damage": {"set": 20},
+                            "dark_kill_chance": {"set": 0.05},
+                            "dual_explode": {"set": 1},
+                            "dual_confession_chance": {"set": 0.1},
+                        },
+                    },
+                    3: {
+                        "label": "9把剑与飞出 · 四倍叠层 · 暗流双目标 · 首层全体忏悔",
+                        "patch": {
+                            "sword_count": {"set": 9},
+                            "sword_end_damage": {"set": 50},
+                            "light_interval": {"set": 0.25},
+                            "overflow_damage": {"set": 40},
+                            "dark_interval": {"set": 0.25},
+                            "dark_targets": {"set": 2},
+                            "dual_instant": {"set": 1},
+                        },
+                    },
+                },
+            },
+            {
+                "id": "ld-star",
+                "name": "光·闪亮星梦",
+                "description": "最近敌人处放下星梦 · 吸引并持续伤害",
+                "kind": "小技能",
+                "target": "self",
+                "action": "ld_star_dream",
+                "cost": 30,
+                "cooldown": 11,
+                "damage": 12,
+                "radius": 300,
+                "effect": "",
+                "effect_turns": 0,
+                "dream_duration": 5,
+                "dream_count": 1,
+                "dream_interval": 0.5,
+                "tier_effects": {
+                    2: {"label": "吸引范围 300 → 450", "patch": {"radius": {"add": 150}}},
+                    3: {"label": "放下2个星梦 · 双重吸引即死", "patch": {"dream_count": {"set": 2}}},
+                },
+            },
+            {
+                "id": "ld-night",
+                "name": "暗·黑夜骄子",
+                "description": "眩晕与击退交替 · 越近伤害越高",
+                "kind": "小技能",
+                "target": "self",
+                "action": "ld_night_prince",
+                "cost": 35,
+                "cooldown": 12,
+                "damage": 20,
+                "radius": 300,
+                "effect": "",
+                "effect_turns": 0,
+                "night_duration": 3,
+                "night_interval": 0.5,
+                "extra_tick": 0,
+                "tier_effects": {
+                    2: {"label": "频率翻倍：0.25秒交替", "patch": {"night_interval": {"set": 0.25}}},
+                    3: {"label": "持续期间高频小量伤害", "patch": {"extra_tick": {"set": 1}}},
+                },
+            },
+        ],
+    },
 ]
 
 
@@ -1863,6 +1994,12 @@ def apply_player_attack(room, attacker, attack, now):
             else:
                 effect = "眩晕"
                 effect_duration = skill.get("stun_turns") or 0
+        elif action in ("ld_star_dream", "ld_night_prince", "ld_ultimate"):
+            # 光暗双生：duel 服务端只做简化范围结算，持续形态由客户端呈现。
+            damage = (skill.get("damage") or 12) * (3 if action == "ld_ultimate" else 1)
+            attack_range = (skill.get("radius") or 300) * (2 if action == "ld_ultimate" else 1)
+            effect = skill.get("effect", "")
+            effect_duration = skill.get("effect_turns", 0)
         elif action == "last_stand":
             # 纯防御技能：服务端只写自身减伤与免控标记，不结算伤害。
             attacker["stand_reduction"] = skill.get("self_reduction") or 0.8

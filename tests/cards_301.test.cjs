@@ -207,6 +207,44 @@ const VOLT2_SKILLS = [
   },
 ];
 
+const LD_SKILLS = [
+  {
+    id: "ld-ult", name: "光暗裁决", kind: "大招", target: "self", action: "ld_ultimate",
+    cost: 65, cooldown: 18, damage: 20, radius: 300, effect: "", effect_turns: 0,
+    sword_count: 3, sword_duration: 5, sword_damage: 12, sword_end_damage: 0, burn_damage: 5,
+    light_interval: 1, light_radius_multiplier: 2, overflow_damage: 0,
+    dark_interval: 0.5, dark_damage: 18, dark_execute_ratio: 0.3, dark_execute_chance: 0.3,
+    dark_kill_chance: 0, dark_targets: 1,
+    dual_interval: 0.5, dual_damage: 60, dual_explode: 0, dual_confession_chance: 0, dual_instant: 0,
+    tier_effects: {
+      2: { label: "t2", patch: { sword_count: { set: 6 }, light_interval: { set: 0.5 },
+        overflow_damage: { set: 20 }, dark_kill_chance: { set: 0.05 },
+        dual_explode: { set: 1 }, dual_confession_chance: { set: 0.1 } } },
+      3: { label: "t3", patch: { sword_count: { set: 9 }, sword_end_damage: { set: 50 },
+        light_interval: { set: 0.25 }, overflow_damage: { set: 40 },
+        dark_interval: { set: 0.25 }, dark_targets: { set: 2 }, dual_instant: { set: 1 } } },
+    },
+  },
+  {
+    id: "ld-star", name: "光·闪亮星梦", kind: "小技能", target: "self", action: "ld_star_dream",
+    cost: 30, cooldown: 11, damage: 12, radius: 300, effect: "", effect_turns: 0,
+    dream_duration: 5, dream_count: 1, dream_interval: 0.5,
+    tier_effects: {
+      2: { label: "t2", patch: { radius: { add: 150 } } },
+      3: { label: "t3", patch: { dream_count: { set: 2 } } },
+    },
+  },
+  {
+    id: "ld-night", name: "暗·黑夜骄子", kind: "小技能", target: "self", action: "ld_night_prince",
+    cost: 35, cooldown: 12, damage: 20, radius: 300, effect: "", effect_turns: 0,
+    night_duration: 3, night_interval: 0.5, extra_tick: 0,
+    tier_effects: {
+      2: { label: "t2", patch: { night_interval: { set: 0.25 } } },
+      3: { label: "t3", patch: { extra_tick: { set: 1 } } },
+    },
+  },
+];
+
 const HEROES = {
   blood_reaper: {
     id: "blood_reaper", name: "血月死神", initial: "血", accent: "blood",
@@ -268,6 +306,21 @@ const HEROES = {
       stack_required: 3, stack_effect: "frenzy", frenzy_turns: 3, frenzy_damage_scale: 1.5,
     },
     stats: { 攻击: 86, 防御: 55, 机动: 85 }, skills: VOLT2_SKILLS, price: 0, locked: false,
+  },
+  light_dark: {
+    id: "light_dark", name: "光暗双生", initial: "光", accent: "light_dark",
+    palette: { main: "#b388ff", light: "#ffe9a8", dark: "#2b1b4d" }, defense: 60,
+    combat: {
+      speed: 235, basic_range: 300, basic_damage: 14, basic_effect: "",
+      basic_effect_turns: 0, basic_beam: { color: "#d9b3ff", duration: 0.2 },
+      basic_restore_label: "RANGED_RESTORE", basic_hit_message: "命中，造成 {damage} 点伤害。",
+      bot_skill_effect: "眩晕", bot_skill_effect_turns: 0.6, bot_skill_damage_scale: 2, thorns_damage: 0,
+    },
+    passive: {
+      id: "ld_duality_charge", name: "光暗充能", description: "d",
+      charge_duration: 30, charge_max: 1,
+    },
+    stats: { 攻击: 85, 防御: 60, 机动: 82 }, skills: LD_SKILLS, price: 0, locked: false,
   },
 };
 
@@ -332,7 +385,7 @@ function makeApi(heroId, mapTheme = "city") {
   sandbox.window.__GRAPPLE_TEST_HOOK__ = true;
   sandbox.window.MAP_CONFIG = {
     heroId, name: hero.name, playerName: "测试", initial: hero.initial, accent: hero.accent,
-    roster: [hero], mapTheme, skills: hero.skills, locale: LOCALE,
+    roster: [hero], mapTheme, skills: JSON.parse(JSON.stringify(hero.skills)), locale: LOCALE,
     duel: false, arena: false, defense: hero.defense, equipmentBonuses: {}, multiplayer: null,
   };
   vm.createContext(sandbox);
@@ -811,6 +864,204 @@ const VOLT2_CARDS = ["volt2-free-discs", "volt2-dj", "volt2-octa-wave", "volt2-d
   check("劲爆DJ脉冲 3 秒后结束", api.getVolt2CardState().djPulses === 0, api.getVolt2CardState().djPulses);
 }
 
+/* ==================== 光暗双生专属卡与四形态大招 ==================== */
+const LD_CARD_IDS = ["ld-confession", "ld-interweave", "ld-charge-cap", "ld-gratitude", "ld-fate"];
+{
+  const { api } = makeApi("light_dark", "neon_beach");
+  const ids = api.getUpgradePoolIds();
+  check("光暗双生卡池含 5 张专属卡", LD_CARD_IDS.every((id) => ids.includes(id)), ids);
+  const other = makeApi("tech", "neon_beach").api.getUpgradePoolIds();
+  check("光暗双生卡不会出现在其它英雄卡池", LD_CARD_IDS.every((id) => !other.includes(id)), other);
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerEnergy(100);
+  api.castSkill(1);
+  check("一技能为光充能", api.getLdState().lightCharge === 1, api.getLdState());
+  api.castSkill(2);
+  check("二技能为暗充能", api.getLdState().darkCharge === 1, api.getLdState());
+  for (let i = 0; i < 1900; i += 1) { step(0.016); api.setPlayerHp(100); }
+  const state = api.getLdState();
+  check("充能 30 秒后清空", state.lightCharge === 0 && state.darkCharge === 0, JSON.stringify(state));
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerPosition(300, 300);
+  api.setPlayerEnergy(100);
+  api.spawnEnemy(400, 300, 500);
+  api.castSkill(1);
+  const state = api.getLdState();
+  check("星梦在最近敌人处生成", state.dreams === 1 && near(state.dreamPositions[0].x, 400, 1), state.dreamPositions);
+  for (let i = 0; i < 330; i += 1) step(0.016);
+  check("星梦 5 秒后消失", api.getLdState().dreams === 0, api.getLdState().dreams);
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerPosition(300, 300);
+  api.setPlayerEnergy(100);
+  api.applySkillTier("ld-star", 3);
+  api.spawnEnemy(400, 300, 500);
+  api.spawnEnemy(412, 300, 500);
+  api.castSkill(1);
+  step(0.016);
+  check("三阶放下两个星梦", api.getLdState().dreams === 2, api.getLdState().dreams);
+  check("双重吸引当场击杀", api.getEnemyHp(0) === 0 && api.getEnemyHp(1) === 0, [api.getEnemyHp(0), api.getEnemyHp(1)]);
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerPosition(300, 300);
+  api.setPlayerEnergy(100);
+  api.spawnEnemy(360, 300, 500);
+  api.castSkill(2);
+  check("黑夜骄子起手为眩晕", api.getLdState().nightPhase === "stun", api.getLdState());
+  for (let i = 0; i < 38; i += 1) step(0.016);
+  const mid = api.getLdState();
+  check("黑夜骄子切到击退拍", mid.nightPhase === "knock", mid);
+  check("黑夜骄子造成伤害", api.getEnemyHp(0) < 500, api.getEnemyHp(0));
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerEnergy(100);
+  api.castSkill(0);
+  check("无充能释放光暗剑", api.getLdState().ultMode === "swords" && api.getLdSwords() === 3, api.getLdState());
+  for (let i = 0; i < 330; i += 1) step(0.016);
+  check("光暗剑 5 秒后结束", api.getLdState().ultMode === "none", api.getLdState());
+}
+{
+  const { api } = makeApi("light_dark", "neon_beach");
+  api.setPlayerEnergy(100);
+  api.applySkillTier("ld-ult", 3);
+  api.castSkill(0);
+  check("三阶光暗剑 9 把", api.getLdSwords() === 9, api.getLdSwords());
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerPosition(300, 300);
+  api.setPlayerEnergy(100);
+  api.spawnEnemy(400, 300, 1000);
+  api.setLdCharge(1, 0);
+  api.castSkill(0);
+  check("光充能释放圣光现", api.getLdState().ultMode === "light", api.getLdState());
+  for (let i = 0; i < 70; i += 1) step(0.016);
+  check("圣光现叠一层恨", api.getLdEnemyStacks(0).hate === 1, JSON.stringify(api.getLdEnemyStacks(0)));
+  for (let i = 0; i < 135; i += 1) step(0.016);
+  const stacks = api.getLdEnemyStacks(0);
+  check("恨满 3 层陷入忏悔", stacks.hate === 3 && stacks.repent > 0, stacks);
+}
+{
+  const original = Math.random;
+  Math.random = () => 0.1;
+  try {
+    const { api, step } = makeApi("light_dark", "neon_beach");
+    api.setPlayerPosition(300, 300);
+    api.setPlayerEnergy(100);
+    api.spawnEnemy(400, 300, 1000);
+    api.setLdCharge(0, 1);
+    api.castSkill(0);
+    check("暗充能释放暗流涌", api.getLdState().ultMode === "dark", api.getLdState());
+    for (let i = 0; i < 40; i += 1) step(0.016);
+    check("暗流涌触发巨额伤害", api.getEnemyHp(0) <= 682, api.getEnemyHp(0));
+  } finally {
+    Math.random = original;
+  }
+}
+{
+  const original = Math.random;
+  Math.random = () => 0.1;
+  try {
+    const { api, step } = makeApi("light_dark", "neon_beach");
+    api.setPlayerPosition(300, 300);
+    api.setPlayerEnergy(100);
+    api.spawnEnemy(400, 300, 600);
+    api.setLdCharge(1, 1);
+    api.castSkill(0);
+    const state = api.getLdState();
+    check("双充能释放共存并只消耗一格", state.ultMode === "dual" && state.lightCharge === 0 && state.darkCharge === 1, state);
+    api.setLdEnemyStacks(0, 2, 2, 0);
+    for (let i = 0; i < 35; i += 1) step(0.016);
+    const stacks = api.getLdEnemyStacks(0);
+    check("双色达 2 层造成巨额伤害并忏悔", api.getEnemyHp(0) < 600 && stacks.repent > 0, [api.getEnemyHp(0), stacks]);
+  } finally {
+    Math.random = original;
+  }
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerPosition(300, 300);
+  api.setPlayerEnergy(100);
+  api.applySkillTier("ld-ult", 3);
+  api.spawnEnemy(360, 300, 600);
+  api.setLdCharge(1, 1);
+  api.castSkill(0);
+  for (let i = 0; i < 35; i += 1) step(0.016);
+  check("三阶共存首次叠层全体忏悔", api.getLdEnemyStacks(0).repent > 0, api.getLdEnemyStacks(0));
+}
+{
+  const original = Math.random;
+  Math.random = () => 0.1;
+  try {
+    const { api, step } = makeApi("light_dark", "neon_beach");
+    api.setPlayerPosition(300, 300);
+    api.spawnEnemy(400, 300, 500);
+    api.spawnEnemy(470, 300, 500);
+    api.forceLdRepent(0);
+    api.applyUpgrade("ld-confession");
+    for (let i = 0; i < 70; i += 1) step(0.016);
+    check("忏悔圣教传播给附近敌人", api.getLdEnemyStacks(1).repent > 0, api.getLdEnemyStacks(1));
+  } finally {
+    Math.random = original;
+  }
+}
+{
+  const original = Math.random;
+  Math.random = () => 0.01;
+  try {
+    const { api, step } = makeApi("light_dark", "neon_beach");
+    api.setPlayerPosition(300, 300);
+    api.spawnEnemy(380, 300, 500);
+    api.applyUpgrade("ld-interweave");
+    api.basicAttack();
+    check("光暗交织给普攻附加灼烧", api.getLdEnemyStacks(0).burn > 0, api.getLdEnemyStacks(0));
+    for (let i = 0; i < 70; i += 1) step(0.016);
+    check("普攻灼烧每秒造成伤害", api.getEnemyHp(0) < 500, api.getEnemyHp(0));
+    check("普攻灼烧可造成忏悔", api.getLdEnemyStacks(0).repent > 0, api.getLdEnemyStacks(0));
+  } finally {
+    Math.random = original;
+  }
+}
+{
+  const { api } = makeApi("light_dark", "neon_beach");
+  api.setPlayerEnergy(100);
+  api.applyUpgrade("ld-charge-cap");
+  const state = api.getLdState();
+  check("充能扩容上限 2 与 60 秒", state.chargeMax === 2 && state.chargeDuration === 60, state);
+  api.setLdCharge(2, 2);
+  api.castSkill(0);
+  const after = api.getLdState();
+  check("扩容后大招仍只消耗一格", after.ultMode === "dual" && after.lightCharge === 1 && after.darkCharge === 2, after);
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerPosition(300, 300);
+  api.spawnEnemy(500, 300, 500);
+  api.forceLdRepent(0);
+  api.applyUpgrade("ld-gratitude");
+  api.setPlayerHp(50);
+  for (let i = 0; i < 70; i += 1) step(0.016);
+  check("感激每秒回复生命", api.getPlayerHp() > 50, api.getPlayerHp());
+}
+{
+  const { api } = makeApi("light_dark", "neon_beach");
+  api.setPlayerHp(100);
+  api.applyUpgrade("ld-fate");
+  check("天命将至伤害与吸血翻倍", near(api.getTechDamageMultiplier(), 2, 0.001) && api.getLifesteal() >= 1, [api.getTechDamageMultiplier(), api.getLifesteal()]);
+  api.damagePlayer(10);
+  const afterFirst = api.getPlayerHp();
+  api.damagePlayer(10);
+  check("天命将至受伤逐次翻倍", (100 - afterFirst) < (afterFirst - api.getPlayerHp()) * 0.6, [afterFirst, api.getPlayerHp()]);
+  check("天命倍率推进到 8", near(api.getLdState().fateMultiplier, 4, 0.001), api.getLdState().fateMultiplier);
+}
+
 /* ==================== resetAll 隔离 ==================== */
 {
   const { api } = makeApi("blood_reaper");
@@ -839,6 +1090,16 @@ const VOLT2_CARDS = ["volt2-free-discs", "volt2-dj", "volt2-octa-wave", "volt2-d
   check("resetAll 重置唱片倍率", near(state.countMultiplier, 1, 0.001) && near(state.killBonus, 0, 0.001), state);
   check("resetAll 重置音浪与DJ状态", !state.octaWave && !state.bigWave && !state.dj && state.djPulses === 0, state);
 }
+{
+  const { api } = makeApi("light_dark", "neon_beach");
+  LD_CARD_IDS.forEach((id) => api.applyUpgrade(id));
+  api.setLdCharge(1, 1);
+  api.resetAll();
+  const state = api.getLdState();
+  check("resetAll 清空光暗双生卡", api.getSelectedUpgradeIds().length === 0);
+  check("resetAll 重置光暗充能", state.lightCharge === 0 && state.darkCharge === 0, state);
+  check("resetAll 重置光暗卡状态", Object.values(state.cards).every((value) => value === false), state.cards);
+}
 
 /* ==================== 三语 locale 一致性 ==================== */
 {
@@ -849,7 +1110,8 @@ const VOLT2_CARDS = ["volt2-free-discs", "volt2-dj", "volt2-octa-wave", "volt2-d
   });
   const cardIds = ["crit", "blood-thirst", "blood-burn", "blood-chain", "blood-death-song", "blood-soul-reap",
     "tech-smart", "tech-shock", "tech-zero-one", "tech-rampage", "tech-infinite",
-    "volt2-free-discs", "volt2-dj", "volt2-octa-wave", "volt2-disc-flood", "volt2-big-wave"];
+    "volt2-free-discs", "volt2-dj", "volt2-octa-wave", "volt2-disc-flood", "volt2-big-wave",
+    "ld-confession", "ld-interweave", "ld-charge-cap", "ld-gratitude", "ld-fate"];
   cardIds.forEach((id) => {
     check(`三语都有卡 ${id}`, langs.every((lang) => {
       const card = data[lang].upgrades[id];

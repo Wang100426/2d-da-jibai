@@ -1103,7 +1103,8 @@ function enemySlowMultiplier(enemy, regularSlowMultiplier = 0.45) {
     const dualToneRatio = [25, 35, 60, 90].reduce((strongest, ratio) => enemy.effects[`双音减速${ratio}`] ? Math.max(strongest, ratio / 100) : strongest, 0);
     const ratioSlow = [20, 33, 50].reduce((strongest, ratio) => enemy.effects[`比例减速${ratio}`] ? Math.max(strongest, ratio / 100) : strongest, 0);
     const haste = enemy.effects["年夜饭加速"] > 0 ? 1.2 : 1;
-    return Math.min(normalSlow, starSlow, 1 - dualToneRatio, 1 - ratioSlow) * haste;
+    const hateSlow = 1 - Math.min(3, enemy.hateStacks || 0) * 0.1;
+    return Math.min(normalSlow, starSlow, 1 - dualToneRatio, 1 - ratioSlow) * haste * hateSlow;
 }
 /** 最后防线：敌方攻击速度按固定比例削弱（30%）。 */
 function enemyAttackSpeedMultiplier(enemy) {
@@ -1646,6 +1647,63 @@ const heroUpgradePool = {
             apply: () => { volt2BigWave = true; },
         },
     ],
+    /** 光暗双生专属卡：忏悔圣教 / 光暗交织 / 充能扩容 / 感激 / 天命将至。 */
+    light_dark: [
+        {
+            id: "ld-confession",
+            name: locale.upgrades["ld-confession"].name,
+            description: locale.upgrades["ld-confession"].description,
+            once: true,
+            heroId: "light_dark",
+            apply: () => { ldConfessionSpread = true; },
+        },
+        {
+            id: "ld-interweave",
+            name: locale.upgrades["ld-interweave"].name,
+            description: locale.upgrades["ld-interweave"].description,
+            once: true,
+            heroId: "light_dark",
+            apply: () => { ldInterweave = true; },
+        },
+        {
+            id: "ld-charge-cap",
+            name: locale.upgrades["ld-charge-cap"].name,
+            description: locale.upgrades["ld-charge-cap"].description,
+            once: true,
+            heroId: "light_dark",
+            apply: () => {
+                ldChargeExpand = true;
+                ldChargeMax = 2;
+                ldChargeDuration = 60;
+                if (ldLightCharge > 0)
+                    ldLightChargeTimer = 60;
+                if (ldDarkCharge > 0)
+                    ldDarkChargeTimer = 60;
+            },
+        },
+        {
+            id: "ld-gratitude",
+            name: locale.upgrades["ld-gratitude"].name,
+            description: locale.upgrades["ld-gratitude"].description,
+            once: true,
+            heroId: "light_dark",
+            apply: () => { ldGratitude = true; },
+        },
+        {
+            id: "ld-fate",
+            name: locale.upgrades["ld-fate"].name,
+            description: locale.upgrades["ld-fate"].description,
+            once: true,
+            heroId: "light_dark",
+            apply: () => {
+                ldFateActive = true;
+                playerState.damageMultiplier *= 2;
+                // 基础吸血为 0 时翻倍仍是 0，给 100% 保底，否则这张卡的一半效果不存在。
+                playerState.lifesteal = Math.min(2, Math.max(1, playerState.lifesteal * 2));
+                lifestealCapOverride = Math.max(lifestealCapOverride || 0, playerState.lifesteal);
+            },
+        },
+    ],
 };
 /** 本局已选的专属卡（每张只能选一次）。 */
 const selectedUpgradeIds = new Set();
@@ -1681,6 +1739,22 @@ function volt2DiscCountMultiplier() {
 function volt2DiscKillBonus() {
     return volt2FreeDiscs ? (volt2DiscFlood ? 6 : 2) : 0;
 }
+let ldLightCharge = 0;
+let ldDarkCharge = 0;
+let ldLightChargeTimer = 0;
+let ldDarkChargeTimer = 0;
+let ldChargeMax = 1;
+let ldChargeDuration = 30;
+let ldConfessionSpread = false;
+let ldInterweave = false;
+let ldChargeExpand = false;
+let ldGratitude = false;
+let ldFateActive = false;
+let ldFateMultiplier = 1;
+let ldEffectTimer = 0;
+const starDreams = [];
+let nightPrince;
+let ldUltimate;
 let hologramDash;
 let hologramVolley;
 function getAvailableUpgrades(excludeCoolant = false) {
@@ -2906,6 +2980,79 @@ function drawMap() {
     drawFloatingTexts();
 }
 function drawWorldEffects() {
+    if (ldUltimate?.mode === "swords") {
+        const swords = ldUltimate.swords;
+        context.save();
+        context.strokeStyle = "#d9b3ff";
+        context.shadowColor = "#d9b3ff";
+        context.shadowBlur = 12;
+        context.lineWidth = 5;
+        for (let index = 0; index < swords.count; index += 1) {
+            const angle = swords.angle + index * Math.PI * 2 / swords.count;
+            const innerX = player.x + Math.cos(angle) * 52;
+            const innerY = player.y + Math.sin(angle) * 52;
+            const outerX = player.x + Math.cos(angle) * 104;
+            const outerY = player.y + Math.sin(angle) * 104;
+            context.beginPath();
+            context.moveTo(innerX, innerY);
+            context.lineTo(outerX, outerY);
+            context.stroke();
+        }
+        context.restore();
+    }
+    if (ldUltimate && ldUltimate.mode !== "swords") {
+        const color = ldUltimate.mode === "light" ? "#ffe9a8"
+            : ldUltimate.mode === "dark" ? "#b388ff" : "#ffffff";
+        const radius = ldUltimate.mode === "light" ? ldUltimate.holy.radius : 170;
+        context.save();
+        context.globalAlpha = 0.14;
+        context.fillStyle = color;
+        context.beginPath();
+        context.arc(player.x, player.y, radius, 0, Math.PI * 2);
+        context.fill();
+        context.globalAlpha = 0.7;
+        context.strokeStyle = color;
+        context.lineWidth = 3;
+        context.stroke();
+        context.restore();
+    }
+    if (nightPrince) {
+        context.save();
+        context.strokeStyle = nightPrince.stunPhase ? "#b388ff" : "#2b1b4d";
+        context.globalAlpha = 0.5;
+        context.lineWidth = 4;
+        context.beginPath();
+        context.arc(player.x, player.y, nightPrince.radius, 0, Math.PI * 2);
+        context.stroke();
+        context.restore();
+    }
+    starDreams.forEach((dream) => {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 200);
+        context.save();
+        context.globalAlpha = 0.14 + pulse * 0.1;
+        context.fillStyle = "#ffe9a8";
+        context.beginPath();
+        context.arc(dream.x, dream.y, dream.radius, 0, Math.PI * 2);
+        context.fill();
+        context.globalAlpha = 0.9;
+        context.fillStyle = "#fff6c8";
+        context.font = "700 22px system-ui";
+        context.textAlign = "center";
+        context.fillText("✦", dream.x, dream.y + 8);
+        context.restore();
+    });
+    enemies.forEach((enemy) => {
+        if (enemy.hp <= 0 || (enemy.effects["忏悔"] || 0) <= 0)
+            return;
+        context.save();
+        context.strokeStyle = "#fff2b0";
+        context.globalAlpha = 0.7;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(enemy.x, enemy.y, 30, 0, Math.PI * 2);
+        context.stroke();
+        context.restore();
+    });
     if (techZone) {
         const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
         context.save();
@@ -3461,6 +3608,10 @@ function drawEffectIndicators(x, y, effects) {
         "强力减速": "#e99cff",
         "中毒": "#9cff65",
         "狂舞": "#f1b95b",
+        "恨": "#ff8a8a",
+        "忏悔": "#fff2b0",
+        "光": "#ffe9a8",
+        "暗": "#b388ff",
         "星环守护": "#8bdcff",
         "星环禁锢": "#a7e8ff",
         "星之压抑减速": "#75d7ff",
@@ -5321,7 +5472,7 @@ function damageEnemyByNpc(enemy, damage, source = "npc") {
     return true;
 }
 function getEnemyTarget(enemy) {
-    if (enemy.effects["狂舞"] > 0) {
+    if (enemy.effects["狂舞"] > 0 || enemy.effects["忏悔"] > 0) {
         const otherEnemy = enemies
             .filter((candidate) => candidate !== enemy && !candidate.friendlySummon && candidate.hp > 0)
             .sort((left, right) => Math.hypot(left.x - enemy.x, left.y - enemy.y) -
@@ -5381,7 +5532,7 @@ function getEnemyTarget(enemy) {
 }
 function attackEnemyTarget(attacker, target) {
     if (target.player) {
-        const landed = applyPlayerDamage(attacker.attack, attacker);
+        const landed = applyPlayerDamage(attacker.attack * (1 - Math.min(3, attacker.hateStacks || 0) * 0.1), attacker);
         if (landed && attacker.anesthetist && !anesthetizedTargets.has(target.id)) {
             anesthetizedTargets.add(target.id);
             statusEffects["眩晕"] = Math.max(statusEffects["眩晕"] || 0, 2);
@@ -5393,7 +5544,7 @@ function attackEnemyTarget(attacker, target) {
     const victim = target.unit;
     if (!victim)
         return;
-    damageEnemyByNpc(victim, attacker.attack);
+    damageEnemyByNpc(victim, attacker.attack * (1 - Math.min(3, attacker.hateStacks || 0) * 0.1));
     if (attacker.anesthetist && !anesthetizedTargets.has(target.id)) {
         anesthetizedTargets.add(target.id);
         victim.effects["眩晕"] = Math.max(victim.effects["眩晕"] || 0, 2);
@@ -5565,6 +5716,10 @@ function applyPlayerDamage(damage, attacker) {
         damage *= 0.8;
     if (techDamageTakenDoubled)
         damage *= 2;
+    if (ldFateActive) {
+        damage *= ldFateMultiplier;
+        ldFateMultiplier *= 2;
+    }
     // 零号壁垒·绝对装甲：每次受击充能；满层时下一次受击消耗全部层数换护盾。
     if (heroPassive.id === "absolute_armor") {
         const maxStacks = heroPassive.armor_max_stacks || 10;
@@ -8791,6 +8946,396 @@ function advanceHologramDash(dt) {
     dash.elapsed = 0;
     dash.hitEnemies.clear();
 }
+/** 光暗双生：一技能充光、二技能充暗，持续时长内可保留。 */
+function ldChargeFromSkill(skill) {
+    if (skill.action === "ld_star_dream") {
+        ldLightCharge = Math.min(ldChargeMax, ldLightCharge + 1);
+        ldLightChargeTimer = ldChargeDuration;
+        showToast(t("skill.ld_charge", { name: locale.battle.effects["光"], duration: ldChargeDuration }));
+    }
+    else if (skill.action === "ld_night_prince") {
+        ldDarkCharge = Math.min(ldChargeMax, ldDarkCharge + 1);
+        ldDarkChargeTimer = ldChargeDuration;
+        showToast(t("skill.ld_charge", { name: locale.battle.effects["暗"], duration: ldChargeDuration }));
+    }
+}
+/** 星梦：放在最近（3 阶还含第二近）敌人处，范围内敌人被吸引并持续掉血。 */
+function startStarDreams(skill) {
+    const candidates = enemies
+        .filter((enemy) => enemy.hp > 0)
+        .sort((left, right) => distanceTo(left.x, left.y) - distanceTo(right.x, right.y));
+    const count = skill.dream_count || 1;
+    for (let index = 0; index < count; index += 1) {
+        const anchor = candidates[index];
+        const x = anchor ? anchor.x : player.x + facing.x * 120;
+        const y = anchor ? anchor.y : player.y + facing.y * 120;
+        const radius = skill.radius || 300;
+        starDreams.push({
+            x, y, radius,
+            remaining: skill.dream_duration || 5,
+            tickTimer: skill.dream_interval || 0.5,
+            interval: skill.dream_interval || 0.5,
+            damage: skill.damage,
+        });
+        skillVisuals.push({
+            type: "star", x, y, targetX: x, targetY: y,
+            age: 0, duration: 0.6, color: "#ffe9a8", radius,
+        });
+    }
+    showToast(t("skill.ld_star_launch", { count, duration: skill.dream_duration || 5 }));
+}
+/** 敌人被星梦吸引时改用星梦作为移动目标。 */
+function starDreamTargetFor(enemy) {
+    let best;
+    for (const dream of starDreams) {
+        if (Math.hypot(enemy.x - dream.x, enemy.y - dream.y) > dream.radius)
+            continue;
+        if (!best || Math.hypot(enemy.x - dream.x, enemy.y - dream.y) <
+            Math.hypot(enemy.x - best.x, enemy.y - best.y))
+            best = dream;
+    }
+    return best;
+}
+function advanceStarDreams(dt) {
+    for (let index = starDreams.length - 1; index >= 0; index -= 1) {
+        const dream = starDreams[index];
+        dream.remaining -= dt;
+        dream.tickTimer -= dt;
+        if (dream.tickTimer <= 0) {
+            dream.tickTimer += dream.interval;
+            enemies.forEach((enemy) => {
+                if (enemy.hp > 0 && Math.hypot(enemy.x - dream.x, enemy.y - dream.y) <= dream.radius) {
+                    hitEnemy(enemy, dream.damage);
+                }
+            });
+            skillVisuals.push({
+                type: "ring", x: dream.x, y: dream.y, targetX: dream.x, targetY: dream.y,
+                age: 0, duration: 0.4, color: "#ffe9a8", radius: dream.radius,
+            });
+        }
+        // 3 阶：同时被两个星梦吸引当场处决。
+        if (starDreams.length >= 2) {
+            enemies.forEach((enemy) => {
+                if (enemy.hp <= 0 || enemy.duelBot)
+                    return;
+                const covered = starDreams.filter((item) => Math.hypot(enemy.x - item.x, enemy.y - item.y) <= item.radius).length;
+                if (covered < 2)
+                    return;
+                enemy.hp = 0;
+                spawnImpact(enemy.x, enemy.y, "#ffe9a8");
+                addFloatingText(enemy.x, enemy.y - 54, t("float.ld_burst"), "#ffe9a8");
+                addEnemyLoot(enemy);
+            });
+        }
+        if (dream.remaining <= 0)
+            starDreams.splice(index, 1);
+    }
+}
+/** 黑夜骄子：眩晕 / 击退交替，距离越近伤害越高。 */
+function startNightPrince(skill) {
+    nightPrince = {
+        remaining: skill.night_duration || 3,
+        interval: skill.night_interval || 0.5,
+        timer: skill.night_interval || 0.5,
+        damage: skill.damage,
+        radius: skill.radius || 300,
+        stunPhase: true,
+        extraTick: (skill.extra_tick || 0) > 0,
+        chipTimer: 0.1,
+    };
+    showToast(t("skill.ld_night_launch", { duration: skill.night_duration || 3 }));
+}
+function advanceNightPrince(dt) {
+    const state = nightPrince;
+    if (!state)
+        return;
+    state.remaining -= dt;
+    state.timer -= dt;
+    if (state.timer <= 0) {
+        state.timer += state.interval;
+        const victims = enemies.filter((enemy) => enemy.hp > 0 && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= state.radius);
+        victims.forEach((enemy) => {
+            const distance = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+            const scaled = Math.max(1, Math.round(state.damage * (2 - Math.min(1, distance / state.radius))));
+            hitEnemy(enemy, scaled);
+            if (state.stunPhase) {
+                enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, state.interval + 0.05);
+            }
+            else if (enemy.hp > 0) {
+                knockbackEnemy(enemy, 115);
+            }
+        });
+        skillVisuals.push({
+            type: state.stunPhase ? "ring" : "wave",
+            x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+            age: 0, duration: 0.35, color: state.stunPhase ? "#b388ff" : "#2b1b4d", radius: state.radius,
+        });
+        state.stunPhase = !state.stunPhase;
+    }
+    if (state.extraTick) {
+        state.chipTimer -= dt;
+        if (state.chipTimer <= 0) {
+            state.chipTimer += 0.1;
+            enemies.forEach((enemy) => {
+                if (enemy.hp > 0 && distanceTo(enemy.x, enemy.y) <= state.radius) {
+                    hitEnemy(enemy, Math.max(2, Math.round(state.damage * 0.15)));
+                }
+            });
+        }
+    }
+    if (state.remaining <= 0)
+        nightPrince = undefined;
+}
+/** 圣光现：叠「恨」，满 3 层忏悔；溢出层按阶级造成额外伤害。 */
+function ldApplyHate(enemy, overflow) {
+    if ((enemy.hateStacks || 0) < 3) {
+        enemy.hateStacks = (enemy.hateStacks || 0) + 1;
+        enemy.effects["恨"] = 5;
+        addFloatingText(enemy.x, enemy.y - 44, t("float.ld_hate"), "#ffe9a8");
+        if (enemy.hateStacks >= 3) {
+            enemy.effects["忏悔"] = 999;
+            addFloatingText(enemy.x, enemy.y - 66, t("float.ld_repent"), "#fff2b0");
+        }
+    }
+    else if (overflow > 0) {
+        hitEnemy(enemy, overflow);
+    }
+}
+/** 暗流涌：随机穿过敌人，概率追加最大生命值伤害甚至直接处决。 */
+function ldDarkStrike(state) {
+    const pool = enemies.filter((enemy) => enemy.hp > 0);
+    if (!pool.length)
+        return;
+    for (let index = 0; index < state.dark.targets; index += 1) {
+        if (!pool.length)
+            break;
+        const target = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+        const x = target.x;
+        const y = target.y;
+        hitEnemy(target, state.dark.damage);
+        if (Math.random() < state.dark.chance) {
+            hitEnemy(target, Math.round(target.maxHp * state.dark.ratio));
+            addFloatingText(x, y - 54, t("float.ld_execute"), "#b388ff");
+        }
+        if (target.hp > 0 && Math.random() < state.dark.killChance) {
+            target.hp = 0;
+            spawnImpact(x, y, "#b388ff");
+            addEnemyLoot(target);
+        }
+        skillVisuals.push({
+            type: "wave", x: player.x, y: player.y, targetX: x, targetY: y,
+            age: 0, duration: 0.35, color: "#b388ff", radius: 40,
+        });
+    }
+}
+/** 光与暗的共存：全场随机叠光/暗，双色均达 2 层即巨额伤害 + 忏悔。 */
+function ldDualStack(state) {
+    const range = getPlayerAttackRange();
+    enemies.forEach((enemy) => {
+        if (enemy.hp <= 0)
+            return;
+        const wasRepentant = (enemy.effects["忏悔"] || 0) > 0;
+        if (Math.random() < 0.5) {
+            enemy.lightStacks = (enemy.lightStacks || 0) + 1;
+            enemy.effects["光"] = 5;
+        }
+        else {
+            enemy.darkStacks = (enemy.darkStacks || 0) + 1;
+            enemy.effects["暗"] = 5;
+        }
+        if ((enemy.lightStacks || 0) >= 2 && (enemy.darkStacks || 0) >= 2) {
+            hitEnemy(enemy, state.dual.damage);
+            enemy.effects["忏悔"] = 999;
+            enemy.lightStacks = 0;
+            enemy.darkStacks = 0;
+            addFloatingText(enemy.x, enemy.y - 62, t("float.ld_repent"), "#fff2b0");
+        }
+        else if (wasRepentant && state.dual.explode) {
+            // 2 阶：忏悔未死的敌人再叠层会引爆，并可能把忏悔扩散给周围。
+            skillVisuals.push({
+                type: "impact", x: enemy.x, y: enemy.y, targetX: enemy.x, targetY: enemy.y,
+                age: 0, duration: 0.5, color: "#ffe9a8", radius: 140,
+            });
+            enemies.forEach((other) => {
+                if (other === enemy || other.hp <= 0)
+                    return;
+                if (Math.hypot(other.x - enemy.x, other.y - enemy.y) > 140)
+                    return;
+                hitEnemy(other, state.dual.damage);
+                if (Math.random() < state.dual.confessionChance)
+                    other.effects["忏悔"] = 999;
+            });
+        }
+    });
+}
+function startLdUltimate(skill) {
+    let mode = "swords";
+    if (ldLightCharge > 0 && ldDarkCharge > 0) {
+        mode = "dual";
+        ldLightCharge -= 1;
+    }
+    else if (ldLightCharge > 0) {
+        mode = "light";
+        ldLightCharge -= 1;
+    }
+    else if (ldDarkCharge > 0) {
+        mode = "dark";
+        ldDarkCharge -= 1;
+    }
+    const interval = mode === "light" ? (skill.light_interval || 1)
+        : mode === "dark" ? (skill.dark_interval || 0.5)
+            : mode === "dual" ? (skill.dual_interval || 0.5) : 0.5;
+    const duration = mode === "swords" ? (skill.sword_duration || 5)
+        : mode === "dark" ? 3 : 5;
+    ldUltimate = {
+        mode, skill, remaining: duration, timer: interval, interval,
+        swords: {
+            angle: 0,
+            count: skill.sword_count || 3,
+            damage: skill.sword_damage || 12,
+            endDamage: skill.sword_end_damage || 0,
+            radius: skill.radius || 300,
+        },
+        holy: {
+            radius: getPlayerAttackRange() * (skill.light_radius_multiplier || 2),
+            overflowDamage: skill.overflow_damage || 0,
+            hitTimer: interval,
+        },
+        dark: {
+            damage: skill.dark_damage || 18,
+            ratio: skill.dark_execute_ratio || 0.3,
+            chance: skill.dark_execute_chance || 0.3,
+            killChance: skill.dark_kill_chance || 0,
+            targets: skill.dark_targets || 1,
+        },
+        dual: {
+            damage: skill.dual_damage || 60,
+            explode: skill.dual_explode || 0,
+            confessionChance: skill.dual_confession_chance || 0,
+            instantDone: false,
+        },
+    };
+    const label = mode === "light" ? locale.battle.effects["光"]
+        : mode === "dark" ? locale.battle.effects["暗"]
+            : mode === "dual" ? t("float.ld_burst") : skill.name;
+    showToast(t("skill.ld_ult_launch", { name: label }));
+}
+function advanceLdUltimate(dt) {
+    const state = ldUltimate;
+    if (!state)
+        return;
+    state.remaining -= dt;
+    state.timer -= dt;
+    if (state.mode === "swords") {
+        state.swords.angle += dt * 3;
+        if (state.timer <= 0) {
+            state.timer += state.interval;
+            enemies.forEach((enemy) => {
+                if (enemy.hp > 0 && distanceTo(enemy.x, enemy.y) <= state.swords.radius) {
+                    hitEnemy(enemy, state.swords.damage);
+                    knockbackEnemy(enemy, 70);
+                    enemy.effects["引燃"] = Math.max(enemy.effects["引燃"] || 0, 1.2);
+                    enemy.igniteDamage = Math.max(enemy.igniteDamage || 0, state.skill.burn_damage || 5);
+                }
+            });
+        }
+    }
+    else if (state.timer <= 0) {
+        state.timer += state.interval;
+        if (state.mode === "light") {
+            enemies.forEach((enemy) => {
+                if (enemy.hp > 0 && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= state.holy.radius) {
+                    ldApplyHate(enemy, state.holy.overflowDamage);
+                }
+            });
+        }
+        else if (state.mode === "dark") {
+            ldDarkStrike(state);
+        }
+        else {
+            if (!state.dual.instantDone && state.skill.dual_instant) {
+                enemies.forEach((enemy) => {
+                    if (enemy.hp > 0 && distanceTo(enemy.x, enemy.y) <= getPlayerAttackRange()) {
+                        enemy.effects["忏悔"] = 999;
+                        addFloatingText(enemy.x, enemy.y - 62, t("float.ld_repent"), "#fff2b0");
+                    }
+                });
+            }
+            state.dual.instantDone = true;
+            ldDualStack(state);
+        }
+    }
+    if (state.remaining <= 0) {
+        if (state.mode === "swords" && state.swords.endDamage > 0) {
+            enemies.forEach((enemy) => {
+                if (enemy.hp > 0 && distanceTo(enemy.x, enemy.y) <= state.swords.radius * 1.4) {
+                    hitEnemy(enemy, state.swords.endDamage);
+                }
+            });
+            skillVisuals.push({
+                type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+                age: 0, duration: 0.6, color: "#d9b3ff", radius: state.swords.radius * 1.4,
+            });
+        }
+        ldUltimate = undefined;
+    }
+}
+/** 每帧推进光暗双生的持续效果；忏悔扩散与感激按 0.5 秒节拍结算。 */
+let ldHalfTick = 0;
+function advanceLdEffects(dt) {
+    if (ldLightChargeTimer > 0) {
+        ldLightChargeTimer = Math.max(0, ldLightChargeTimer - dt);
+        if (ldLightChargeTimer === 0)
+            ldLightCharge = 0;
+    }
+    if (ldDarkChargeTimer > 0) {
+        ldDarkChargeTimer = Math.max(0, ldDarkChargeTimer - dt);
+        if (ldDarkChargeTimer === 0)
+            ldDarkCharge = 0;
+    }
+    advanceStarDreams(dt);
+    advanceNightPrince(dt);
+    advanceLdUltimate(dt);
+    ldEffectTimer += dt;
+    enemies.forEach((enemy) => {
+        if ((enemy.ldBurnTimer || 0) <= 0 || enemy.hp <= 0)
+            return;
+        enemy.ldBurnTimer = Math.max(0, (enemy.ldBurnTimer || 0) - dt);
+        enemy.ldBurnTick = Math.max(0, (enemy.ldBurnTick || 0) - dt);
+        if (enemy.ldBurnTick <= 0) {
+            enemy.ldBurnTick = 1;
+            hitEnemy(enemy, enemy.ldBurnDamage || 4);
+            if (Math.random() < 0.05)
+                enemy.effects["忏悔"] = 999;
+        }
+    });
+    if (ldEffectTimer < 0.5)
+        return;
+    ldEffectTimer -= 0.5;
+    ldHalfTick += 1;
+    if (ldConfessionSpread) {
+        enemies.filter((enemy) => enemy.hp > 0 && (enemy.effects["忏悔"] || 0) > 0)
+            .forEach((source) => {
+            if (Math.random() >= 0.5)
+                return;
+            const candidates = enemies.filter((other) => other !== source && other.hp > 0 && (other.effects["忏悔"] || 0) <= 0 &&
+                Math.hypot(other.x - source.x, other.y - source.y) <= 160);
+            if (!candidates.length)
+                return;
+            const target = candidates[Math.floor(Math.random() * candidates.length)];
+            target.effects["忏悔"] = 999;
+            addFloatingText(target.x, target.y - 52, t("float.ld_repent"), "#fff2b0");
+        });
+    }
+    if (ldGratitude && ldHalfTick % 2 === 0) {
+        const repentant = enemies.filter((enemy) => enemy.hp > 0 && (enemy.effects["忏悔"] || 0) > 0);
+        if (repentant.length) {
+            const healed = healPlayer(repentant.length * 3);
+            if (healed > 0)
+                showToast(t("skill.ld_gratitude", { amount: Math.round(healed) }));
+        }
+    }
+}
 function castSkill(index) {
     if (skillIsPaused())
         return;
@@ -8865,6 +9410,7 @@ function castSkill(index) {
         }
     }
     playerState.energy -= skill.cost;
+    ldChargeFromSkill(skill);
     const cooldown = calculateSkillCooldown(skill);
     skillCooldowns.set(skill.id, cooldown);
     if (techFreeUltimate) {
@@ -8901,6 +9447,15 @@ function castSkill(index) {
     }
     else if (skill.action === "volt2_wave") {
         startSoundWave(skill);
+    }
+    else if (skill.action === "ld_star_dream") {
+        startStarDreams(skill);
+    }
+    else if (skill.action === "ld_night_prince") {
+        startNightPrince(skill);
+    }
+    else if (skill.action === "ld_ultimate") {
+        startLdUltimate(skill);
     }
     else if (skill.action === "grapple_hook") {
         castGrappleHook(skill);
@@ -9323,6 +9878,11 @@ function basicAttack() {
             damage: Math.max(1, Math.round(damage * 0.5)),
         });
     }
+    if (ldInterweave && target.hp > 0) {
+        target.ldBurnDamage = Math.max(target.ldBurnDamage || 0, Math.max(3, Math.round(heroCombat.basic_damage * 0.35)));
+        target.ldBurnTimer = 3;
+        target.ldBurnTick = 1;
+    }
     if (wasEmpowered) {
         empoweredAttack = false;
         empoweredCountsAsSkill = false;
@@ -9528,6 +10088,7 @@ function updateCombat(dt) {
     advanceHologramDash(dt);
     advanceHologramVolley(dt);
     advanceDjPulses(dt);
+    advanceLdEffects(dt);
     if (techZone) {
         techZone.remaining -= dt;
         techZone.tickTimer -= dt;
@@ -9802,11 +10363,18 @@ function updateCombat(dt) {
             return;
         const distance = Math.hypot(target.x - enemy.x, target.y - enemy.y);
         const attackRange = enemy.anesthetist ? 54 : enemy.kind === "brute" ? 70 : 48;
-        if (distance > attackRange && !enemy.effects["禁锢"] && !enemy.effects["眩晕"]) {
+        const dreamTarget = enemy.effects["忏悔"] > 0 ? undefined : starDreamTargetFor(enemy);
+        const moveTarget = dreamTarget || target;
+        const moveDistance = dreamTarget
+            ? Math.hypot(moveTarget.x - enemy.x, moveTarget.y - enemy.y) : distance;
+        if (moveDistance > (dreamTarget ? 14 : attackRange) && !enemy.effects["禁锢"] &&
+            !enemy.effects["眩晕"] && !enemy.effects["忏悔"]) {
             const speed = enemy.speed * enemySlowMultiplier(enemy) *
                 terrainMovementMultiplier(enemy.x, enemy.y) *
                 (schoolClassDuration > 0 ? 0.4 : 1) * dt;
-            moveEnemyToward(enemy, target, speed, dt);
+            moveEnemyToward(enemy, dreamTarget
+                ? { id: "star-dream", x: moveTarget.x, y: moveTarget.y, player: false }
+                : target, speed, dt);
         }
         const frenzySpeed = enemy.effects["狂舞"] > 0 ? frenzyAttackSpeedMultiplier() : 1;
         enemy.attackTimer = Math.max(0, enemy.attackTimer - dt * terrainAttackSpeedMultiplier(enemy.x, enemy.y) *
@@ -10619,6 +11187,67 @@ if (window.__GRAPPLE_TEST_HOOK__) {
         getTechSpeedMultiplier() { return techSpeedMultiplier(); },
         getTechUltimateCharges() { return techUltimateCharges; },
         getTechUltimateCasts() { return techUltimateCasts; },
+        getLdState() {
+            return {
+                lightCharge: ldLightCharge,
+                darkCharge: ldDarkCharge,
+                chargeMax: ldChargeMax,
+                chargeDuration: ldChargeDuration,
+                lightTimer: ldLightChargeTimer,
+                darkTimer: ldDarkChargeTimer,
+                dreams: starDreams.length,
+                dreamPositions: starDreams.map((dream) => ({ x: dream.x, y: dream.y })),
+                nightActive: !!nightPrince,
+                nightPhase: nightPrince ? (nightPrince.stunPhase ? "stun" : "knock") : "none",
+                nightRemaining: nightPrince?.remaining || 0,
+                ultMode: ldUltimate?.mode || "none",
+                ultRemaining: ldUltimate?.remaining || 0,
+                ultTick: ldUltimate?.timer || 0,
+                fateMultiplier: ldFateMultiplier,
+                cards: {
+                    confession: ldConfessionSpread,
+                    interweave: ldInterweave,
+                    expand: ldChargeExpand,
+                    gratitude: ldGratitude,
+                    fate: ldFateActive,
+                },
+            };
+        },
+        getLdEnemyStacks(index = 0) {
+            const enemy = enemies[index];
+            return {
+                hate: enemy?.hateStacks || 0,
+                light: enemy?.lightStacks || 0,
+                dark: enemy?.darkStacks || 0,
+                repent: enemy?.effects["忏悔"] || 0,
+                burn: enemy?.ldBurnDamage || 0,
+            };
+        },
+        setLdCharge(light, dark) {
+            ldLightCharge = Math.min(ldChargeMax, Math.max(0, light));
+            ldDarkCharge = Math.min(ldChargeMax, Math.max(0, dark));
+            ldLightChargeTimer = ldLightCharge > 0 ? ldChargeDuration : 0;
+            ldDarkChargeTimer = ldDarkCharge > 0 ? ldChargeDuration : 0;
+        },
+        getLdSwords() { return ldUltimate?.swords.count || 0; },
+        forceLdRepent(index = 0) {
+            const enemy = enemies[index];
+            if (enemy)
+                enemy.effects["忏悔"] = 999;
+        },
+        setLdEnemyStacks(index, light, dark, hate) {
+            const enemy = enemies[index];
+            if (!enemy)
+                return;
+            enemy.lightStacks = light;
+            enemy.darkStacks = dark;
+            enemy.hateStacks = hate;
+            enemy.effects["恨"] = 5;
+        },
+        getLdEnemyPosition(index = 0) {
+            const enemy = enemies[index];
+            return enemy ? { x: enemy.x, y: enemy.y } : { x: 0, y: 0 };
+        },
         getVolt2CardState() {
             return {
                 freeDiscs: volt2FreeDiscs,
@@ -10734,6 +11363,23 @@ if (window.__GRAPPLE_TEST_HOOK__) {
             techZone = undefined;
             techUltimateCharges = 0;
             techUltimateCasts = 0;
+            ldLightCharge = 0;
+            ldDarkCharge = 0;
+            ldLightChargeTimer = 0;
+            ldDarkChargeTimer = 0;
+            ldChargeMax = 1;
+            ldChargeDuration = 30;
+            ldConfessionSpread = false;
+            ldInterweave = false;
+            ldChargeExpand = false;
+            ldGratitude = false;
+            ldFateActive = false;
+            ldFateMultiplier = 1;
+            ldEffectTimer = 0;
+            ldHalfTick = 0;
+            starDreams.length = 0;
+            nightPrince = undefined;
+            ldUltimate = undefined;
             volt2FreeDiscs = false;
             volt2DjActive = false;
             volt2OctaWave = false;
