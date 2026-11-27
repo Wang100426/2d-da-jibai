@@ -1125,5 +1125,35 @@ const LD_CARD_IDS = ["ld-confession", "ld-interweave", "ld-charge-cap", "ld-grat
   check("三语都有暂停页标题", langs.every((lang) => !!data[lang].ui.PAUSED_UPGRADES));
 }
 
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerPosition(200, 200);
+  api.spawnEnemy(500, 300, 100000);
+  api.spawnEnemy(520, 300, 100000);
+  api.forceLdRepent(0);
+  const a0 = api.getEnemyHp(0), b0 = api.getEnemyHp(1), p0 = api.getPlayerHp();
+  for (let i = 0; i < 300; i += 1) step(0.016);
+  check("忏悔敌人持续自伤", api.getEnemyHp(0) < a0, [a0, api.getEnemyHp(0)]);
+  check("忏悔敌人不攻击同伴", api.getEnemyHp(1) === b0, [b0, api.getEnemyHp(1)]);
+  check("忏悔敌人不攻击玩家", api.getPlayerHp() === p0, [p0, api.getPlayerHp()]);
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerPosition(200, 200);
+  api.spawnEnemy(500, 300, 20);
+  api.forceLdRepent(0);
+  for (let i = 0; i < 200; i += 1) step(0.016);
+  check("忏悔自伤最终导致死亡", api.getEnemyHp(0) <= 0, api.getEnemyHp(0));
+}
+{
+  const { api, step } = makeApi("light_dark", "neon_beach");
+  api.setPlayerPosition(300, 300);
+  api.spawnEnemy(320, 300, 100000);
+  api.forceLdRepent(0);
+  const p0 = api.getPlayerHp();
+  for (let i = 0; i < 300; i += 1) step(0.016);
+  check("忏悔敌人贴脸也不打玩家", api.getPlayerHp() === p0 && api.getEnemyHp(0) < 100000,
+    [p0, api.getPlayerHp(), api.getEnemyHp(0)]);
+}
 console.log(`\n3.0.1 卡池测试：${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

@@ -5472,7 +5472,7 @@ function damageEnemyByNpc(enemy, damage, source = "npc") {
     return true;
 }
 function getEnemyTarget(enemy) {
-    if (enemy.effects["狂舞"] > 0 || enemy.effects["忏悔"] > 0) {
+    if (enemy.effects["狂舞"] > 0) {
         const otherEnemy = enemies
             .filter((candidate) => candidate !== enemy && !candidate.friendlySummon && candidate.hp > 0)
             .sort((left, right) => Math.hypot(left.x - enemy.x, left.y - enemy.y) -
@@ -10358,6 +10358,16 @@ function updateCombat(dt) {
         }
         if (enemy.storySkills && enemy.storySkills.length > 0)
             updateStoryEnemySkill(enemy, dt);
+        if ((enemy.effects["忏悔"] || 0) > 0) {
+            // 「忏悔」= 强制自我攻击直到死亡：不移动、不碰玩家、也不打队友。
+            // 伤害走 NPC 通道，不吃暴击/吸血/翻倍，死亡照常走 addEnemyLoot 结算。
+            enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
+            if (enemy.attackTimer === 0) {
+                enemy.attackTimer = 0.6;
+                damageEnemyByNpc(enemy, enemy.attack);
+            }
+            return;
+        }
         const target = getEnemyTarget(enemy);
         if (!target)
             return;
