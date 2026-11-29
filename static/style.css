@@ -1012,3 +1012,19 @@ body.leaving *{pointer-events:none}
 .roster-weapon{position:absolute;top:9px;right:9px;z-index:2}
 .detail-weapon-row{margin:-9px 0 16px}
 .shop-weapon{margin:0 0 10px}
+.weapon-guide{flex:none;border:1px solid #2a2e48;background:#0b0e17cc;padding:8px 12px 10px}
+.weapon-guide-head{display:flex;align-items:baseline;gap:12px;margin-bottom:7px;flex-wrap:wrap}
+.weapon-guide-head b{font:700 11px 'Chakra Petch';letter-spacing:.1em;color:#e8ecf8}
+.weapon-guide-head span{font-size:10px;color:#8b93ad}
+.weapon-guide-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.weapon-guide-card{border:1px solid #262b40;border-left:2px solid var(--weapon-color,#49e6e0);background:#11162999;padding:6px 8px;transition:.2s}
+.weapon-guide-card.active{border-color:var(--weapon-color,#49e6e0);background:#1a2238;box-shadow:0 0 14px #49e6e022}
+.weapon-guide-title{display:flex;align-items:center;gap:6px;margin-bottom:5px;min-width:0}
+.weapon-guide-title b{font:800 13px 'Chakra Petch';color:var(--weapon-color,#49e6e0)}
+.weapon-guide-title span{font-size:10px;color:#c8cee0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weapon-guide-card dl{margin:0;display:grid;gap:2px}
+.weapon-guide-card dl div{display:flex;gap:5px;align-items:baseline;min-width:0}
+.weapon-guide-card dt{flex:none;font-size:9px;color:#727b96;min-width:28px}
+.weapon-guide-card dd{margin:0;font:700 10px 'Chakra Petch';letter-spacing:.06em;color:#dfe6f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1100px){.weapon-guide-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.weapon-guide{padding:7px 9px}.weapon-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.weapon-guide-head span{font-size:9px}}

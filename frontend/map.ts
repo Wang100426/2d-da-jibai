@@ -55,7 +55,7 @@ interface MapConfig {
   /** 玩家武器型号；敌人生成与克制伤害的唯一来源。 */
   weaponType?: string;
   weaponTypes?: string[];
-  weaponRelations?: Record<string, { generates: string; beats: string }>;
+  weaponRelations?: Record<string, { generates: string | string[]; beats: string | string[] }>;
   multiplayer: {
     room_id: string;
     player_id: string;
@@ -1033,15 +1033,19 @@ const rosterById = new Map<string, RosterEntry>(config.roster.map((hero) => [her
 
 type WeaponRelation = "advantage" | "resisted" | "generated" | "neutral";
 const WEAPON_TYPE_FALLBACK: string[] = ["MS", "PL", "CW", "SP", "LD", "TC"];
-/** 相生走一圈，相克隔一位；后端下发权威表，这里只兜底旧配置/测试桩。 */
-const WEAPON_RELATIONS_FALLBACK: Record<string, { generates: string; beats: string }> = {
-  MS: { generates: "PL", beats: "CW" },
-  PL: { generates: "CW", beats: "SP" },
-  CW: { generates: "SP", beats: "LD" },
-  SP: { generates: "LD", beats: "TC" },
-  LD: { generates: "TC", beats: "MS" },
-  TC: { generates: "MS", beats: "PL" },
+/** 后端下发权威表；旧版单目标配置也兼容，但新表每系克 2 / 被克 2 / 相生 1。 */
+const WEAPON_RELATIONS_FALLBACK: Record<string, { generates: string | string[]; beats: string | string[] }> = {
+  MS: { generates: ["SP"], beats: ["PL", "LD"] },
+  PL: { generates: ["LD"], beats: ["CW", "SP"] },
+  CW: { generates: ["TC"], beats: ["MS", "LD"] },
+  SP: { generates: ["MS"], beats: ["CW", "TC"] },
+  LD: { generates: ["PL"], beats: ["SP", "TC"] },
+  TC: { generates: ["CW"], beats: ["MS", "PL"] },
 };
+function relationTargets(value: string | string[] | undefined): string[] {
+  if (!value) return [];
+  return Array.isArray(value) ? value : [value];
+}
 const WEAPON_MULTIPLIER: Record<WeaponRelation, number> = {
   advantage: 1.25,
   resisted: 0.8,
@@ -1055,7 +1059,7 @@ let weaponFxCooldown = 0;
 let weaponTypeSequence: string[] | undefined;
 let weaponTypeSequenceIndex = 0;
 
-function weaponRelationMap(): Record<string, { generates: string; beats: string }> {
+function weaponRelationMap(): Record<string, { generates: string | string[]; beats: string | string[] }> {
   return config.weaponRelations || WEAPON_RELATIONS_FALLBACK;
 }
 
@@ -1078,13 +1082,14 @@ function weaponMatch(attacker: string | undefined, defender: string | undefined)
   const from = attacker && relations[attacker] ? attacker : "";
   const to = defender && relations[defender] ? defender : "";
   if (!from || !to) return { multiplier: 1, relation: "neutral" };
-  if (relations[from].beats === to) {
+  if (relationTargets(relations[from].beats).includes(to)) {
     return { multiplier: WEAPON_MULTIPLIER.advantage, relation: "advantage" };
   }
-  if (relations[to].beats === from) {
+  if (relationTargets(relations[to].beats).includes(from)) {
     return { multiplier: WEAPON_MULTIPLIER.resisted, relation: "resisted" };
   }
-  if (relations[from].generates === to) {
+  if (relationTargets(relations[from].generates).includes(to) ||
+      relationTargets(relations[to].generates).includes(from)) {
     return { multiplier: WEAPON_MULTIPLIER.generated, relation: "generated" };
   }
   return { multiplier: 1, relation: "neutral" };

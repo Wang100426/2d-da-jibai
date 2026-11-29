@@ -668,15 +668,20 @@ const colors = {};
 config.roster.forEach((hero) => { colors[hero.accent] = hero.palette; });
 const rosterById = new Map(config.roster.map((hero) => [hero.id, hero]));
 const WEAPON_TYPE_FALLBACK = ["MS", "PL", "CW", "SP", "LD", "TC"];
-/** 相生走一圈，相克隔一位；后端下发权威表，这里只兜底旧配置/测试桩。 */
+/** 后端下发权威表；旧版单目标配置也兼容，但新表每系克 2 / 被克 2 / 相生 1。 */
 const WEAPON_RELATIONS_FALLBACK = {
-    MS: { generates: "PL", beats: "CW" },
-    PL: { generates: "CW", beats: "SP" },
-    CW: { generates: "SP", beats: "LD" },
-    SP: { generates: "LD", beats: "TC" },
-    LD: { generates: "TC", beats: "MS" },
-    TC: { generates: "MS", beats: "PL" },
+    MS: { generates: ["SP"], beats: ["PL", "LD"] },
+    PL: { generates: ["LD"], beats: ["CW", "SP"] },
+    CW: { generates: ["TC"], beats: ["MS", "LD"] },
+    SP: { generates: ["MS"], beats: ["CW", "TC"] },
+    LD: { generates: ["PL"], beats: ["SP", "TC"] },
+    TC: { generates: ["CW"], beats: ["MS", "PL"] },
 };
+function relationTargets(value) {
+    if (!value)
+        return [];
+    return Array.isArray(value) ? value : [value];
+}
 const WEAPON_MULTIPLIER = {
     advantage: 1.25,
     resisted: 0.8,
@@ -708,13 +713,14 @@ function weaponMatch(attacker, defender) {
     const to = defender && relations[defender] ? defender : "";
     if (!from || !to)
         return { multiplier: 1, relation: "neutral" };
-    if (relations[from].beats === to) {
+    if (relationTargets(relations[from].beats).includes(to)) {
         return { multiplier: WEAPON_MULTIPLIER.advantage, relation: "advantage" };
     }
-    if (relations[to].beats === from) {
+    if (relationTargets(relations[to].beats).includes(from)) {
         return { multiplier: WEAPON_MULTIPLIER.resisted, relation: "resisted" };
     }
-    if (relations[from].generates === to) {
+    if (relationTargets(relations[from].generates).includes(to) ||
+        relationTargets(relations[to].generates).includes(from)) {
         return { multiplier: WEAPON_MULTIPLIER.generated, relation: "generated" };
     }
     return { multiplier: 1, relation: "neutral" };

@@ -132,12 +132,35 @@
         </div>
       </section>
     </section>
+
+    <section class="weapon-guide" id="weapon-guide" aria-label="{{ tr('WEAPON_GUIDE_TITLE') }}">
+      <header class="weapon-guide-head">
+        <b>{{ tr("WEAPON_GUIDE_TITLE") }}</b>
+        <span>{{ tr("WEAPON_GUIDE_HINT") }}</span>
+      </header>
+      <div class="weapon-guide-grid">
+        {% for code, relation in weapon_relations.items() %}
+        <article class="weapon-guide-card" data-weapon-guide="{{ code }}"
+                 style="--weapon-color:{{ locale_pack.weapon_types[code].color }}">
+          <div class="weapon-guide-title">
+            <b>{{ code }}</b><span>{{ locale_pack.weapon_types[code].name }}</span>
+          </div>
+          <dl>
+            <div><dt>{{ tr("WEAPON_GUIDE_BEATS") }}</dt><dd>{{ relation.beats|join(" · ") }}</dd></div>
+            <div><dt>{{ tr("WEAPON_GUIDE_RESISTED") }}</dt><dd>{{ relation.resisted_by|join(" · ") }}</dd></div>
+            <div><dt>{{ tr("WEAPON_GUIDE_GENERATES") }}</dt><dd>{{ relation.generates|join(" · ") }}</dd></div>
+          </dl>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
   </main>
 
   <footer><span>{{ tr("FOOTER") }}</span><span>{{ tr("SLOGAN") }}</span></footer>
   <script>
     window.HERO_SELECTION = {{ heroes|tojson }};
     window.WEAPON_TYPES = {{ locale_pack.weapon_types|tojson }};
+    window.WEAPON_RELATIONS = {{ weapon_relations|tojson }};
     window.GAME_MODE = {{ game_mode|tojson }};
     window.SELECT_TIER_LABELS = {{ {"2": tr("TIER_TAG", n=2), "3": tr("TIER_TAG", n=3)}|tojson }};
   </script>

@@ -60,6 +60,7 @@ const portrait = requireSelectionElement<HTMLDivElement>("detail-portrait");
 const initial = requireSelectionElement<HTMLElement>("detail-initial");
 const heroClass = requireSelectionElement<HTMLElement>("detail-class");
 const weaponBadge = document.getElementById("detail-weapon");
+const weaponGuideCards = [...document.querySelectorAll<HTMLElement>("[data-weapon-guide]")];
 const weaponTypeNames = (window as Window & Partial<{
   WEAPON_TYPES: Record<string, { name: string; description: string; color: string }>;
 }>).WEAPON_TYPES || {};
@@ -239,8 +240,12 @@ function selectHero(heroId: string, autoPlayVoice = false): void {
   passiveDesc.textContent = hero.passive.description;
   initial.textContent = hero.initial;
   heroClass.textContent = hero.class_name;
+  const weaponCode = hero.weapon_type || "MS";
+  weaponGuideCards.forEach((card) => {
+    card.classList.toggle("active", card.dataset.weaponGuide === weaponCode);
+  });
   if (weaponBadge) {
-    const code = hero.weapon_type || "MS";
+    const code = weaponCode;
     const info = weaponTypeNames[code];
     weaponBadge.textContent = `${code} · ${info?.name || code}`;
     weaponBadge.title = info?.description || "";

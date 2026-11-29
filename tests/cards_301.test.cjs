@@ -22,12 +22,12 @@ function check(name, ok, detail) {
 const LOCALE = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "locale", "zh.json"), "utf8"));
 const WEAPON_TYPES = ["MS", "PL", "CW", "SP", "LD", "TC"];
 const WEAPON_RELATIONS = {
-  MS: { generates: "PL", beats: "CW" },
-  PL: { generates: "CW", beats: "SP" },
-  CW: { generates: "SP", beats: "LD" },
-  SP: { generates: "LD", beats: "TC" },
-  LD: { generates: "TC", beats: "MS" },
-  TC: { generates: "MS", beats: "PL" },
+  MS: { generates: ["SP"], beats: ["PL", "LD"] },
+  PL: { generates: ["LD"], beats: ["CW", "SP"] },
+  CW: { generates: ["TC"], beats: ["MS", "LD"] },
+  SP: { generates: ["MS"], beats: ["CW", "TC"] },
+  LD: { generates: ["PL"], beats: ["SP", "TC"] },
+  TC: { generates: ["CW"], beats: ["MS", "PL"] },
 };
 const APP_CODE = fs.readFileSync(path.join(__dirname, "..", "static", "app.js"), "utf8");
 
@@ -1171,18 +1171,30 @@ const LD_CARD_IDS = ["ld-confession", "ld-interweave", "ld-charge-cap", "ld-grat
 /* ==================== 武器型号：六系相生相克 ==================== */
 {
   const { api } = makeApi("tech", "neon_beach");
-  check("MS 克 CW 倍率 1.25", api.getWeaponMultiplier("MS", "CW") === 1.25,
-    api.getWeaponMultiplier("MS", "CW"));
-  check("CW 被 MS 克倍率 0.8", api.getWeaponMultiplier("CW", "MS") === 0.8,
-    api.getWeaponMultiplier("CW", "MS"));
-  check("MS 生 PL 倍率 1.1", api.getWeaponMultiplier("MS", "PL") === 1.1,
+  check("MS 克 PL 倍率 1.25", api.getWeaponMultiplier("MS", "PL") === 1.25,
     api.getWeaponMultiplier("MS", "PL"));
-  check("MS 对 SP 中性", api.getWeaponMultiplier("MS", "SP") === 1,
+  check("PL 被 MS 克倍率 0.8", api.getWeaponMultiplier("PL", "MS") === 0.8,
+    api.getWeaponMultiplier("PL", "MS"));
+  check("MS 生 SP 倍率 1.1", api.getWeaponMultiplier("MS", "SP") === 1.1,
     api.getWeaponMultiplier("MS", "SP"));
-  const relations = WEAPON_TYPES.map((type) => api.getWeaponRelation(type, WEAPON_RELATIONS[type].beats));
-  check("六系各有且只有一个克制目标", relations.every((relation) => relation === "advantage"), relations);
-  const generated = WEAPON_TYPES.map((type) => api.getWeaponRelation(type, WEAPON_RELATIONS[type].generates));
-  check("六系各有且只有一个相生目标", generated.every((relation) => relation === "generated"), generated);
+  check("MS 对同类中性", api.getWeaponMultiplier("MS", "MS") === 1,
+    api.getWeaponMultiplier("MS", "MS"));
+  const beats = WEAPON_TYPES.flatMap((type) =>
+    WEAPON_RELATIONS[type].beats.map((target) => [type, target, api.getWeaponRelation(type, target)]));
+  check("六系各两个克制目标均为优势", beats.length === 12 &&
+    beats.every(([, , relation]) => relation === "advantage"), JSON.stringify(beats));
+  const generated = WEAPON_TYPES.flatMap((type) =>
+    WEAPON_RELATIONS[type].generates.map((target) => [type, target, api.getWeaponRelation(type, target)]));
+  check("六系相生目标均为相生", generated.length === 6 &&
+    generated.every(([, , relation]) => relation === "generated"), JSON.stringify(generated));
+  const resisted = WEAPON_TYPES.flatMap((type) => WEAPON_TYPES
+    .filter((other) => WEAPON_RELATIONS[other].beats.includes(type))
+    .map((other) => [type, other, api.getWeaponRelation(type, other)]));
+  check("六系各两个被克目标均为劣势", resisted.length === 12 &&
+    resisted.every(([, , relation]) => relation === "resisted"), JSON.stringify(resisted));
+  check("CW 不再与 PL 互克", api.getWeaponRelation("CW", "PL") !== "advantage" &&
+    api.getWeaponRelation("PL", "CW") === "advantage", [
+      api.getWeaponRelation("CW", "PL"), api.getWeaponRelation("PL", "CW")]);
 }
 
 function weaponStrikeDamage(playerType, enemyType) {
@@ -1198,9 +1210,9 @@ function weaponStrikeDamage(playerType, enemyType) {
 }
 
 {
-  const advantage = weaponStrikeDamage("MS", "CW");
-  const neutral = weaponStrikeDamage("MS", "SP");
-  const resisted = weaponStrikeDamage("MS", "LD");
+  const advantage = weaponStrikeDamage("MS", "PL");
+  const neutral = weaponStrikeDamage("MS", "MS");
+  const resisted = weaponStrikeDamage("MS", "CW");
   check("玩家普攻克制敌人伤害更高", advantage > neutral && neutral > resisted,
     { advantage, neutral, resisted });
   check("克制倍率落在 1.25 / 0.8", Math.abs(advantage / neutral - 1.25) < 0.08 &&
@@ -1221,9 +1233,9 @@ function weaponIncomingDamage(playerType, enemyType) {
 }
 
 {
-  const advantage = weaponIncomingDamage("MS", "LD");
-  const neutral = weaponIncomingDamage("MS", "SP");
-  const resisted = weaponIncomingDamage("MS", "CW");
+  const advantage = weaponIncomingDamage("MS", "CW");
+  const neutral = weaponIncomingDamage("MS", "MS");
+  const resisted = weaponIncomingDamage("PL", "CW");
   check("敌人克制玩家时承伤更高", advantage > neutral && neutral > resisted,
     { advantage, neutral, resisted });
   check("敌方克制倍率落在 1.25 / 0.8", Math.abs(advantage / neutral - 1.25) < 0.08 &&

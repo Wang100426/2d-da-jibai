@@ -229,16 +229,26 @@ def radar_geometry(labels, values):
 
 
 WEAPON_TYPES = ("MS", "PL", "CW", "SP", "LD", "TC")
-"""武器型号六系：相生走一圈 MS→PL→CW→SP→LD→TC→MS，相克隔一位。"""
+"""武器型号六系：15 对关系 = 3 对相生 + 12 条单向克制；每系克 2 / 被克 2 / 相生 1。"""
 
 WEAPON_GENERATES = {
-    "MS": "PL", "PL": "CW", "CW": "SP", "SP": "LD", "LD": "TC", "TC": "MS",
+    "MS": ["SP"], "PL": ["LD"], "CW": ["TC"],
+    "SP": ["MS"], "LD": ["PL"], "TC": ["CW"],
 }
 WEAPON_STRONG_AGAINST = {
-    "MS": "CW", "PL": "SP", "CW": "LD", "SP": "TC", "LD": "MS", "TC": "PL",
+    "MS": ["PL", "LD"],
+    "PL": ["CW", "SP"],
+    "CW": ["MS", "LD"],
+    "SP": ["CW", "TC"],
+    "LD": ["SP", "TC"],
+    "TC": ["MS", "PL"],
 }
 WEAPON_RELATIONS = {
-    code: {"generates": WEAPON_GENERATES[code], "beats": WEAPON_STRONG_AGAINST[code]}
+    code: {
+        "generates": WEAPON_GENERATES[code],
+        "beats": WEAPON_STRONG_AGAINST[code],
+        "resisted_by": [other for other in WEAPON_TYPES if code in WEAPON_STRONG_AGAINST[other]],
+    }
     for code in WEAPON_TYPES
 }
 
@@ -1550,6 +1560,7 @@ def select_hero():
         default_hero=default_hero,
         game_mode=game_mode,
         profile=profile_snapshot(),
+        weapon_relations=WEAPON_RELATIONS,
     )
 
 

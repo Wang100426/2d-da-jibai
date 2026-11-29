@@ -33,21 +33,33 @@ class WeaponTypeDataTests(unittest.TestCase):
         self.assertEqual(actual, EXPECTED_TYPES)
         self.assertEqual(set(actual.values()), set(game.WEAPON_TYPES))
 
-    def test_generation_and_counter_cycles_are_exclusive(self):
-        seen_generates = set()
-        seen_beats = set()
+    def test_relation_table_is_fully_symmetric(self):
+        relations = game.WEAPON_RELATIONS
         for code in game.WEAPON_TYPES:
-            generated = game.WEAPON_GENERATES[code]
-            beaten = game.WEAPON_STRONG_AGAINST[code]
-            self.assertNotEqual(generated, beaten)
-            seen_generates.add(generated)
-            seen_beats.add(beaten)
-        self.assertEqual(seen_generates, set(game.WEAPON_TYPES))
-        self.assertEqual(seen_beats, set(game.WEAPON_TYPES))
-        self.assertEqual(
-            {code: game.WEAPON_RELATIONS[code]["beats"] for code in game.WEAPON_TYPES},
-            game.WEAPON_STRONG_AGAINST,
-        )
+            beats = relations[code]["beats"]
+            weak = relations[code]["resisted_by"]
+            generates = relations[code]["generates"]
+            self.assertEqual(len(beats), 2, code)
+            self.assertEqual(len(weak), 2, code)
+            self.assertEqual(len(generates), 1, code)
+            self.assertNotIn(code, beats + weak + generates)
+            self.assertEqual(set(generates), set(game.WEAPON_GENERATES[code]))
+            self.assertEqual(set(beats), set(game.WEAPON_STRONG_AGAINST[code]))
+            # 反向关系必须对称：A 克 B ⇔ B 被 A 克
+            for other in game.WEAPON_TYPES:
+                self.assertEqual(other in beats, code in relations[other]["resisted_by"])
+                self.assertEqual(other in generates, code in relations[other]["generates"])
+        # 15 对关系恰好每对一种，没有互克、没有相生又克制
+        import itertools
+        for left, right in itertools.combinations(game.WEAPON_TYPES, 2):
+            kinds = []
+            if right in relations[left]["beats"]:
+                kinds.append("beat")
+            if left in relations[right]["beats"]:
+                kinds.append("reversed-beat")
+            if right in relations[left]["generates"] or left in relations[right]["generates"]:
+                kinds.append("generate")
+            self.assertEqual(len(kinds), 1, (left, right, kinds))
 
     def test_localized_heroes_and_roster_carry_weapon_type(self):
         for language in LOCALES:
@@ -69,6 +81,10 @@ class WeaponTypeDataTests(unittest.TestCase):
                 self.assertEqual(set(entry), {"name", "description", "color"})
                 self.assertTrue(entry["name"])
                 self.assertTrue(entry["description"])
+            for key in ("WEAPON_GUIDE_TITLE", "WEAPON_GUIDE_HINT",
+                        "WEAPON_GUIDE_BEATS", "WEAPON_GUIDE_RESISTED",
+                        "WEAPON_GUIDE_GENERATES"):
+                self.assertTrue(package["ui"].get(key), (language, key))
         self.assertEqual(set(packages["zh"]), set(packages["en"]))
         self.assertEqual(set(packages["en"]), set(packages["ja"]))
         self.assertNotEqual(packages["zh"]["MS"]["name"], packages["en"]["MS"]["name"])
@@ -91,6 +107,11 @@ class WeaponTypeDataTests(unittest.TestCase):
             self.assertIn("WEAPON_TYPES", select)
             self.assertGreaterEqual(shop.count('class="weapon-badge shop-weapon"'),
                                     len(EXPECTED_TYPES))
+            self.assertIn('class="weapon-guide"', select)
+            self.assertGreaterEqual(select.count('data-weapon-guide="'), len(game.WEAPON_TYPES))
+            self.assertIn("WEAPON_RELATIONS", select)
+            for code in game.WEAPON_TYPES:
+                self.assertIn(f'data-weapon-guide="{code}"', select)
 
 
 if __name__ == "__main__":

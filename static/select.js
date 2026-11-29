@@ -15,6 +15,7 @@ const portrait = requireSelectionElement("detail-portrait");
 const initial = requireSelectionElement("detail-initial");
 const heroClass = requireSelectionElement("detail-class");
 const weaponBadge = document.getElementById("detail-weapon");
+const weaponGuideCards = [...document.querySelectorAll("[data-weapon-guide]")];
 const weaponTypeNames = window.WEAPON_TYPES || {};
 const heroName = requireSelectionElement("detail-name");
 const tagline = requireSelectionElement("detail-tagline");
@@ -178,8 +179,12 @@ function selectHero(heroId, autoPlayVoice = false) {
     passiveDesc.textContent = hero.passive.description;
     initial.textContent = hero.initial;
     heroClass.textContent = hero.class_name;
+    const weaponCode = hero.weapon_type || "MS";
+    weaponGuideCards.forEach((card) => {
+        card.classList.toggle("active", card.dataset.weaponGuide === weaponCode);
+    });
     if (weaponBadge) {
-        const code = hero.weapon_type || "MS";
+        const code = weaponCode;
         const info = weaponTypeNames[code];
         weaponBadge.textContent = `${code} · ${info?.name || code}`;
         weaponBadge.title = info?.description || "";
