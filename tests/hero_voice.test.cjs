@@ -107,6 +107,12 @@ const hero = (id, voice) => ({
   palette: { main: "#111", light: "#222", dark: "#333" },
   passive: { name: "p", description: "pd" },
   stats: { 攻击: 50, 防御: 50, 机动: 50 },
+  radar: {
+    grid: ["90.0,26.0 154.0,90.0 90.0,154.0 26.0,90.0"],
+    axes: [{ x1: 90, y1: 90, x2: 90, y2: 26 }],
+    polygon: "90.0,50.0 140.0,90.0 90.0,130.0 40.0,90.0",
+    labels: [{ label: "Attack", value: 50, x: 90, y: 10, anchor: "middle" }],
+  },
   skills: [{ id: `${id}-s`, name: "s", description: "d", kind: "大招", cooldown: 10 }],
   price: 0,
   locked: false,

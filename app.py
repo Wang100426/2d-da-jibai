@@ -1,5 +1,6 @@
 import copy
 import json
+import math
 import os
 import secrets
 import socket
@@ -94,6 +95,8 @@ def localized_heroes(language):
         hero["tagline"] = localized["tagline"]
         hero["initial"] = localized["initial"]
         hero["stats"] = dict(zip(localized["stats"], hero["stats"].values()))
+        hero["rating"] = dict(zip(localized["rating"], hero["rating"]))
+        hero["radar"] = radar_geometry(list(hero["rating"].keys()), list(hero["rating"].values()))
         passive = dict(hero["passive"])
         passive["name"] = localized["passive"]["name"]
         passive["description"] = localized["passive"]["description"]
@@ -179,6 +182,52 @@ def favicon():
 # 英雄机制的唯一配置源。
 # 新增英雄时只需在 HEROES 里追加一条记录：调色板走 palette，战斗数值走 combat，
 # 技能的 2/3 阶效果走技能自身的 tier_effects。前端不再按 accent 硬编码分支。
+def radar_geometry(labels, values):
+    """把六维评分转成 SVG 坐标；前端只渲染，避免两端各算一套三角函数。"""
+    center = 90.0
+    radius = 64.0
+    count = len(values)
+
+    def point(index, ratio):
+        angle = -math.pi / 2 + index * 2 * math.pi / count
+        return (center + radius * ratio * math.cos(angle),
+                center + radius * ratio * math.sin(angle))
+
+    def fmt(points):
+        return " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+
+    grids = [fmt(point(i, ratio) for i in range(count)) for ratio in (1.0, 0.66, 0.33)]
+    axes = []
+    shape = []
+    rendered_labels = []
+    for index, (label, value) in enumerate(zip(labels, values)):
+        outer = point(index, 1.0)
+        axes.append({
+            "x1": round(center, 1), "y1": round(center, 1),
+            "x2": round(outer[0], 1), "y2": round(outer[1], 1),
+        })
+        ratio = max(0.0, min(100.0, float(value))) / 100.0
+        vx, vy = point(index, ratio)
+        shape.append(f"{vx:.1f},{vy:.1f}")
+        lx, ly = point(index, 1.24)
+        if abs(lx - center) < 10:
+            anchor = "middle"
+        elif lx > center:
+            anchor = "start"
+        else:
+            anchor = "end"
+        rendered_labels.append({
+            "label": label, "value": value,
+            "x": round(lx, 1), "y": round(ly, 1), "anchor": anchor,
+        })
+    return {
+        "grid": grids,
+        "axes": axes,
+        "polygon": " ".join(shape),
+        "labels": rendered_labels,
+    }
+
+
 HEROES = [
     {
         "id": "volt",
@@ -207,6 +256,7 @@ HEROES = [
             "on_basic_attack": {"attack_speed": 0.05},
             "uncapped": ["attack_speed"],
         },
+        "rating": [88, 55, 78, 72, 82, 92],
         "skills": [
             {"id": "volt-ult", "name": "雷霆追猎", "description": "突进最近敌人 · 范围眩晕", "kind": "大招", "target": "enemy", "action": "dash_aoe", "cost": 60, "cooldown": 14, "damage": 38, "radius": 115, "dash_range": 300, "effect": "眩晕", "effect_turns": 2,
              "tier_effects": {2: {"label": "范围眩晕半径 +40", "patch": {"radius": {"add": 40}}},
@@ -247,6 +297,7 @@ HEROES = [
             "on_kill": {"lifesteal": 0.01},
             "uncapped": ["lifesteal"],
         },
+        "rating": [60, 95, 80, 85, 88, 92],
         "skills": [
             {"id": "moss-ult", "name": "荆棘花园", "description": "目标区域扎根 · 群体禁锢并回复生命", "kind": "大招", "target": "enemy", "action": "moss_rootfield", "cast_range": 430, "cost": 60, "cooldown": 16, "damage": 32, "radius": 185, "effect": "禁锢", "effect_turns": 3,
              "tier_effects": {2: {"label": "荆棘花园半径 +40", "patch": {"radius": {"add": 40}}},
@@ -289,6 +340,7 @@ HEROES = [
             "every_kills": 20,
             "every_kills_effect": "extra_meteor",
         },
+        "rating": [90, 58, 76, 70, 78, 94],
         "skills": [
             {"id": "luna-ult", "name": "新月陨星", "description": "远距离指定落点 · 大范围爆发", "kind": "大招", "target": "enemy", "action": "luna_moonfall", "cast_range": 560, "cost": 65, "cooldown": 17, "damage": 58, "radius": 150, "effect": "眩晕", "effect_turns": 1,
              "tier_effects": {2: {"label": "陨星爆炸半径 +40", "patch": {"radius": {"add": 40}}},
@@ -331,6 +383,7 @@ HEROES = [
             "threshold_effect": "tech_stack",
             "tech_burst": {"extra_round_trips": 1, "extra_tablets": 1, "ultimate_damage_scale": 1.2},
         },
+        "rating": [82, 74, 88, 76, 80, 96],
         "skills": [
             {"id": "tech-ult", "name": "超频突袭", "description": "眩晕普攻范围内敌人 · 朝移动方向冲刺", "kind": "大招", "target": "self", "action": "tech_overdrive", "cost": 60, "cooldown": 16, "damage": 36, "radius": 330, "dash_range": 300, "effect": "眩晕", "effect_turns": 2,
              "tier_effects": {2: {"label": "范围眩晕半径 +40", "patch": {"radius": {"add": 40}}},
@@ -374,6 +427,7 @@ HEROES = [
             "minion_bonus": 1,
             "frenzy_duration_bonus": 1,
         },
+        "rating": [66, 70, 88, 94, 76, 88],
         "skills": [
             {"id": "pipa-ult", "name": "金蛇狂舞", "description": "重击周围生命值最高的 3 个敌人，并令其狂舞 5 秒", "kind": "大招", "target": "self", "action": "pipa_kinsnake", "cost": 65, "cooldown": 18, "damage": 34, "radius": 360, "effect": "狂舞", "effect_turns": 5,
              "tier_effects": {2: {"label": "狂舞时间 +1 秒", "patch": {"frenzy_duration_bonus": {"add": 1}}},
@@ -415,6 +469,7 @@ HEROES = [
             "frenzy_turns": 3,
             "frenzy_damage_scale": 1.5,
         },
+        "rating": [86, 50, 82, 80, 84, 80],
         "skills": [
             {"id": "volt2-ult", "name": "碟片风暴", "description": "向最近的敌人连续投出 10 枚追踪唱片", "kind": "大招", "target": "self", "action": "volt2_discs", "cost": 65, "cooldown": 18, "damage": 16, "radius": 90, "effect": "", "effect_turns": 0,
              "disc_count": 10, "disc_interval": 0.09, "disc_speed": 620, "disc_knockback": 40,
@@ -458,6 +513,7 @@ HEROES = [
             "ignite_bonus_scale": 1.1,
             "ignite_max_scale": 4,
         },
+        "rating": [88, 84, 78, 76, 86, 82],
         "skills": [
             {"id": "sakura-song", "name": "樱花之歌", "description": "加速·无敌·撞飞敌人", "kind": "大招", "target": "self", "action": "sakura_song", "cost": 60, "cooldown": 16, "damage": 24, "radius": 90, "effect": "", "effect_turns": 0,
              "song_duration": 3,
@@ -502,6 +558,7 @@ HEROES = [
             # 目标每损失 1% 生命，每次攻击 +0.6% 概率直接斩杀。
             "execute_per_percent": 0.006,
         },
+        "rating": [92, 82, 80, 40, 74, 94],
         "skills": [
             {"id": "jianghu-xia-ke-xing", "name": "侠客行", "description": "进入无敌状态 · 连续位移攻击最近的敌人", "kind": "大招", "target": "self", "action": "jianghu_xia_ke_xing", "cost": 60, "cooldown": 16, "damage": 34, "radius": 300, "effect": "", "effect_turns": 0,
              "dash_interval": 0.5, "dash_max": 5, "dash_distance": 130,
@@ -546,6 +603,7 @@ HEROES = [
             "speed_per_attack": 0.005,
             "speed_bonus_base": 235,
         },
+        "rating": [82, 76, 90, 72, 70, 96],
         "skills": [
             {"id": "skater-ult", "name": "炫酷滑板", "description": "将滑板当回旋镖飞出 · 穿透建筑并眩晕敌人", "kind": "大招", "target": "self", "action": "skater_boomerang", "cost": 60, "cooldown": 16, "damage": 42, "radius": 70, "effect": "眩晕", "effect_turns": 1,
              "boomerang_range": 350, "boomerang_speed": 350, "boomerang_extra_targets": 0,
@@ -591,6 +649,7 @@ HEROES = [
             "kills_per_magazine_bonus": 5,
             "fire_rate": 5,
         },
+        "rating": [90, 78, 72, 66, 80, 94],
         "skills": [
             {"id": "bball-ult", "name": "快速过人", "description": "连续穿透最近敌人 · 延迟后造成大额伤害", "kind": "大招", "target": "self", "action": "bball_crossover", "cost": 60, "cooldown": 16, "damage": 48, "radius": 90, "effect": "", "effect_turns": 0,
              "crossover_targets": 5, "crossover_duration": 0.5, "crossover_delay": 1,
@@ -632,6 +691,7 @@ HEROES = [
         "passive": {
             "id": "dual_tone_forms",
         },
+        "rating": [72, 80, 96, 92, 84, 76],
         "skills": [
             {"id": "dual-tone-ult", "name": "琴瑟共鸣", "description": "强化 5 秒 · 期间技能获得强化，结束后切换形态", "kind": "大招", "target": "self", "action": "dual_tone_ult", "cost": 60, "cooldown": 18, "damage": 0, "effect": "", "effect_turns": 0,
              "ultimate_duration": 5, "ultimate_slow_radius": 300, "ultimate_slow_ratio": 0.25, "ultimate_damage_scale": 1, "ultimate_e_radius": 420,
@@ -674,6 +734,7 @@ HEROES = [
         "passive": {
             "id": "star_energy",
         },
+        "rating": [74, 78, 86, 92, 82, 78],
         "skills": [
             {"id": "star-ult", "name": "困于星空", "description": "无视距离生成星环 · 困住敌人并持续造成伤害", "kind": "大招", "target": "enemy", "action": "star_cage", "cost": 60, "cooldown": 20, "cast_range": 9999, "damage": 6, "radius": 150, "effect": "", "effect_turns": 5,
              "cage_tick_interval": 0.5, "cage_duration": 5, "cage_slow_ratio": 0.3,
@@ -715,6 +776,7 @@ HEROES = [
         "passive": {
             "id": "grapple_perch",
         },
+        "rating": [78, 80, 90, 88, 72, 96],
         "skills": [
             {"id": "grapple-ult", "name": "万重飞索", "description": "牵引范围内所有敌人 · 拉向自己并眩晕", "kind": "大招", "target": "self", "action": "grapple_myriad", "cost": 65, "cooldown": 22, "damage": 46, "radius": 400, "effect": "眩晕", "effect_turns": 1,
              "myriad_pull_duration": 1, "myriad_range_scale": 2,
@@ -773,6 +835,7 @@ HEROES = [
             "uncapped": ["max_hp"],
             "lifesteal_cap": 1,
         },
+        "rating": [94, 86, 76, 82, 76, 98],
         "skills": [{
             "id": "blood-ult",
             "name": "立即执行",
@@ -933,6 +996,7 @@ HEROES = [
             "armor_shield_ratio": 0.15,
             "armor_shield_duration": 5,
         },
+        "rating": [62, 98, 80, 74, 90, 78],
         "skills": [{
             "id": "void-ult",
             "name": "最后防线",
@@ -1097,6 +1161,7 @@ HEROES = [
             "charge_duration": 30,
             "charge_max": 1,
         },
+        "rating": [84, 64, 88, 96, 78, 86],
         "skills": [
             {
                 "id": "ld-ult",

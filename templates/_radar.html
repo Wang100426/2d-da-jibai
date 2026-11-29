@@ -1,0 +1,15 @@
+{% macro radar_chart(hero) -%}
+<svg class="radar-chart" viewBox="0 0 180 180" role="img" aria-label="{{ hero.name }}">
+  <title>{{ hero.name }}</title>
+  {% for points in hero.radar.grid %}
+  <polygon class="radar-grid" points="{{ points }}"></polygon>
+  {% endfor %}
+  {% for axis in hero.radar.axes %}
+  <line class="radar-axis" x1="{{ axis.x1 }}" y1="{{ axis.y1 }}" x2="{{ axis.x2 }}" y2="{{ axis.y2 }}"></line>
+  {% endfor %}
+  <polygon class="radar-shape" points="{{ hero.radar.polygon }}"></polygon>
+  {% for item in hero.radar.labels %}
+  <text class="radar-label" x="{{ item.x }}" y="{{ item.y }}" text-anchor="{{ item.anchor }}">{{ item.label }} {{ item.value }}</text>
+  {% endfor %}
+</svg>
+{%- endmacro %}

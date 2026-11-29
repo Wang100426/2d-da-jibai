@@ -102,21 +102,18 @@ function toggleVoice(hero) {
     playVoice(hero);
 }
 function renderStats(hero) {
-    stats.replaceChildren();
-    Object.entries(hero.stats).forEach(([label, value]) => {
-        const row = document.createElement("div");
-        row.className = "detail-stat";
-        const name = document.createElement("span");
-        name.textContent = label;
-        const score = document.createElement("b");
-        score.textContent = String(value);
-        const bar = document.createElement("i");
-        const fill = document.createElement("em");
-        fill.style.width = `${Math.max(0, Math.min(100, value))}%`;
-        bar.append(fill);
-        row.append(name, score, bar);
-        stats.append(row);
-    });
+    // 坐标由后端 radar_geometry 生成，前端只做渲染，跟选人页/商店页的 Jinja 宏完全一致。
+    const { radar } = hero;
+    const parts = [
+        '<svg class="radar-chart" viewBox="0 0 180 180" role="img">',
+        `<title>${hero.name}</title>`,
+    ];
+    radar.grid.forEach((points) => parts.push(`<polygon class="radar-grid" points="${points}"></polygon>`));
+    radar.axes.forEach((axis) => parts.push(`<line class="radar-axis" x1="${axis.x1}" y1="${axis.y1}" x2="${axis.x2}" y2="${axis.y2}"></line>`));
+    parts.push(`<polygon class="radar-shape" points="${radar.polygon}"></polygon>`);
+    radar.labels.forEach((item) => parts.push(`<text class="radar-label" x="${item.x}" y="${item.y}" text-anchor="${item.anchor}">${item.label} ${item.value}</text>`));
+    parts.push("</svg>");
+    stats.innerHTML = parts.join("");
 }
 function renderSkills(hero) {
     skills.replaceChildren();

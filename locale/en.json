@@ -413,6 +413,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "skills": {
         "volt-ult": {
           "name": "Thunder Pursuit",
@@ -448,6 +449,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "skills": {
         "moss-ult": {
           "name": "Briar Garden",
@@ -483,6 +485,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "skills": {
         "luna-ult": {
           "name": "Crescent Meteor",
@@ -518,6 +521,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "skills": {
         "tech-ult": {
           "name": "Overclock Assault",
@@ -553,6 +557,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "skills": {
         "pipa-ult": {
           "name": "Golden Serpent Dance",
@@ -588,6 +593,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "passive": {
         "name": "Resonance",
         "description": "Enemies hit by your skills 3 times enter 3s frenzy (they attack each other); +50% damage to frenzied enemies."
@@ -623,6 +629,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "passive": {
         "name": "Ignite",
         "description": "Skill hits ignite the target: 5% of your max health per second for 3s. Hitting a burning target again raises the burn damage by 10% (up to 4x) and refreshes the duration."
@@ -658,6 +665,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "passive": {
         "name": "Throat Slit",
         "description": "For every 1% of an enemy's missing health, each of his attacks gains +0.6% chance to execute that enemy outright."
@@ -693,6 +701,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "passive": {
         "name": "Speed Stack",
         "description": "Each basic attack permanently grants +0.5% movement speed. Basic attacks deal bonus damage equal to (current speed / base speed - 1) × base damage."
@@ -728,6 +737,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "forms": {
         "guqin": "Guqin",
         "harp": "Harp"
@@ -795,6 +805,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "passive": {
         "name": "Astral Ring",
         "description": "Each basic attack grants 1 Star Energy, up to 6. At 6, your next basic attack is empowered: its damage radius is tripled, and enemies hit are stunned for 1s and slowed for 3s."
@@ -830,6 +841,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "passive": {
         "name": "Mag Shooter",
         "description": "Basic attacks become basketball shots. Magazine starts at 10 and gains +1 capacity every 5 kills. With ammo, you fire 5 per second; you cannot basic attack while empty."
@@ -865,6 +877,7 @@
         "防御",
         "机动"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "passive": {
         "name": "High Altitude Charge",
         "description": "You can stay on top of buildings. Every 2 seconds spent there, energy recovery speed +10%, with no cap. Leaving the ground keeps your stacks for 3 seconds; return to a building within that window and you keep half of them. Jumping between buildings keeps your stacks unchanged."
@@ -897,6 +910,7 @@
       "tagline": "Who said light and dark cannot coexist?",
       "initial": "光",
       "stats": ["ATK", "DEF", "MOB"],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "passive": {"name": "Dual Charge", "description": "Your first skill charges Light, your second charges Dark. Each holds up to 1 charge for 30 seconds, and your ultimate changes with the charge."},
       "skills": {
         "ld-ult": {"name": "Dual Verdict", "description": "Consumes your charge: no charge summons orbiting swords, Light invokes Holy Manifestation, Dark calls the Undertow, and both trigger Coexistence of Light and Dark.", "kind": "Ultimate"},
@@ -914,6 +928,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "skills": {
         "blood-ult": {
           "name": "Immediate Execution",
@@ -949,6 +964,7 @@
         "Defense",
         "Mobility"
       ],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
       "skills": {
         "void-ult": {
           "name": "Last Stand",

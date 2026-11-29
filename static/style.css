@@ -556,7 +556,7 @@ html[lang="en"] .mode-card p{max-width:340px}
 .mode-description{flex:1;min-height:0;color:#c2c6da;font-size:12px;line-height:1.85;overflow-y:auto;padding-right:6px;margin-bottom:12px}
 .mode-features{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .mode-features span{padding:5px 9px;background:linear-gradient(110deg,#141020,#0c101b);border:1px solid #2c3244;color:#aab0c3;font:10px 'Chakra Petch';letter-spacing:.5px}
-.detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.detail-stats{display:flex;justify-content:center;margin-bottom:8px}
 .detail-stat{display:grid;grid-template-columns:1fr auto;gap:3px 6px;color:#939bb0;font-size:9px}
 .detail-stat b{color:#f2f3ff;font:11px 'Chakra Petch'}
 .detail-stat>i{height:3px;grid-column:1/-1;background:#2c3244}
@@ -769,12 +769,14 @@ html[lang="ja"] .codex-copy h2{font-family:'Noto Sans JP','Noto Sans SC',sans-se
 .shop-copy .eyebrow{margin:0;font-size:9px}
 .shop-copy h2{margin:0;font-size:20px;letter-spacing:.5px}
 .shop-tagline{margin:0;color:#aab0c3;font-size:11px;line-height:1.7}
-.shop-stats{display:flex;flex-direction:column;gap:4px;margin:2px 0 0}
-.shop-stats>div{display:grid;grid-template-columns:52px 30px minmax(0,1fr);align-items:center;gap:6px;color:var(--muted);font:10px 'Chakra Petch',sans-serif}
-.shop-stats dt,.shop-stats dd{margin:0}
-.shop-stats dd{color:var(--text)}
-.shop-stats i{display:block;height:4px;background:#1b1f30}
-.shop-stats em{display:block;height:100%;background:var(--hero-main)}
+.shop-stats{display:flex;justify-content:center;margin:2px 0 0}
+.radar-chart{display:block;width:180px;height:180px;overflow:visible}
+.radar-grid{fill:none;stroke:#39405a;stroke-width:1;opacity:.7}
+.radar-axis{stroke:#39405a;stroke-width:1;opacity:.55}
+.radar-shape{fill:var(--hero-main,#ff4fa3);fill-opacity:.22;stroke:var(--hero-main,#ff4fa3);stroke-width:2}
+.radar-label{fill:#9ba4bb;font:9px 'Chakra Petch',sans-serif}
+.shop-stats .radar-chart{width:150px;height:150px}
+.shop-stats .radar-label{font-size:11px}
 .shop-actions{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:10px;border-top:1px solid #23263a}
 .shop-price{flex:none;color:#ffd166;font:700 13px 'Chakra Petch',sans-serif;letter-spacing:.5px}
 .shop-buy{flex:1;min-height:34px;border:1px solid #ffd166;background:#2a2312;color:#ffd166;font:700 12px 'Chakra Petch',sans-serif;letter-spacing:1px;cursor:pointer;transition:background .16s,color .16s}

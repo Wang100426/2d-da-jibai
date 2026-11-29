@@ -1,4 +1,5 @@
 <!doctype html>
+{% from "_radar.html" import radar_chart with context %}
 <html lang="{{ {'en': 'en', 'ja': 'ja'}.get(lang, 'zh-CN') }}">
 <head>
   <meta charset="utf-8">
@@ -89,12 +90,7 @@
               <em class="voice-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></em>
             </button>
             <div class="detail-stats" id="detail-stats">
-              {% for key, value in default_hero.stats.items() %}
-              <div class="detail-stat">
-                <span>{{ key }}</span><b>{{ value }}</b>
-                <i><em style="width: {{ value }}%"></em></i>
-              </div>
-              {% endfor %}
+              {{ radar_chart(default_hero) }}
             </div>
             <div class="detail-passive" id="detail-passive">
               <div class="skills-heading"><h3>{{ tr("PASSIVE") }}</h3><span>P</span></div>
