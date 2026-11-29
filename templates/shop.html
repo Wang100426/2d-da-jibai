@@ -38,6 +38,9 @@
         </div>
         <div class="shop-copy">
           <p class="eyebrow shop-class">{{ hero.class_name }}</p>
+          <span class="weapon-badge shop-weapon"
+                title="{{ locale_pack.weapon_types[hero.weapon_type].description }}"
+                style="--weapon-color:{{ locale_pack.weapon_types[hero.weapon_type].color }}">{{ hero.weapon_type }} · {{ locale_pack.weapon_types[hero.weapon_type].name }}</span>
           <h2>{{ hero.name }}</h2>
           <p class="shop-tagline">{{ hero.tagline }}</p>
           <div class="shop-stats">{{ radar_chart(hero) }}</div>

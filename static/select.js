@@ -14,6 +14,8 @@ const choices = [...document.querySelectorAll("[data-hero-id]")];
 const portrait = requireSelectionElement("detail-portrait");
 const initial = requireSelectionElement("detail-initial");
 const heroClass = requireSelectionElement("detail-class");
+const weaponBadge = document.getElementById("detail-weapon");
+const weaponTypeNames = window.WEAPON_TYPES || {};
 const heroName = requireSelectionElement("detail-name");
 const tagline = requireSelectionElement("detail-tagline");
 const stats = requireSelectionElement("detail-stats");
@@ -176,6 +178,13 @@ function selectHero(heroId, autoPlayVoice = false) {
     passiveDesc.textContent = hero.passive.description;
     initial.textContent = hero.initial;
     heroClass.textContent = hero.class_name;
+    if (weaponBadge) {
+        const code = hero.weapon_type || "MS";
+        const info = weaponTypeNames[code];
+        weaponBadge.textContent = `${code} · ${info?.name || code}`;
+        weaponBadge.title = info?.description || "";
+        weaponBadge.style.setProperty("--weapon-color", info?.color || "#49e6e0");
+    }
     heroName.textContent = hero.name;
     tagline.textContent = hero.tagline;
     indexLabel.textContent = `${String(index + 1).padStart(2, "0")} / ${String(heroes.length).padStart(2, "0")}`;

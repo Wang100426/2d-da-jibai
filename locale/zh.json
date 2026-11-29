@@ -1,5 +1,37 @@
 {
   "code": "zh",
+  "weapon_types": {
+    "MS": {
+      "name": "音乐系",
+      "description": "以节奏与音律作战，克兵器、生植物。",
+      "color": "#ff6fae"
+    },
+    "PL": {
+      "name": "植物系",
+      "description": "扎根生长，克运动、生兵器。",
+      "color": "#8bd450"
+    },
+    "CW": {
+      "name": "兵器系",
+      "description": "刀剑与飞索，克光暗、生运动。",
+      "color": "#c7d2e0"
+    },
+    "SP": {
+      "name": "运动系",
+      "description": "速度与爆发，克科技、生光暗。",
+      "color": "#ff9f43"
+    },
+    "LD": {
+      "name": "光暗系",
+      "description": "对立共生，克音乐、生科技。",
+      "color": "#a78bfa"
+    },
+    "TC": {
+      "name": "科技系",
+      "description": "算力与装甲，克植物、生音乐。",
+      "color": "#38bdf8"
+    }
+  },
   "ui": {
     "HOME": "主界面",
     "HOME_PLAYER": "玩家",
@@ -1555,6 +1587,9 @@
     "passive.absolute_armor": "绝对装甲充能：{stacks}/{max} 层，获得 {shield} 点护盾。",
     "float.crit": "暴击！",
     "float.soul_reap": "吸魂！",
+    "float.weapon_advantage": "属性克制 ×1.25",
+    "float.weapon_resisted": "属性被克 ×0.8",
+    "float.weapon_generated": "属性相生 ×1.1",
     "float.death_song": "死亡之歌！",
     "skill.blood_chain_refund": "连环夺魂：返还 {seconds} 秒冷却",
     "skill.blood_death_song": "死亡之歌：最大生命值翻倍至 {maxHp}！",

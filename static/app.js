@@ -667,6 +667,75 @@ function localizeBattleText(value) {
 const colors = {};
 config.roster.forEach((hero) => { colors[hero.accent] = hero.palette; });
 const rosterById = new Map(config.roster.map((hero) => [hero.id, hero]));
+const WEAPON_TYPE_FALLBACK = ["MS", "PL", "CW", "SP", "LD", "TC"];
+/** 相生走一圈，相克隔一位；后端下发权威表，这里只兜底旧配置/测试桩。 */
+const WEAPON_RELATIONS_FALLBACK = {
+    MS: { generates: "PL", beats: "CW" },
+    PL: { generates: "CW", beats: "SP" },
+    CW: { generates: "SP", beats: "LD" },
+    SP: { generates: "LD", beats: "TC" },
+    LD: { generates: "TC", beats: "MS" },
+    TC: { generates: "MS", beats: "PL" },
+};
+const WEAPON_MULTIPLIER = {
+    advantage: 1.25,
+    resisted: 0.8,
+    generated: 1.1,
+    neutral: 1,
+};
+let playerWeaponType = config.weaponType || rosterById.get(config.heroId)?.weaponType || "MS";
+let weaponFxCooldown = 0;
+/** 测试钩子：固定型号序列，避免随机断言偶发红。 */
+let weaponTypeSequence;
+let weaponTypeSequenceIndex = 0;
+function weaponRelationMap() {
+    return config.weaponRelations || WEAPON_RELATIONS_FALLBACK;
+}
+function rollWeaponType() {
+    if (weaponTypeSequence?.length) {
+        const type = weaponTypeSequence[weaponTypeSequenceIndex % weaponTypeSequence.length];
+        weaponTypeSequenceIndex += 1;
+        return type;
+    }
+    const pool = config.weaponTypes || [];
+    if (!pool.length)
+        return undefined;
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+function weaponMatch(attacker, defender) {
+    const relations = weaponRelationMap();
+    const from = attacker && relations[attacker] ? attacker : "";
+    const to = defender && relations[defender] ? defender : "";
+    if (!from || !to)
+        return { multiplier: 1, relation: "neutral" };
+    if (relations[from].beats === to) {
+        return { multiplier: WEAPON_MULTIPLIER.advantage, relation: "advantage" };
+    }
+    if (relations[to].beats === from) {
+        return { multiplier: WEAPON_MULTIPLIER.resisted, relation: "resisted" };
+    }
+    if (relations[from].generates === to) {
+        return { multiplier: WEAPON_MULTIPLIER.generated, relation: "generated" };
+    }
+    return { multiplier: 1, relation: "neutral" };
+}
+function showWeaponFx(relation, x, y) {
+    if (relation === "neutral" || weaponFxCooldown > 0)
+        return;
+    const keys = {
+        advantage: "float.weapon_advantage",
+        resisted: "float.weapon_resisted",
+        generated: "float.weapon_generated",
+    };
+    const colors = {
+        advantage: "#ffd166",
+        resisted: "#8c9aff",
+        generated: "#8bd450",
+    };
+    const key = keys[relation];
+    addFloatingText(x, y, t(key), colors[relation]);
+    weaponFxCooldown = 0.35;
+}
 const heroCombat = rosterById.get(config.heroId)?.combat || config.roster[0].combat;
 const heroColors = rosterById.get(config.heroId)?.palette || colors[config.accent] || colors.pink;
 function rosterPalette(heroId) {
@@ -1919,6 +1988,7 @@ function spawnEnemyForWave() {
         attack: Math.round(base.attack * (1 + (wave - 1) * 0.08)),
         speed: base.speed,
         kind,
+        weaponType: rollWeaponType(),
         poisonDamage: 0,
         poisonTimer: 0,
         effects: {},
@@ -1978,6 +2048,7 @@ function spawnStoryEnemy() {
         attack: stats.attack,
         speed: stats.speed,
         kind: stats.kind,
+        weaponType: entry?.weaponType || rollWeaponType(),
         poisonDamage: 0,
         poisonTimer: 0,
         effects: {},
@@ -3688,6 +3759,19 @@ function drawPipaMinion(minion) {
     context.fillRect(-17, -24, 34 * minion.hp / minion.maxHp, 4);
     context.restore();
 }
+/** 敌人头顶的武器型号徽记：颜色取自三语语言包，代码本身跨语言一致。 */
+function drawWeaponBadge(x, y, type) {
+    if (!type)
+        return;
+    const color = locale.weapon_types?.[type]?.color || "#9fb3c8";
+    context.save();
+    context.fillStyle = color;
+    context.font = "700 11px 'Chakra Petch', sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(type, x, y);
+    context.restore();
+}
 function drawEnemy(enemy) {
     if (enemy.hp <= 0)
         return;
@@ -3732,6 +3816,7 @@ function drawEnemy(enemy) {
             context.stroke();
         }
         drawEffectIndicators(0, 0, enemy.effects);
+        drawWeaponBadge(0, -48, enemy.weaponType);
         context.restore();
         return;
     }
@@ -3768,6 +3853,7 @@ function drawEnemy(enemy) {
             context.stroke();
         }
         drawEffectIndicators(0, 0, enemy.effects);
+        drawWeaponBadge(0, -48, enemy.weaponType);
         context.restore();
         return;
     }
@@ -3797,6 +3883,7 @@ function drawEnemy(enemy) {
         context.fillStyle = "#7df3e6";
         context.fillRect(-22, -29, 44 * Math.max(0, enemy.hp / enemy.maxHp), 5);
         drawEffectIndicators(0, 0, enemy.effects);
+        drawWeaponBadge(0, -48, enemy.weaponType);
         context.restore();
         return;
     }
@@ -3833,6 +3920,7 @@ function drawEnemy(enemy) {
         context.stroke();
     }
     drawEffectIndicators(0, 0, enemy.effects);
+    drawWeaponBadge(0, -size - 22, enemy.weaponType);
     context.restore();
 }
 function drawFloatingTexts() {
@@ -3888,6 +3976,7 @@ function spawnHospitalDoctors() {
             attack: 6 + Math.min(5, wave),
             speed: 188 + Math.random() * 48,
             kind: "doctor",
+            weaponType: rollWeaponType(),
             poisonDamage: 0,
             poisonTimer: 0,
             effects: {},
@@ -4031,6 +4120,7 @@ function spawnGymRushers() {
             attack: 0,
             speed,
             kind: "brute",
+            weaponType: rollWeaponType(),
             poisonDamage: 0,
             poisonTimer: 0,
             effects: {},
@@ -5532,7 +5622,13 @@ function getEnemyTarget(enemy) {
 }
 function attackEnemyTarget(attacker, target) {
     if (target.player) {
-        const landed = applyPlayerDamage(attacker.attack * (1 - Math.min(3, attacker.hateStacks || 0) * 0.1), attacker);
+        let incoming = attacker.attack * (1 - Math.min(3, attacker.hateStacks || 0) * 0.1);
+        if (attacker.weaponType) {
+            const weaponHit = weaponMatch(attacker.weaponType, playerWeaponType);
+            incoming *= weaponHit.multiplier;
+            showWeaponFx(weaponHit.relation, player.x, player.y - 58);
+        }
+        const landed = applyPlayerDamage(incoming, attacker);
         if (landed && attacker.anesthetist && !anesthetizedTargets.has(target.id)) {
             anesthetizedTargets.add(target.id);
             statusEffects["眩晕"] = Math.max(statusEffects["眩晕"] || 0, 2);
@@ -5590,7 +5686,10 @@ function hitEnemy(enemy, damage, effect = "", effectTurns = 0, electrify = false
         return 0;
     if (schoolClassDuration > 0)
         damage *= 0.8;
-    damage = Math.max(1, Math.round(damage * playerState.damageMultiplier * frenzyDamageScale(enemy)
+    const weaponHit = enemy.weaponType ? weaponMatch(playerWeaponType, enemy.weaponType) : null;
+    if (weaponHit)
+        showWeaponFx(weaponHit.relation, enemy.x, enemy.y - 58);
+    damage = Math.max(1, Math.round(damage * (weaponHit?.multiplier || 1) * playerState.damageMultiplier * frenzyDamageScale(enemy)
         * (1 - (enemy.defenseReduction || 0))));
     const critical = playerState.critChance > 0 && Math.random() < playerState.critChance;
     if (critical)
@@ -10023,6 +10122,7 @@ function spawnPipaMinions(bonusMinions = 0) {
             attack: 12,
             speed: 188,
             kind: "runner",
+            weaponType: playerWeaponType,
             poisonDamage: 0,
             poisonTimer: 0,
             effects: {},
@@ -10080,6 +10180,8 @@ function calculateSkillCooldown(skill) {
 function updateCombat(dt) {
     if (runEnded || skillIsPaused())
         return;
+    if (weaponFxCooldown > 0)
+        weaponFxCooldown = Math.max(0, weaponFxCooldown - dt);
     if (afterimage) {
         afterimage.age += dt;
         if (afterimage.age >= afterimage.duration)
@@ -11132,7 +11234,7 @@ if (window.__GRAPPLE_TEST_HOOK__) {
                 id: `test-enemy-${enemies.length}`,
                 x, y, hp, maxHp: hp,
                 attackTimer: 1, attack: 10, speed: 100,
-                kind: "grunt", poisonDamage: 0, poisonTimer: 0,
+                kind: "grunt", weaponType: rollWeaponType(), poisonDamage: 0, poisonTimer: 0,
                 effects: {}, experienceAwarded: false,
             });
         },
@@ -11197,6 +11299,31 @@ if (window.__GRAPPLE_TEST_HOOK__) {
         getTechSpeedMultiplier() { return techSpeedMultiplier(); },
         getTechUltimateCharges() { return techUltimateCharges; },
         getTechUltimateCasts() { return techUltimateCasts; },
+        getPlayerWeaponType() { return playerWeaponType; },
+        setPlayerWeaponType(type) { playerWeaponType = type; },
+        setWeaponTypes(types) { config.weaponTypes = types.slice(); },
+        setWeaponTypeSequence(types) {
+            weaponTypeSequence = types.slice();
+            weaponTypeSequenceIndex = 0;
+        },
+        getWeaponMultiplier(attacker, defender) {
+            return weaponMatch(attacker, defender).multiplier;
+        },
+        getWeaponRelation(attacker, defender) {
+            return weaponMatch(attacker, defender).relation;
+        },
+        getEnemyWeaponType(index = 0) { return enemies[index]?.weaponType || ""; },
+        setEnemyWeaponType(index, type) {
+            if (enemies[index])
+                enemies[index].weaponType = type;
+        },
+        enemyStrike(index = 0) {
+            const enemy = enemies[index];
+            if (!enemy)
+                return false;
+            attackEnemyTarget(enemy, { id: "player", x: player.x, y: player.y, player: true });
+            return true;
+        },
         getLdState() {
             return {
                 lightCharge: ldLightCharge,
@@ -11357,6 +11484,10 @@ if (window.__GRAPPLE_TEST_HOOK__) {
             lifestealSuppressionTimer = 0;
             selectedUpgradeIds.clear();
             lifestealCapOverride = undefined;
+            playerWeaponType = config.weaponType || rosterById.get(config.heroId)?.weaponType || "MS";
+            weaponFxCooldown = 0;
+            weaponTypeSequence = undefined;
+            weaponTypeSequenceIndex = 0;
             bloodExecuteCostRatio = undefined;
             bloodExecuteRatioScale = 1;
             bloodScytheChainCount = 1;

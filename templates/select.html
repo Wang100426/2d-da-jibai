@@ -53,6 +53,7 @@
           aria-pressed="{{ 'true' if is_default else 'false' }}"
           style="--hero-main:{{ hero.palette.main }};--hero-light:{{ hero.palette.light }};--hero-dark:{{ hero.palette.dark }}"
         >
+          <span class="weapon-badge roster-weapon" style="--weapon-color:{{ locale_pack.weapon_types[hero.weapon_type].color }}">{{ hero.weapon_type }}</span>
           <span class="roster-avatar">{{ hero.initial }}</span>
           <span class="roster-identity">
             <small>{{ hero.class_name }}</small>
@@ -81,6 +82,11 @@
           </div>
           <div class="detail-copy">
             <p class="eyebrow" id="detail-class">{{ default_hero.class_name }}</p>
+            <p class="detail-weapon-row">
+              <span class="weapon-badge" id="detail-weapon"
+                    title="{{ locale_pack.weapon_types[default_hero.weapon_type].description }}"
+                    style="--weapon-color:{{ locale_pack.weapon_types[default_hero.weapon_type].color }}">{{ default_hero.weapon_type }}</span>
+            </p>
             <h2 id="detail-name">{{ default_hero.name }}</h2>
             <p id="detail-tagline">{{ default_hero.tagline }}</p>
             <button class="voice-play" id="voice-play" type="button" hidden
@@ -131,6 +137,7 @@
   <footer><span>{{ tr("FOOTER") }}</span><span>{{ tr("SLOGAN") }}</span></footer>
   <script>
     window.HERO_SELECTION = {{ heroes|tojson }};
+    window.WEAPON_TYPES = {{ locale_pack.weapon_types|tojson }};
     window.GAME_MODE = {{ game_mode|tojson }};
     window.SELECT_TIER_LABELS = {{ {"2": tr("TIER_TAG", n=2), "3": tr("TIER_TAG", n=3)}|tojson }};
   </script>

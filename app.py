@@ -228,9 +228,25 @@ def radar_geometry(labels, values):
     }
 
 
+WEAPON_TYPES = ("MS", "PL", "CW", "SP", "LD", "TC")
+"""武器型号六系：相生走一圈 MS→PL→CW→SP→LD→TC→MS，相克隔一位。"""
+
+WEAPON_GENERATES = {
+    "MS": "PL", "PL": "CW", "CW": "SP", "SP": "LD", "LD": "TC", "TC": "MS",
+}
+WEAPON_STRONG_AGAINST = {
+    "MS": "CW", "PL": "SP", "CW": "LD", "SP": "TC", "LD": "MS", "TC": "PL",
+}
+WEAPON_RELATIONS = {
+    code: {"generates": WEAPON_GENERATES[code], "beats": WEAPON_STRONG_AGAINST[code]}
+    for code in WEAPON_TYPES
+}
+
+
 HEROES = [
     {
         "id": "volt",
+        "weapon_type": "SP",
         "name": "霓虹拳王",
         "class_name": "突进斗士",
         "tagline": "贴脸、击飞、再追上去打一拳。",
@@ -271,6 +287,7 @@ HEROES = [
     },
     {
         "id": "moss",
+        "weapon_type": "PL",
         "name": "苔藓守卫",
         "class_name": "荆棘壁垒",
         "tagline": "把战场变成自己的花园。",
@@ -312,6 +329,7 @@ HEROES = [
     },
     {
         "id": "luna",
+        "weapon_type": "LD",
         "name": "月蚀术士",
         "class_name": "月相炮手",
         "tagline": "在安全距离外，把整片夜空砸下来。",
@@ -355,6 +373,7 @@ HEROES = [
     },
     {
         "id": "tech",
+        "weapon_type": "TC",
         "name": "科技男",
         "class_name": "全息游击手",
         "tagline": "用平板、残影和三段冲刺接管战场。",
@@ -398,6 +417,7 @@ HEROES = [
     },
     {
         "id": "pipa",
+        "weapon_type": "MS",
         "name": "琵琶女",
         "class_name": "弦音控场师",
         "tagline": "弦起阳春，埋伏四方，狂舞收场。",
@@ -442,6 +462,7 @@ HEROES = [
     },
     {
         "id": "volt2",
+        "weapon_type": "MS",
         "name": "电音人",
         "class_name": "声浪打击者",
         "tagline": "把整片战场当成舞池。",
@@ -486,6 +507,7 @@ HEROES = [
     },
     {
         "id": "sakura",
+        "weapon_type": "PL",
         "name": "樱花少女",
         "class_name": "花火术士",
         "tagline": "把祭典的烟花，尽数砸在敌人身上。",
@@ -531,6 +553,7 @@ HEROES = [
     },
     {
         "id": "jianghu",
+        "weapon_type": "CW",
         "name": "江湖客",
         "class_name": "独行剑客",
         "tagline": "剑起时人已在身后，江湖只留下一个背影。",
@@ -576,6 +599,7 @@ HEROES = [
     },
     {
         "id": "skater",
+        "weapon_type": "SP",
         "name": "滑板小子",
         "class_name": "街头滑手",
         "tagline": "速度就是武器，滑板就是态度。",
@@ -621,6 +645,7 @@ HEROES = [
     },
     {
         "id": "bball",
+        "weapon_type": "SP",
         "name": "篮球少年",
         "class_name": "球场射手",
         "tagline": "弹夹不空，火力不停。",
@@ -667,6 +692,7 @@ HEROES = [
     },
     {
         "id": "dual_tone",
+        "weapon_type": "MS",
         "name": "双音琴师",
         "class_name": "双形态控场师",
         "tagline": "一弦定心，转调惊鸿。",
@@ -710,6 +736,7 @@ HEROES = [
     },
     {
         "id": "star_messenger",
+        "weapon_type": "LD",
         "name": "星之使者",
         "class_name": "星环控场师",
         "tagline": "以星能点亮星环，将敌人困于星空。",
@@ -752,6 +779,7 @@ HEROES = [
     },
     {
         "id": "grapple",
+        "weapon_type": "CW",
         "name": "飞索超人",
         "class_name": "高空猎手",
         "tagline": "在楼顶之间荡来荡去，看谁先落地。",
@@ -794,6 +822,7 @@ HEROES = [
     },
     {
         "id": "blood_reaper",
+        "weapon_type": "LD",
         "name": "血月死神",
         "class_name": "收割者",
         "tagline": "杀戮使我强大，而我的生命，就是最后的代价。",
@@ -960,6 +989,7 @@ HEROES = [
     },
     {
         "id": "void_bastion",
+        "weapon_type": "TC",
         "name": "零号壁垒",
         "class_name": "绝对防御",
         "tagline": "只要我还站着，你们就别想过去。",
@@ -1135,6 +1165,7 @@ HEROES = [
     },
     {
         "id": "light_dark",
+        "weapon_type": "LD",
         "name": "光暗双生",
         "class_name": "双面裁决者",
         "tagline": "是谁说，光与暗不能共存呢？",
@@ -1315,6 +1346,7 @@ def hero_roster(language="zh"):
         passive["description"] = localized["passive"]["description"]
         roster.append({
             "id": hero["id"],
+            "weaponType": hero["weapon_type"],
             "accent": hero["accent"],
             "initial": localized["initial"],
             "name": localized["name"],
@@ -2945,6 +2977,9 @@ def battle():
         transition_map_name=transition_map_name,
         transition_event=transition_event,
         equipment_bonuses=equipment_bonuses,
+        weapon_type=player["weapon_type"],
+        weapon_types=list(WEAPON_TYPES),
+        weapon_relations=WEAPON_RELATIONS,
         player_username=player_save.load()["username"] if game_mode == "rogue" and not multiplayer_config else "",
     )
 

@@ -1,5 +1,37 @@
 {
   "code": "ja",
+  "weapon_types": {
+    "MS": {
+      "name": "音楽系",
+      "description": "リズムと音律で戦う。兵器に強く、植物を生む。",
+      "color": "#ff6fae"
+    },
+    "PL": {
+      "name": "植物系",
+      "description": "根を張って育つ。スポーツに強く、兵器を生む。",
+      "color": "#8bd450"
+    },
+    "CW": {
+      "name": "兵器系",
+      "description": "剣と飛索。光闇に強く、スポーツを生む。",
+      "color": "#c7d2e0"
+    },
+    "SP": {
+      "name": "スポーツ系",
+      "description": "速度と瞬発。技術に強く、光闇を生む。",
+      "color": "#ff9f43"
+    },
+    "LD": {
+      "name": "光闇系",
+      "description": "対立しながら共に在る。音楽に強く、技術を生む。",
+      "color": "#a78bfa"
+    },
+    "TC": {
+      "name": "技術系",
+      "description": "演算と装甲。植物に強く、音楽を生む。",
+      "color": "#38bdf8"
+    }
+  },
   "ui": {
     "HOME": "ホーム",
     "HOME_PLAYER": "プレイヤー",
@@ -1936,6 +1968,9 @@
     "passive.absolute_armor": "絶対装甲チャージ：{stacks}/{max} 層、{shield} のシールドを獲得。",
     "float.crit": "クリティカル！",
     "float.soul_reap": "魂喰らい！",
+    "float.weapon_advantage": "属性有利 ×1.25",
+    "float.weapon_resisted": "属性不利 ×0.8",
+    "float.weapon_generated": "属性相生 ×1.1",
     "float.death_song": "死の歌！",
     "skill.blood_chain_refund": "魂の連鎖：クールダウン{seconds}秒を返還",
     "skill.blood_death_song": "死の歌：最大HPが{maxHp}に倍増！",

@@ -160,6 +160,9 @@
       arena: {{ arena|tojson }},
       defense: {{ defense|tojson }},
       equipmentBonuses: {{ equipment_bonuses|tojson }},
+      weaponType: {{ weapon_type|tojson }},
+      weaponTypes: {{ weapon_types|tojson }},
+      weaponRelations: {{ weapon_relations|tojson }},
       locale: {{ locale_pack|tojson }}
     };
     // 剧情战斗上下文（非剧情模式为 null）。胜负由 app.js 按 target_waves 判定后回传。

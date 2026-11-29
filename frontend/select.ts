@@ -25,6 +25,8 @@ interface RadarData {
 
 interface SelectionHero {
   id: string;
+  /** 武器型号代码：由后端 HEROES.weapon_type 下发。 */
+  weapon_type?: string;
   name: string;
   class_name: string;
   tagline: string;
@@ -57,6 +59,10 @@ const choices = [...document.querySelectorAll<HTMLButtonElement>("[data-hero-id]
 const portrait = requireSelectionElement<HTMLDivElement>("detail-portrait");
 const initial = requireSelectionElement<HTMLElement>("detail-initial");
 const heroClass = requireSelectionElement<HTMLElement>("detail-class");
+const weaponBadge = document.getElementById("detail-weapon");
+const weaponTypeNames = (window as Window & Partial<{
+  WEAPON_TYPES: Record<string, { name: string; description: string; color: string }>;
+}>).WEAPON_TYPES || {};
 const heroName = requireSelectionElement<HTMLElement>("detail-name");
 const tagline = requireSelectionElement<HTMLElement>("detail-tagline");
 const stats = requireSelectionElement<HTMLDivElement>("detail-stats");
@@ -233,6 +239,13 @@ function selectHero(heroId: string, autoPlayVoice = false): void {
   passiveDesc.textContent = hero.passive.description;
   initial.textContent = hero.initial;
   heroClass.textContent = hero.class_name;
+  if (weaponBadge) {
+    const code = hero.weapon_type || "MS";
+    const info = weaponTypeNames[code];
+    weaponBadge.textContent = `${code} · ${info?.name || code}`;
+    weaponBadge.title = info?.description || "";
+    weaponBadge.style.setProperty("--weapon-color", info?.color || "#49e6e0");
+  }
   heroName.textContent = hero.name;
   tagline.textContent = hero.tagline;
   indexLabel.textContent = `${String(index + 1).padStart(2, "0")} / ${String(heroes.length).padStart(2, "0")}`;

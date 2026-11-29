@@ -98,7 +98,7 @@
       <div class="mp-prep" id="mp-prep" hidden><b id="prep-countdown">30</b><span>{{ tr("MP_PREP_HINT") }}</span></div>
       <div class="waiting-players" id="waiting-players"></div>
       <div class="mp-room-actions">
-        <div class="mp-hero-picker"><label class="mp-label" for="hero-select">{{ tr("MP_HERO_PICK") }}</label><select id="hero-select">{% for hero in heroes %}<option value="{{ hero.id }}" {% if hero.locked %}disabled{% endif %}>{{ hero.name }} · {{ hero.class_name }}{% if hero.locked %} · {{ tr("SHOP_LOCKED") }} ◈ {{ hero.price }}{% endif %}</option>{% endfor %}</select></div>
+        <div class="mp-hero-picker"><label class="mp-label" for="hero-select">{{ tr("MP_HERO_PICK") }}</label><select id="hero-select">{% for hero in heroes %}<option value="{{ hero.id }}" {% if hero.locked %}disabled{% endif %}>{{ hero.name }} · {{ hero.weapon_type }} · {{ hero.class_name }}{% if hero.locked %} · {{ tr("SHOP_LOCKED") }} ◈ {{ hero.price }}{% endif %}</option>{% endfor %}</select></div>
         <div class="mp-room-buttons"><button class="mp-primary" id="ready-toggle" type="button" hidden>{{ tr("MP_READY") }}</button><button class="mp-primary" id="start-game" type="button" hidden>{{ tr("START_GAME") }}</button></div>
       </div>
       <p class="mp-room-hint" id="waiting-message">{{ tr("WAITING_PLAYERS") }}</p>

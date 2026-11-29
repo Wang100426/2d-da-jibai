@@ -20,6 +20,15 @@ function check(name, ok, detail) {
 }
 
 const LOCALE = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "locale", "zh.json"), "utf8"));
+const WEAPON_TYPES = ["MS", "PL", "CW", "SP", "LD", "TC"];
+const WEAPON_RELATIONS = {
+  MS: { generates: "PL", beats: "CW" },
+  PL: { generates: "CW", beats: "SP" },
+  CW: { generates: "SP", beats: "LD" },
+  SP: { generates: "LD", beats: "TC" },
+  LD: { generates: "TC", beats: "MS" },
+  TC: { generates: "MS", beats: "PL" },
+};
 const APP_CODE = fs.readFileSync(path.join(__dirname, "..", "static", "app.js"), "utf8");
 
 /* ---------- DOM stub（复用 heroes_300 的最小实现） ---------- */
@@ -387,6 +396,9 @@ function makeApi(heroId, mapTheme = "city") {
     heroId, name: hero.name, playerName: "测试", initial: hero.initial, accent: hero.accent,
     roster: [hero], mapTheme, skills: JSON.parse(JSON.stringify(hero.skills)), locale: LOCALE,
     duel: false, arena: false, defense: hero.defense, equipmentBonuses: {}, multiplayer: null,
+    weaponType: "MS",
+    weaponTypes: [], // 既有数值用例不带随机型号，避免断言被克制倍率污染
+    weaponRelations: WEAPON_RELATIONS,
   };
   vm.createContext(sandbox);
   vm.runInContext(APP_CODE, sandbox);
@@ -1155,5 +1167,80 @@ const LD_CARD_IDS = ["ld-confession", "ld-interweave", "ld-charge-cap", "ld-grat
   check("忏悔敌人贴脸也不打玩家", api.getPlayerHp() === p0 && api.getEnemyHp(0) < 100000,
     [p0, api.getPlayerHp(), api.getEnemyHp(0)]);
 }
+
+/* ==================== 武器型号：六系相生相克 ==================== */
+{
+  const { api } = makeApi("tech", "neon_beach");
+  check("MS 克 CW 倍率 1.25", api.getWeaponMultiplier("MS", "CW") === 1.25,
+    api.getWeaponMultiplier("MS", "CW"));
+  check("CW 被 MS 克倍率 0.8", api.getWeaponMultiplier("CW", "MS") === 0.8,
+    api.getWeaponMultiplier("CW", "MS"));
+  check("MS 生 PL 倍率 1.1", api.getWeaponMultiplier("MS", "PL") === 1.1,
+    api.getWeaponMultiplier("MS", "PL"));
+  check("MS 对 SP 中性", api.getWeaponMultiplier("MS", "SP") === 1,
+    api.getWeaponMultiplier("MS", "SP"));
+  const relations = WEAPON_TYPES.map((type) => api.getWeaponRelation(type, WEAPON_RELATIONS[type].beats));
+  check("六系各有且只有一个克制目标", relations.every((relation) => relation === "advantage"), relations);
+  const generated = WEAPON_TYPES.map((type) => api.getWeaponRelation(type, WEAPON_RELATIONS[type].generates));
+  check("六系各有且只有一个相生目标", generated.every((relation) => relation === "generated"), generated);
+}
+
+function weaponStrikeDamage(playerType, enemyType) {
+  const { api } = makeApi("tech", "neon_beach");
+  api.resetAll();
+  api.setPlayerWeaponType(playerType);
+  api.setPlayerPosition(200, 200);
+  api.spawnEnemy(280, 200, 100000);
+  api.setEnemyWeaponType(0, enemyType);
+  const before = api.getEnemyHp(0);
+  api.basicAttack();
+  return before - api.getEnemyHp(0);
+}
+
+{
+  const advantage = weaponStrikeDamage("MS", "CW");
+  const neutral = weaponStrikeDamage("MS", "SP");
+  const resisted = weaponStrikeDamage("MS", "LD");
+  check("玩家普攻克制敌人伤害更高", advantage > neutral && neutral > resisted,
+    { advantage, neutral, resisted });
+  check("克制倍率落在 1.25 / 0.8", Math.abs(advantage / neutral - 1.25) < 0.08 &&
+    Math.abs(resisted / neutral - 0.8) < 0.08, { advantage, neutral, resisted });
+}
+
+function weaponIncomingDamage(playerType, enemyType) {
+  const { api } = makeApi("tech", "neon_beach");
+  api.resetAll();
+  api.setPlayerWeaponType(playerType);
+  api.setPlayerMaxHp(1000);
+  api.setPlayerPosition(200, 200);
+  api.spawnEnemy(280, 200, 100000);
+  api.setEnemyWeaponType(0, enemyType);
+  const before = api.getPlayerHp();
+  api.enemyStrike(0);
+  return before - api.getPlayerHp();
+}
+
+{
+  const advantage = weaponIncomingDamage("MS", "LD");
+  const neutral = weaponIncomingDamage("MS", "SP");
+  const resisted = weaponIncomingDamage("MS", "CW");
+  check("敌人克制玩家时承伤更高", advantage > neutral && neutral > resisted,
+    { advantage, neutral, resisted });
+  check("敌方克制倍率落在 1.25 / 0.8", Math.abs(advantage / neutral - 1.25) < 0.08 &&
+    Math.abs(resisted / neutral - 0.8) < 0.08, JSON.stringify({ advantage, neutral, resisted }));
+}
+
+{
+  const { api } = makeApi("tech", "neon_beach");
+  api.setWeaponTypeSequence(WEAPON_TYPES);
+  for (let i = 0; i < WEAPON_TYPES.length; i += 1) api.spawnEnemy(100 + i * 3, 100, 50);
+  const types = WEAPON_TYPES.map((_, index) => api.getEnemyWeaponType(index));
+  check("刷出的敌人都带型号", types.every((type) => WEAPON_TYPES.includes(type)), JSON.stringify(types));
+  check("六系型号均可刷出", types.join(",") === WEAPON_TYPES.join(","), JSON.stringify(types));
+  api.setWeaponTypes(["MS"]);
+  api.spawnEnemy(300, 300, 50);
+  check("型号池收窄后只出新型号", api.getEnemyWeaponType(6) === "MS", api.getEnemyWeaponType(6));
+}
+
 console.log(`\n3.0.1 卡池测试：${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

@@ -1,5 +1,37 @@
 {
   "code": "en",
+  "weapon_types": {
+    "MS": {
+      "name": "Music",
+      "description": "Fights on rhythm, beats Arms, generates Nature.",
+      "color": "#ff6fae"
+    },
+    "PL": {
+      "name": "Nature",
+      "description": "Rooted growth, beats Sports, generates Arms.",
+      "color": "#8bd450"
+    },
+    "CW": {
+      "name": "Arms",
+      "description": "Blades and grappling lines, beats Light/Dark, generates Sports.",
+      "color": "#c7d2e0"
+    },
+    "SP": {
+      "name": "Sports",
+      "description": "Speed and bursts, beats Tech, generates Light/Dark.",
+      "color": "#ff9f43"
+    },
+    "LD": {
+      "name": "Light/Dark",
+      "description": "Opposites coexisting, beats Music, generates Tech.",
+      "color": "#a78bfa"
+    },
+    "TC": {
+      "name": "Tech",
+      "description": "Compute and armor, beats Nature, generates Music.",
+      "color": "#38bdf8"
+    }
+  },
   "ui": {
     "HOME": "HOME",
     "HOME_PLAYER": "PLAYER",
@@ -1936,6 +1968,9 @@
     "passive.absolute_armor": "Absolute Armor charged: {stacks}/{max} stacks, gained {shield} shield.",
     "float.crit": "CRIT!",
     "float.soul_reap": "SOUL REAP!",
+    "float.weapon_advantage": "TYPE ADVANTAGE x1.25",
+    "float.weapon_resisted": "TYPE DISADVANTAGE x0.8",
+    "float.weapon_generated": "TYPE SYNERGY x1.1",
     "float.death_song": "DEATH SONG!",
     "skill.blood_chain_refund": "Chain of Souls: {seconds}s cooldown refunded",
     "skill.blood_death_song": "Death Song: max HP doubled to {maxHp}!",
