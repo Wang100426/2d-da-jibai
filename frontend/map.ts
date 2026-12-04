@@ -820,7 +820,8 @@ interface FloatingText {
 
 interface SkillVisual {
   type: "lightning" | "beam" | "aura" | "meteor" | "impact" | "wave" | "disc" | "sword"
-    | "ring" | "ring-shot" | "trail" | "note" | "board" | "link" | "slash" | "ball" | "star";
+    | "ring" | "ring-shot" | "trail" | "note" | "board" | "link" | "slash" | "ball" | "star"
+    | "sigil" | "crescent" | "rail";
   x: number;
   y: number;
   targetX: number;
@@ -1165,7 +1166,18 @@ const player = {
     }
   },
 };
-const camera = { x: 0, y: 0 };
+const MOVE_ACCELERATION = 920;
+const MOVE_BRAKING = 1380;
+const CAMERA_SMOOTHING = 10;
+const CAMERA_LOOK_AHEAD = 0.12;
+const movementVelocity = { x: 0, y: 0 };
+function clampCameraOffset(position: number, viewport: number, mapSize: number): number {
+  return Math.max(0, Math.min(mapSize - viewport, position - viewport / 2));
+}
+const camera = {
+  x: clampCameraOffset(player.x, window.innerWidth, map.width),
+  y: clampCameraOffset(player.y, window.innerHeight, map.height),
+};
 const facing = { x: 1, y: 0 };
 const playerState = {
   hp: config.multiplayer?.hp ?? 100 + (equipmentBonuses.max_hp || 0),
@@ -5723,8 +5735,92 @@ function drawSkillVisuals(): void {
       context.moveTo(0, -size);
       context.lineTo(0, size);
       context.stroke();
+    } else if (visual.type === "sigil") {
+      const radius = (visual.radius || 70) * (0.82 + progress * 0.18);
+      context.translate(visual.x, visual.y);
+      context.rotate((visual.angle || 0) + progress * 0.35);
+      context.shadowColor = visual.color;
+      context.shadowBlur = 22;
+      context.strokeStyle = visual.color;
+      context.lineWidth = 3 * (1 - progress * 0.5);
+      context.beginPath();
+      context.arc(0, 0, radius, 0, Math.PI * 2);
+      context.stroke();
+      context.setLineDash([radius * 0.14, radius * 0.08]);
+      context.lineDashOffset = progress * radius;
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.arc(0, 0, radius * 0.76, 0, Math.PI * 2);
+      context.stroke();
+      context.setLineDash([]);
+      context.strokeStyle = "#fff1e8";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(0, 0, radius * 0.36, Math.PI * 0.12, Math.PI * 1.78);
+      context.stroke();
+      context.fillStyle = visual.color;
+      for (let mark = 0; mark < 8; mark += 1) {
+        const angle = mark * Math.PI / 4;
+        context.beginPath();
+        context.arc(Math.cos(angle) * radius * 0.9, Math.sin(angle) * radius * 0.9, 2.5, 0, Math.PI * 2);
+        context.fill();
+      }
+    } else if (visual.type === "crescent") {
+      const x = visual.x + (visual.targetX - visual.x) * progress;
+      const y = visual.y + (visual.targetY - visual.y) * progress -
+        Math.sin(progress * Math.PI) * Math.min(42, Math.hypot(visual.targetX - visual.x, visual.targetY - visual.y) * 0.08);
+      const size = visual.radius || 28;
+      context.translate(x, y);
+      context.rotate((visual.angle || 0) + progress * Math.PI * 2.6);
+      context.shadowColor = visual.color;
+      context.shadowBlur = 20;
+      context.strokeStyle = visual.color;
+      context.lineWidth = Math.max(4, size * 0.25);
+      context.beginPath();
+      context.arc(0, 0, size * 0.68, -1.2, 1.2);
+      context.stroke();
+      context.strokeStyle = "#fff0ed";
+      context.lineWidth = Math.max(1.5, size * 0.07);
+      context.beginPath();
+      context.arc(0, 0, size * 0.68, -1.05, 0.95);
+      context.stroke();
+      context.strokeStyle = "#8b1832";
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(-size * 0.2, size * 0.55);
+      context.lineTo(size * 0.34, -size * 0.55);
+      context.stroke();
+    } else if (visual.type === "rail") {
+      const dx = visual.targetX - visual.x;
+      const dy = visual.targetY - visual.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const normalX = -dy / length;
+      const normalY = dx / length;
+      context.shadowColor = visual.color;
+      context.shadowBlur = 16;
+      context.strokeStyle = visual.color;
+      context.lineWidth = 8 * (1 - progress * 0.65);
+      [-1, 1].forEach((side) => {
+        context.beginPath();
+        context.moveTo(visual.x + normalX * side * 7, visual.y + normalY * side * 7);
+        context.lineTo(visual.targetX + normalX * side * 7, visual.targetY + normalY * side * 7);
+        context.stroke();
+      });
+      context.strokeStyle = "#effaff";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(visual.x, visual.y);
+      context.lineTo(visual.targetX, visual.targetY);
+      context.stroke();
+      const pulse = (progress * 1.7) % 1;
+      context.fillStyle = "#ffffff";
+      context.beginPath();
+      context.arc(visual.x + dx * pulse, visual.y + dy * pulse, 4 * (1 - progress), 0, Math.PI * 2);
+      context.fill();
     }
-    const customVisual = ["ring", "trail", "note", "board", "link", "slash", "ball"].includes(visual.type);
+    const customVisual = [
+      "ring", "trail", "note", "board", "link", "slash", "ball", "sigil", "crescent", "rail",
+    ].includes(visual.type);
     if (!customVisual && visual.type !== "aura" && visual.type !== "impact" && visual.type !== "disc") {
       const radius = visual.type === "lightning" ? 20 + progress * 46 : 12 + progress * 36;
       context.strokeStyle = visual.color;
@@ -5892,6 +5988,60 @@ function movePlayer(dx: number, dy: number): void {
   if (!collides(player.x, player.y + dy)) player.y += dy;
 }
 
+function resetPlayerMotion(): void {
+  movementVelocity.x = 0;
+  movementVelocity.y = 0;
+}
+
+function advancePlayerMotion(inputX: number, inputY: number, dt: number, maxSpeed: number): void {
+  if (dt <= 0) return;
+  const inputLength = Math.hypot(inputX, inputY);
+  if (inputLength > 1) {
+    inputX /= inputLength;
+    inputY /= inputLength;
+  }
+  const targetX = inputX * Math.max(0, maxSpeed);
+  const targetY = inputY * Math.max(0, maxSpeed);
+  const deltaX = targetX - movementVelocity.x;
+  const deltaY = targetY - movementVelocity.y;
+  const deltaLength = Math.hypot(deltaX, deltaY);
+  if (deltaLength > 0) {
+    const movingTowardTarget = inputLength > 0 &&
+      movementVelocity.x * targetX + movementVelocity.y * targetY >= 0;
+    const currentSpeed = Math.hypot(movementVelocity.x, movementVelocity.y);
+    const targetSpeed = Math.hypot(targetX, targetY);
+    const braking = inputLength === 0 || targetSpeed < currentSpeed && movingTowardTarget;
+    const maxChange = (braking ? MOVE_BRAKING : MOVE_ACCELERATION) * Math.max(0, dt);
+    const scale = Math.min(1, maxChange / deltaLength);
+    movementVelocity.x += deltaX * scale;
+    movementVelocity.y += deltaY * scale;
+  }
+
+  const beforeX = player.x;
+  const beforeY = player.y;
+  movePlayer(movementVelocity.x * dt, movementVelocity.y * dt);
+  if (Math.abs(player.x - beforeX) < 0.001) movementVelocity.x = 0;
+  if (Math.abs(player.y - beforeY) < 0.001) movementVelocity.y = 0;
+}
+
+function updateCamera(dt: number): void {
+  const targetX = clampCameraOffset(
+    player.x + movementVelocity.x * CAMERA_LOOK_AHEAD,
+    window.innerWidth,
+    map.width,
+  );
+  const targetY = clampCameraOffset(
+    player.y + movementVelocity.y * CAMERA_LOOK_AHEAD,
+    window.innerHeight,
+    map.height,
+  );
+  const follow = 1 - Math.exp(-CAMERA_SMOOTHING * Math.max(0, dt));
+  camera.x += (targetX - camera.x) * follow;
+  camera.y += (targetY - camera.y) * follow;
+  if (Math.abs(targetX - camera.x) < 0.05) camera.x = targetX;
+  if (Math.abs(targetY - camera.y) < 0.05) camera.y = targetY;
+}
+
 const pathCellSize = 64;
 const pathColumns = Math.ceil(map.width / pathCellSize);
 const pathRows = Math.ceil(map.height / pathCellSize);
@@ -6053,6 +6203,14 @@ function registerKill(viaFrenzy: boolean, viaMinion: boolean): void {
   passiveState.kills += 1;
   if (viaFrenzy) passiveState.frenzyKills += 1;
   if (viaMinion) passiveState.minionKills += 1;
+
+  if (heroPassive.id === "blood_reaper") {
+    skillVisuals.push({
+      type: "sigil", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+      age: 0, duration: 0.6, color: "#ff526f", radius: 34, angle: Math.random() * Math.PI,
+    });
+    addFloatingText(player.x, player.y - 44, "✦", "#ff7187");
+  }
 
   Object.entries(heroPassive.on_kill || {}).forEach(([stat, amount]) => {
     addPassiveStat(stat, amount);
@@ -6436,6 +6594,14 @@ function applyPlayerDamage(damage: number, attacker?: EnemyUnit): boolean {
         heroPassive.armor_shield_duration || 5,
       );
       armorCharges = 0;
+      skillVisuals.push({
+        type: "sigil", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.8, color: "#b9e8ff", radius: player.radius + 22,
+      });
+      skillVisuals.push({
+        type: "impact", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.45, color: "#ffffff", radius: player.radius + 12,
+      });
       addFloatingText(
         player.x, player.y - 60,
         t("passive.absolute_armor", { stacks: maxStacks, max: maxStacks, shield }),
@@ -6443,6 +6609,10 @@ function applyPlayerDamage(damage: number, attacker?: EnemyUnit): boolean {
       );
     } else {
       armorCharges += 1;
+      skillVisuals.push({
+        type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.24, color: "#8bdcff", radius: player.radius + 10,
+      });
     }
   }
   const thornArmor = (statusEffects["荆棘护甲"] || 0) > 0;
@@ -9148,6 +9318,10 @@ function castBloodExecute(skill: SkillConfig): void {
     type: "impact", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
     age: 0, duration: 0.55, color: "#ff4d6d", radius: 260,
   });
+  skillVisuals.push({
+    type: "sigil", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+    age: 0, duration: 1.05, color: "#ff526f", radius: 92,
+  });
   let hits = 0;
   enemies.forEach((enemy) => {
     if (enemy.hp <= 0) return;
@@ -9177,6 +9351,10 @@ function castBloodMoonRise(skill: SkillConfig): void {
   skillVisuals.push({
     type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
     age: 0, duration: 0.7, color: "#d92e4f", radius: getPlayerAttackRange(),
+  });
+  skillVisuals.push({
+    type: "sigil", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+    age: 0, duration: 0.85, color: "#ff526f", radius: getPlayerAttackRange() * 0.42,
   });
   showToast(t("skill.blood_moon_rise", { seconds: skill.moon_duration || 3 }), "success");
 }
@@ -9233,8 +9411,8 @@ function castBloodScythe(skill: SkillConfig, target: EnemyUnit, chainRemaining =
   const scythes: BloodScythe[] = candidates.map((enemy) => {
     hitEnemy(enemy, skill.damage || 45, "眩晕", skill.effect_turns || 1.5);
     skillVisuals.push({
-      type: "trail", x: player.x, y: player.y, targetX: enemy.x, targetY: enemy.y,
-      age: 0, duration: 0.45, color: "#d92e4f", radius: 26,
+      type: "crescent", x: player.x, y: player.y, targetX: enemy.x, targetY: enemy.y,
+      age: 0, duration: 0.58, color: "#ff526f", radius: 30,
     });
     return {
       x: enemy.x, y: enemy.y,
@@ -9266,6 +9444,11 @@ function advanceBloodScythe(dt: number): void {
     skillVisuals.push({
       type: "impact", x: scythe.x, y: scythe.y, targetX: scythe.x, targetY: scythe.y,
       age: 0, duration: 0.5, color: "#ff6b81", radius,
+    });
+    skillVisuals.push({
+      type: "slash", x: scythe.x, y: scythe.y, targetX: scythe.x, targetY: scythe.y,
+      age: 0, duration: 0.32, color: "#ff8798", radius: Math.min(110, radius * 0.7),
+      angle: Math.atan2(scythe.y - player.y, scythe.x - player.x),
     });
     skillVisuals.push({
       type: "ring", x: scythe.x, y: scythe.y, targetX: scythe.x, targetY: scythe.y,
@@ -9320,6 +9503,10 @@ function castLastStand(skill: SkillConfig): void {
     type: "aura", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
     age: 0, duration: 0.8, color: "#4f9dff",
   });
+  skillVisuals.push({
+    type: "sigil", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+    age: 0, duration: 1, color: "#8bdcff", radius: radius * 0.72,
+  });
   enemies.forEach((enemy) => {
     if (enemy.hp <= 0 || distanceTo(enemy.x, enemy.y) > radius) return;
     enemy.effects["防线攻速削弱"] = Math.max(enemy.effects["防线攻速削弱"] || 0, duration);
@@ -9368,6 +9555,10 @@ function advanceLastStand(dt: number): void {
       type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
       age: 0, duration: 0.7, color: "#d0e8ff", radius,
     });
+    skillVisuals.push({
+      type: "sigil", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+      age: 0, duration: 0.85, color: "#d0e8ff", radius: radius * 0.68,
+    });
   }
   lastStand = null;
   delete statusEffects["最后防线"];
@@ -9384,6 +9575,10 @@ function castSteelDomain(skill: SkillConfig): void {
   skillVisuals.push({
     type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
     age: 0, duration: 0.6, color: "#cfe4ff", radius,
+  });
+  skillVisuals.push({
+    type: "sigil", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+    age: 0, duration: 0.9, color: "#8bdcff", radius: radius * 0.72,
   });
   let hits = 0;
   enemies.forEach((enemy) => {
@@ -9458,8 +9653,8 @@ function castMagRailCharge(skill: SkillConfig, target: EnemyUnit): void {
   };
   statusEffects["磁轨冲锋"] = Math.max(statusEffects["磁轨冲锋"] || 0, 0.6);
   skillVisuals.push({
-    type: "beam", x: player.x, y: player.y, targetX: target.x, targetY: target.y,
-    age: 0, duration: 0.5, color: "#7ec8ff",
+    type: "sigil", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+    age: 0, duration: 0.35, color: "#b9e8ff", radius: 40,
   });
 }
 
@@ -9477,8 +9672,8 @@ function advanceMagRail(dt: number): void {
   if (charge.fxTimer <= 0 && travel > 0) {
     charge.fxTimer = 0.05;
     skillVisuals.push({
-      type: "trail", x: fxPrevX, y: fxPrevY, targetX: player.x, targetY: player.y,
-      age: 0, duration: 0.3, color: "#7ec8ff", radius: 14,
+      type: "rail", x: fxPrevX, y: fxPrevY, targetX: player.x, targetY: player.y,
+      age: 0, duration: 0.2, color: "#7ec8ff", radius: 14,
     });
   }
   charge.distanceLeft -= travel;
@@ -11112,6 +11307,156 @@ function updateCombat(dt: number): void {
   if (config.duel) updateDuelHud();
 }
 
+function drawBastionField(radius: number, color: string, rotation: number, alpha: number): void {
+  context.save();
+  context.globalAlpha = alpha;
+  context.shadowColor = color;
+  context.shadowBlur = 16;
+  context.strokeStyle = color;
+  context.lineWidth = 3;
+  for (let layer = 0; layer < 2; layer += 1) {
+    const layerRadius = radius * (1 - layer * 0.1);
+    context.beginPath();
+    for (let corner = 0; corner < 6; corner += 1) {
+      const angle = rotation + corner * Math.PI / 3;
+      const x = Math.cos(angle) * layerRadius;
+      const y = Math.sin(angle) * layerRadius;
+      if (corner === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+    context.closePath();
+    context.stroke();
+  }
+  context.shadowBlur = 0;
+  context.lineWidth = 1.5;
+  for (let corner = 0; corner < 6; corner += 1) {
+    const angle = rotation + corner * Math.PI / 3;
+    context.beginPath();
+    context.moveTo(Math.cos(angle) * radius * 0.9, Math.sin(angle) * radius * 0.9);
+    context.lineTo(Math.cos(angle) * radius * 0.55, Math.sin(angle) * radius * 0.55);
+    context.stroke();
+  }
+  context.restore();
+}
+
+function drawBastionFieldEffects(): void {
+  if (config.heroId !== "void_bastion") return;
+  const time = performance.now() / 1000;
+  if (steelDomain) {
+    drawBastionField(
+      steelDomain.skill.radius || getPlayerAttackRange(),
+      "#70c6ff",
+      time * 0.22,
+      0.16 + Math.sin(time * 4) * 0.025,
+    );
+  }
+  if (lastStand) {
+    drawBastionField(
+      lastStand.skill.radius || 300,
+      "#c5eaff",
+      -time * 0.12,
+      0.19 + Math.sin(time * 3) * 0.035,
+    );
+  }
+  if ((statusEffects["装甲护盾"] || 0) > 0) {
+    drawBastionField(player.radius + 22, "#e1f7ff", time * 0.8, 0.34);
+  }
+  const maxStacks = heroPassive.armor_max_stacks || 10;
+  if (armorCharges <= 0) return;
+  context.save();
+  context.lineWidth = 3;
+  context.strokeStyle = "#182c3a";
+  context.beginPath();
+  context.arc(0, 0, player.radius + 12, 0, Math.PI * 2);
+  context.stroke();
+  context.strokeStyle = "#8bdcff";
+  context.shadowColor = "#8bdcff";
+  context.shadowBlur = 10;
+  context.beginPath();
+  context.arc(
+    0, 0, player.radius + 12, -Math.PI / 2,
+    -Math.PI / 2 + Math.PI * 2 * Math.min(1, armorCharges / maxStacks),
+  );
+  context.stroke();
+  context.restore();
+}
+
+function drawHeroSignature(): void {
+  const time = performance.now() / 1000;
+  if (config.heroId === "blood_reaper") {
+    const pulse = 1 + Math.sin(time * 3.2) * 0.06;
+    context.save();
+    context.shadowColor = "#ff526f";
+    context.shadowBlur = 10;
+    context.strokeStyle = "#ff526f";
+    context.globalAlpha = 0.72;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(0, 0, (player.radius + 5) * pulse, -0.5, 1.95);
+    context.stroke();
+    context.translate(Math.cos(time * 0.75) * 20, Math.sin(time * 0.75) * 14);
+    context.rotate(time * 0.75);
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(0, 0, 8, -1.2, 1.1);
+    context.stroke();
+    context.strokeStyle = "#ffdce2";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(-2, 8);
+    context.lineTo(6, -8);
+    context.stroke();
+    context.restore();
+  } else if (config.heroId === "void_bastion") {
+    context.save();
+    context.globalAlpha = 0.42;
+    context.strokeStyle = "#d8f3ff";
+    context.shadowColor = "#70c6ff";
+    context.shadowBlur = 8;
+    context.lineWidth = 2;
+    context.beginPath();
+    for (let corner = 0; corner < 6; corner += 1) {
+      const angle = -Math.PI / 2 + corner * Math.PI / 3;
+      const x = Math.cos(angle) * 14;
+      const y = Math.sin(angle) * 14;
+      if (corner === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+    context.closePath();
+    context.stroke();
+    context.restore();
+  }
+}
+
+function drawMovementWake(): void {
+  const speed = Math.hypot(movementVelocity.x, movementVelocity.y);
+  if (speed < 32) return;
+  const directionX = movementVelocity.x / speed;
+  const directionY = movementVelocity.y / speed;
+  const perpendicularX = -directionY;
+  const perpendicularY = directionX;
+  const speedRatio = Math.min(1, speed / Math.max(1, player.speed));
+  context.save();
+  context.globalAlpha = 0.1 + speedRatio * 0.1;
+  context.strokeStyle = heroColors.light;
+  context.shadowColor = heroColors.main;
+  context.shadowBlur = 10;
+  context.lineCap = "round";
+  context.lineWidth = 2;
+  for (let streak = -1; streak <= 1; streak += 1) {
+    const side = streak * 6;
+    const back = player.radius + 5 + Math.sin(performance.now() / 90 + streak) * 2;
+    const startX = -directionX * back + perpendicularX * side;
+    const startY = -directionY * back + perpendicularY * side;
+    const length = 8 + speedRatio * 13;
+    context.beginPath();
+    context.moveTo(startX, startY);
+    context.lineTo(startX - directionX * length, startY - directionY * length);
+    context.stroke();
+  }
+  context.restore();
+}
+
 function drawPlayer(): void {
   const leapProgress = grappleLeap
     ? Math.max(0, Math.min(1, grappleLeap.elapsed / grappleLeap.duration))
@@ -11142,6 +11487,8 @@ function drawPlayer(): void {
   context.restore();
   context.save();
   context.translate(player.x, player.y - lift);
+  drawBastionFieldEffects();
+  drawMovementWake();
   context.fillStyle = heroColors.dark;
   if (afterimageDash || grappleLeap || grappleHook?.phase === "reel") {
     context.shadowColor = afterimageDash ? "#49e6e0" : "#ff8a3d";
@@ -11160,6 +11507,7 @@ function drawPlayer(): void {
   context.beginPath();
   context.arc(0, 0, player.radius, 0, Math.PI * 2);
   context.fill();
+  drawHeroSignature();
   context.fillStyle = heroColors.light;
   context.font = "bold 18px sans-serif";
   context.textAlign = "center";
@@ -11558,14 +11906,19 @@ function drawFrame(timestamp: number): void {
       jianghuFlightSpeedScale() *
       ((statusEffects["强力减速"] || 0) > 0 ? 0.4 : (statusEffects["减速"] || 0) > 0 ? 0.55 : 1) *
       (schoolClassDuration > 0 ? 0.4 : 1);
-    if (!playerMovementLocked() && !afterimageDash && !jianghuDash) movePlayer(dx * movementSpeed * dt, dy * movementSpeed * dt);
+    if (!playerMovementLocked() && !afterimageDash && !jianghuDash && !grappleHook && !grappleLeap) {
+      advancePlayerMotion(dx, dy, dt, movementSpeed);
+    } else {
+      resetPlayerMotion();
+    }
     playerState.energy = Math.min(playerState.maxEnergy, playerState.energy + dt * playerState.energyRegen * grappleEnergyRegenMultiplier());
     updateCombat(dt);
     if (Math.floor(playerState.energy) !== lastHudEnergy) updateHud();
+  } else {
+    resetPlayerMotion();
   }
 
-  camera.x = Math.max(0, Math.min(map.width - window.innerWidth, player.x - window.innerWidth / 2));
-  camera.y = Math.max(0, Math.min(map.height - window.innerHeight, player.y - window.innerHeight / 2));
+  updateCamera(dt);
   context.clearRect(0, 0, window.innerWidth, window.innerHeight);
   context.save();
   context.translate(-camera.x, -camera.y);
@@ -11770,6 +12123,18 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
     movePlayer(dx: number, dy: number): void {
       movePlayer(dx, dy);
     },
+    advancePlayerMotion(inputX: number, inputY: number, dt: number, maxSpeed: number): void {
+      advancePlayerMotion(inputX, inputY, dt, maxSpeed);
+    },
+    getMovementVelocity(): { x: number; y: number } {
+      return { ...movementVelocity };
+    },
+    updateCamera(dt: number): void {
+      updateCamera(dt);
+    },
+    getCameraPosition(): { x: number; y: number } {
+      return { ...camera };
+    },
     basicAttack(): boolean {
       return basicAttack();
     },
@@ -11789,6 +12154,7 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
     setPlayerPosition(x: number, y: number): void {
       player.x = x;
       player.y = y;
+      resetPlayerMotion();
     },
     getOnRooftop(): boolean { return grappleOnRooftop; },
     getStacks(): number { return grapplePassiveState.stacks; },

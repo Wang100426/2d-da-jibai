@@ -54,7 +54,7 @@ class El {
 const ids = {};
 for (const id of [
   "detail-portrait", "detail-initial", "detail-class", "detail-name", "detail-tagline",
-  "detail-stats", "detail-skill-list", "detail-passive", "detail-passive-name",
+  "detail-stats", "detail-skill-list", "detail-copy", "detail-passive", "detail-passive-name",
   "detail-passive-desc", "detail-index", "selected-name", "enter-battle", "enter-shop",
   "detail-locked", "detail-locked-price", "voice-play", "voice-label",
 ]) {

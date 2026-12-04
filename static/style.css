@@ -448,12 +448,12 @@ html[lang="en"] .mode-card p{max-width:340px}
 .select-page .select-hero-copy>p{margin:0 0 3px;color:#aab0c3;font-size:11px}
 .selection-layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,.42fr) minmax(0,1fr);gap:16px}
 .hero-roster{min-height:0;display:grid;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,152px),1fr));grid-auto-rows:auto;gap:9px;padding:8px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#39415c #0b0e17}
-.hero-roster,.detail-skill-list{scrollbar-width:thin;scrollbar-color:#39415c #0b0e17}
-.hero-roster::-webkit-scrollbar,.detail-skill-list::-webkit-scrollbar{width:8px;height:8px}
-.hero-roster::-webkit-scrollbar-track,.detail-skill-list::-webkit-scrollbar-track{background:#0b0e17}
-.hero-roster::-webkit-scrollbar-thumb,.detail-skill-list::-webkit-scrollbar-thumb{background:#39415c;border:2px solid #0b0e17}
-.hero-roster::-webkit-scrollbar-thumb:hover,.detail-skill-list::-webkit-scrollbar-thumb:hover{background:#49e6e0}
-.hero-roster::-webkit-scrollbar-corner,.detail-skill-list::-webkit-scrollbar-corner{background:#0b0e17}
+.hero-roster,.detail-copy{scrollbar-width:thin;scrollbar-color:#39415c #0b0e17}
+.hero-roster::-webkit-scrollbar,.detail-copy::-webkit-scrollbar{width:8px;height:8px}
+.hero-roster::-webkit-scrollbar-track,.detail-copy::-webkit-scrollbar-track{background:#0b0e17}
+.hero-roster::-webkit-scrollbar-thumb,.detail-copy::-webkit-scrollbar-thumb{background:#39415c;border:2px solid #0b0e17}
+.hero-roster::-webkit-scrollbar-thumb:hover,.detail-copy::-webkit-scrollbar-thumb:hover{background:#49e6e0}
+.hero-roster::-webkit-scrollbar-corner,.detail-copy::-webkit-scrollbar-corner{background:#0b0e17}
 .roster-choice{--hero-main:#ff4fa3;--hero-light:#ffd3e8;--hero-dark:#812354;width:100%;min-width:0;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 10px;text-align:center;background:linear-gradient(145deg,#111522,#0c0f19);border:1px solid #292e44;color:var(--text);font:inherit;cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s}
 .roster-choice:hover{border-color:#68718c;background:linear-gradient(145deg,#171d2c,#10131f)}
 .roster-choice.selected{background:linear-gradient(145deg,#1a2633,#111522);border:2px solid var(--cyan);box-shadow:0 0 20px #49e6e033}
@@ -530,7 +530,8 @@ html[lang="en"] .mode-card p{max-width:340px}
 .detail-portrait>small{position:absolute;z-index:1;left:12px;bottom:10px;color:#a9b2c6;font:9px 'Chakra Petch';letter-spacing:1.5px}
 .detail-orbit{position:absolute;width:120%;height:40%;border:1px solid #49e6e055;border-radius:50%;transform:rotate(-28deg)}
 .orbit-two{width:100%;height:62%;border-color:#ff4fa044;transform:rotate(42deg)}
-.detail-copy{min-width:0;min-height:0;display:flex;flex-direction:column}
+/* 整条英雄详情栏滚动：武器速查/雷达图再高也不会把技能列表压成 0 高 */
+.detail-copy{min-width:0;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}
 .detail-copy>.eyebrow{margin:2px 0 4px;color:var(--cyan);font-size:10px}
 .detail-copy h2{margin:0;font-size:clamp(23px,3vw,36px);letter-spacing:1px}
 .detail-copy>p:not(.eyebrow){margin:5px 0 10px;color:#aab0c3;font-size:11px}
@@ -567,11 +568,11 @@ html[lang="en"] .mode-card p{max-width:340px}
 .detail-passive p{margin:0;display:grid;gap:3px}
 .detail-passive b{color:var(--hero-light);font-size:12px}
 .detail-passive small{color:#aab0c3;font-size:11px;line-height:1.5}
-.detail-skills{min-height:0;display:flex;flex:1;flex-direction:column}
+.detail-skills{flex:none;min-height:0;display:flex;flex-direction:column}
 .skills-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .skills-heading h3{margin:0;font-size:13px}
 .skills-heading>span{color:#78839b;font:10px 'Chakra Petch';letter-spacing:1px}
-.detail-skill-list{display:grid;grid-auto-rows:min-content;gap:6px;min-height:0;overflow-y:auto}
+.detail-skill-list{display:grid;grid-auto-rows:min-content;gap:6px;min-height:0}
 .detail-skill{min-width:0;display:flex;align-items:flex-start;gap:10px;padding:7px 10px;background:#0c101b;border:1px solid #282e43}
 .detail-skill kbd{width:25px;height:25px;flex:none;display:grid;place-items:center;background:#17202d;border:1px solid #49e6e077;color:var(--cyan);font:11px 'Chakra Petch'}
 .detail-skill>div{min-width:0;flex:1}
@@ -640,6 +641,7 @@ html[lang="en"] .mode-card p{max-width:340px}
   .roster-identity small{font-size:8px}
   .roster-identity b{font-size:12px}
   .hero-detail{min-height:440px;padding:12px}
+  .detail-copy{overflow:visible;padding-right:0}
   .detail-main{grid-template-columns:minmax(105px,.36fr) minmax(0,1fr);gap:12px}
   .detail-portrait>span{font-size:clamp(72px,22vw,130px)}
   .detail-copy h2{font-size:23px}
@@ -1028,3 +1030,39 @@ body.leaving *{pointer-events:none}
 .weapon-guide-card dd{margin:0;font:700 10px 'Chakra Petch';letter-spacing:.06em;color:#dfe6f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1100px){.weapon-guide-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.weapon-guide{padding:7px 9px}.weapon-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.weapon-guide-head span{font-size:9px}}
+
+/* 选人页矮窗口：压缩非技能区域，整栏滚动兜底（必须放在 weapon-guide 规则之后） */
+@media(max-height:900px) and (min-width:761px){
+  .select-page .select-main{padding-top:52px;padding-bottom:12px;gap:10px}
+  .select-page .select-hero-copy h1{font-size:clamp(26px,2.6vw,34px)}
+  .select-page .selection-layout{gap:10px}
+  .select-page .hero-detail{padding:8px 14px 10px}
+  .select-page .detail-main{padding:6px 0;gap:16px}
+  .select-page .detail-stats{margin-bottom:5px}
+  .select-page .radar-chart{width:120px;height:120px}
+  .select-page .detail-passive{margin-bottom:7px;padding:5px 8px}
+  .select-page .detail-passive b{font-size:11px}
+  .select-page .detail-passive small{font-size:9.5px;line-height:1.35}
+  .select-page .detail-skills .skills-heading{margin-bottom:4px}
+  .select-page .detail-skill{gap:7px;padding:4px 7px}
+  .select-page .detail-skill kbd{width:21px;height:21px;font-size:10px}
+  .select-page .detail-skill>div b{font-size:9px}
+  .select-page .detail-skill>div small{margin-top:2px;font-size:8.5px;line-height:1.35}
+  .select-page .detail-skill>span{font-size:9px}
+  .select-page .skill-tiers{gap:2px;margin-top:3px}
+  .select-page .skill-tiers li{font-size:8.5px;line-height:1.3}
+  .select-page .skill-tiers em{padding:0 4px;font-size:8px}
+  .select-page .detail-footer{padding-top:7px}
+  .select-page .enter-trapezoid{min-height:38px}
+  .select-page .weapon-guide{padding:5px 9px 6px}
+  .select-page .weapon-guide-head{margin-bottom:4px}
+  .select-page .weapon-guide-head span{font-size:9px}
+  .select-page .weapon-guide-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  .select-page .weapon-guide-card{padding:3px 5px}
+  .select-page .weapon-guide-title{margin-bottom:2px}
+  .select-page .weapon-guide-title b{font-size:11px}
+  .select-page .weapon-guide-title span{font-size:9px}
+  .select-page .weapon-guide-card dl{gap:1px}
+  .select-page .weapon-guide-card dt{min-width:22px;font-size:8px}
+  .select-page .weapon-guide-card dd{font-size:8px}
+}

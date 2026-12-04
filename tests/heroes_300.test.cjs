@@ -419,5 +419,25 @@ function near(actual, expected, tolerance = 1) {
   check("壁垒·最后防线 结束后光环清空", api.getAllyReduction() === 0, api.getAllyReduction());
 }
 
+{
+  const { api } = makeApi("blood_reaper");
+  api.setPlayerPosition(1600, 1200);
+  api.advancePlayerMotion(1, 0, 0.1, 230);
+  const accelerating = api.getMovementVelocity();
+  check("移动·起步从静止平滑加速", near(accelerating.x, 92, 0.1) && accelerating.y === 0, JSON.stringify(accelerating));
+  api.advancePlayerMotion(1, 0, 0.1, 230);
+  api.advancePlayerMotion(1, 0, 0.1, 230);
+  const cruising = api.getMovementVelocity();
+  check("移动·持续输入到达设定最大移速", near(cruising.x, 230, 0.1), JSON.stringify(cruising));
+  api.advancePlayerMotion(0, 0, 0.1, 230);
+  const braking = api.getMovementVelocity();
+  check("移动·松开按键平滑减速", braking.x > 0 && braking.x < cruising.x, JSON.stringify(braking));
+  api.setPlayerPosition(2600, 1200);
+  const cameraBefore = api.getCameraPosition().x;
+  api.updateCamera(0.016);
+  const cameraAfter = api.getCameraPosition().x;
+  check("视角·镜头平滑追向玩家", cameraAfter > cameraBefore && cameraAfter < 2200, `${cameraBefore} -> ${cameraAfter}`);
+}
+
 console.log(`\n3.0.0 新英雄测试：${passed} passed, ${failed} failed`);
 if (failed > 0) process.exitCode = 1;

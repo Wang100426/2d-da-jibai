@@ -68,6 +68,7 @@ const heroName = requireSelectionElement<HTMLElement>("detail-name");
 const tagline = requireSelectionElement<HTMLElement>("detail-tagline");
 const stats = requireSelectionElement<HTMLDivElement>("detail-stats");
 const skills = requireSelectionElement<HTMLDivElement>("detail-skill-list");
+const detailCopy = requireSelectionElement<HTMLDivElement>("detail-copy");
 const passive = requireSelectionElement<HTMLDivElement>("detail-passive");
 const passiveName = requireSelectionElement<HTMLElement>("detail-passive-name");
 const passiveDesc = requireSelectionElement<HTMLElement>("detail-passive-desc");
@@ -264,6 +265,8 @@ function selectHero(heroId: string, autoPlayVoice = false): void {
   enterShop.hidden = !locked;
   renderStats(hero);
   renderSkills(hero);
+  // 详情栏整栏滚动，切英雄必须回到顶部，否则一进来停在半截技能列表
+  detailCopy.scrollTop = 0;
   // 只有配了语音的英雄才显示试听按钮
   voiceButton.hidden = !hero.voice;
   // 点侧栏选英雄 = 用户手势，直接放语音；首屏进入不自动播（会被浏览器拦，也容易吓人）

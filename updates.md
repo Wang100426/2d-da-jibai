@@ -1,5 +1,25 @@
 # 更新日志 / Updates
 
+## 3.0.2
+
+### 中文
+
+- **新英雄动画优化**：为血月死神和零号壁垒增强技能与被动效果的视觉反馈。
+- **移动与镜头优化**：加入平滑加速、松开方向键后的缓动减速，以及更平滑的镜头跟随和移动尾迹。
+- **选人页体验优化**：调整英雄列表滚动与窄窗口布局，并在打开详情时重置滚动位置。
+
+### English
+
+- **New hero animations:** improved visual feedback for Blood Moon Reaper and Bastion Zero abilities and passives.
+- **Movement and camera:** added smooth acceleration, gradual deceleration on release, smoother camera follow, and movement trails.
+- **Hero selection:** improved roster scrolling and narrow-window layout, and reset scrolling when opening hero details.
+
+### 日本語
+
+- **新ヒーローのアニメーション**：血月の死神と零号堡塁のスキル・パッシブ演出を強化。
+- **移動とカメラ**：滑らかな加速、キーを離した後の緩やかな減速、カメラ追従と移動トレイルを追加。
+- **ヒーロー選択画面**：リストのスクロールと狭い画面のレイアウトを改善し、詳細を開く際にスクロール位置をリセット。
+
 ## 3.0.1
 
 ### 中文
