@@ -2452,6 +2452,7 @@ interface DualbladeSpin {
 }
 const dualbladeProjectiles: DualbladeProjectile[] = [];
 const dualbladeShadows: DualbladeShadow[] = [];
+const DUALBLADE_CHARGE_MAX_SPEED = 1400;
 let dualbladeCharge: DualbladeCharge | undefined;
 let dualbladeSpin: DualbladeSpin | undefined;
 let dualbladeFastTimer = 0;
@@ -10837,6 +10838,7 @@ function finishDualbladeCharge(): void {
   const safe = resolveDualbladeLanding(player.x, player.y, state.originX, state.originY);
   player.x = safe.x;
   player.y = safe.y;
+  resetPlayerMotion();
   invulnerableTimer = Math.max(invulnerableTimer, 0.24);
   dualbladeCharge = undefined;
   queuePvpAttack("skill", nearbyPvpTargets(player.x, player.y, state.skill.radius || 120), state.skill.id);
@@ -10853,6 +10855,7 @@ function startDualbladeCharge(skill: SkillConfig): boolean {
     showToast(t("skill.dualblade_ult_miss", { name: skill.name }), "warning");
     return false;
   }
+  resetPlayerMotion();
   dualbladeCharge = {
     skill,
     target,
@@ -10860,7 +10863,7 @@ function startDualbladeCharge(skill: SkillConfig): boolean {
     originY: player.y,
     remaining: skill.dash_range || 1000,
     travelled: 0,
-    speed: skill.charge_speed || 620,
+    speed: Math.min(skill.charge_speed || 620, DUALBLADE_CHARGE_MAX_SPEED),
     elapsed: 0,
     hitTargets: new Set(),
     struckTargets: new Set(),
@@ -10893,7 +10896,7 @@ function advanceDualbladeCharge(dt: number): void {
   const length = Math.hypot(dx, dy) || 1;
   const oldX = player.x;
   const oldY = player.y;
-  const travel = Math.min(state.speed * dt, state.remaining);
+  const travel = Math.min(state.speed * dt, state.remaining, length);
   player.x = Math.max(player.radius + 2, Math.min(map.width - player.radius - 2,
     player.x + dx / length * travel));
   player.y = Math.max(player.radius + 2, Math.min(map.height - player.radius - 2,
@@ -10901,7 +10904,10 @@ function advanceDualbladeCharge(dt: number): void {
   const moved = Math.hypot(player.x - oldX, player.y - oldY);
   state.remaining -= moved;
   state.travelled += moved;
-  state.speed += (state.skill.charge_acceleration || 360) * dt;
+  state.speed = Math.min(
+    DUALBLADE_CHARGE_MAX_SPEED,
+    state.speed + Math.max(0, state.skill.charge_acceleration || 360) * dt,
+  );
   invulnerableTimer = Math.max(invulnerableTimer, dt + 0.08);
   skillVisuals.push({
     type: "trail", x: oldX, y: oldY, targetX: player.x, targetY: player.y,
@@ -10934,6 +10940,10 @@ function advanceDualbladeCharge(dt: number): void {
       hitDualbladeTarget(state.skill, state.skill.damage);
       state.struckTargets.add(state.target);
       state.strikes += 1;
+    }
+    if (state.elapsed >= 6) {
+      finishDualbladeCharge();
+      return;
     }
     const next = state.strikes < (state.skill.max_targets || 1)
       ? farthestDualbladeTarget(state.struckTargets)
@@ -13336,6 +13346,8 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
     },
     getPlayerX(): number { return player.x; },
     getPlayerY(): number { return player.y; },
+    isDualbladeCharging(): boolean { return !!dualbladeCharge; },
+    getDualbladeChargeSpeed(): number { return dualbladeCharge?.speed || 0; },
     drawPlayerForTest(): void { drawPlayer(); },
     getEnergy(): number { return playerState.energy; },
     setMovementInput(x: number, y: number): void {

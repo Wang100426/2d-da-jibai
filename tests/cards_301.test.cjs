@@ -527,12 +527,34 @@ function near(actual, expected, tolerance = 1) {
 }
 
 {
+  const { api, step } = makeApi("dualblade");
+  api.resetAll();
+  api.setPlayerPosition(300, 300);
+  api.setPlayerEnergy(100);
+  api.setTestObstacles([]);
+  api.spawnEnemy(3000, 2200, 100000);
+  api.castSkill(0);
+  check("远距离冲撞启动", api.isDualbladeCharging());
+  let maxSpeed = api.getDualbladeChargeSpeed();
+  let elapsed = 0;
+  for (let frame = 0; frame < 300 && api.isDualbladeCharging(); frame += 1) {
+    step(0.04);
+    elapsed += 0.04;
+    maxSpeed = Math.max(maxSpeed, api.getDualbladeChargeSpeed());
+  }
+  check("远距离冲撞速度不会无限累加", maxSpeed <= 1400);
+  check("远距离冲撞超时后解除移动锁定",
+    !api.isDualbladeCharging() && elapsed <= 6.04, `elapsed=${elapsed.toFixed(2)}s`);
+}
+
+{
   const { api } = makeApi("dualblade");
   api.resetAll();
   api.setPlayerPosition(300, 300);
   api.setFacing(1, 0);
   api.setPlayerHp(10000);
   api.setPlayerEnergy(100);
+  api.setTestObstacles([]);
   api.spawnEnemy(450, 300, 1000);
   api.castSkill(1);
   check("超级突击推进玩家并伤害路径敌人",
