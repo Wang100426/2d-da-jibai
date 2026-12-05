@@ -1,0 +1,33 @@
+html.glass-mode :is(
+  [class*="card"],
+  [class*="panel"],
+  [class*="choice"],
+  [class*="item"],
+  [class*="option"],
+  [class*="tile"],
+  .story-wave,
+  .story-box,
+  .save-action
+) {
+  background: rgba(15, 21, 36, 0.62) !important;
+  border-color: rgba(180, 218, 239, 0.24) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: blur(16px) !important;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html.glass-mode :is(
+    [class*="card"],
+    [class*="panel"],
+    [class*="choice"],
+    [class*="item"],
+    [class*="option"],
+    [class*="tile"],
+    .story-wave,
+    .story-box,
+    .save-action
+  ) {
+    background: rgba(15, 21, 36, 0.92) !important;
+  }
+}

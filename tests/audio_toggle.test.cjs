@@ -86,18 +86,23 @@ const code = fs.readFileSync(path.join("static", "audio.js"), "utf8");
 
   check("暴露 GameAudio 全局", typeof sandbox.GameAudio === "object");
   check("默认不静音", sandbox.GameAudio.isMuted() === false);
+  check("默认音量为 75%", sandbox.GameAudio.getVolume() === 0.75);
   check("按钮初始 aria-pressed=false", toggleButton.getAttribute("aria-pressed") === "false");
   check("按钮标题是「语音开」", toggleButton.getAttribute("title") === "语音开");
 
   // 正常播放
   const first = sandbox.GameAudio.play("/static/voices/tech.mp3");
   check("非静音时能播", first instanceof FakeAudio && first.paused === false);
+  check("播放音频应用当前音量", first.volume === 0.75);
   check("音源正确", first.src === "/static/voices/tech.mp3", first.src);
+  check("音量设置持久化", sandbox.GameAudio.setVolume(0.4) === 0.4 && store["2d-da-jibai-volume"] === "0.4");
+  check("音量变化即时应用到当前播放", first.volume === 0.4);
 
   // 再播一条 → 前一条自动停
   const second = sandbox.GameAudio.play("/static/voices/pipa.mp3");
   check("新播放会停掉上一条", first.paused === true);
   check("同一时间只留一条", second.paused === false);
+  check("后续播放沿用保存的音量", second.volume === 0.4);
 
   // 点按钮静音
   const clickHandler = events.click[0];
@@ -137,6 +142,8 @@ const code = fs.readFileSync(path.join("static", "audio.js"), "utf8");
   stops = 0;
   sandbox.GameAudio.play("/static/voices/tech.mp3");
   check("静音下 play 派发 stop 事件", stops === 1, String(stops));
+  check("音量上限限制为 100%", sandbox.GameAudio.setVolume(1.5) === 1);
+  check("音量下限限制为 0%", sandbox.GameAudio.setVolume(-0.5) === 0);
 
   console.log(`\n${passed} checks passed`);
 })();

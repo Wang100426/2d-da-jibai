@@ -14,13 +14,21 @@
   'use strict';
 
   var STORAGE_KEY = '2d-da-jibai-muted';
+  var VOLUME_STORAGE_KEY = '2d-da-jibai-volume';
+  var DEFAULT_VOLUME = 0.75;
   var muted = false;
   var current = null;
+  var volume = DEFAULT_VOLUME;
 
   try {
     muted = localStorage.getItem(STORAGE_KEY) === '1';
+    var storedVolume = Number(localStorage.getItem(VOLUME_STORAGE_KEY));
+    if (localStorage.getItem(VOLUME_STORAGE_KEY) !== null && Number.isFinite(storedVolume)) {
+      volume = Math.max(0, Math.min(1, storedVolume));
+    }
   } catch (error) {
     muted = false;
+    volume = DEFAULT_VOLUME;
   }
 
   function persist() {
@@ -78,6 +86,19 @@
     syncToggles();
   }
 
+  function setVolume(next) {
+    var value = Number(next);
+    if (!Number.isFinite(value)) return volume;
+    volume = Math.max(0, Math.min(1, value));
+    try {
+      localStorage.setItem(VOLUME_STORAGE_KEY, String(volume));
+    } catch (error) {
+      console.warn('Could not save the audio volume preference.', error);
+    }
+    if (current) current.volume = volume;
+    return volume;
+  }
+
   function play(src) {
     if (!src) return null;
     halt();
@@ -86,6 +107,7 @@
       return null;
     }
     var audio = new Audio(src);
+    audio.volume = volume;
     current = audio;
     audio.addEventListener('ended', function () {
       if (current === audio) current = null;
@@ -121,6 +143,8 @@
     play: play,
     stop: stop,
     setMuted: setMuted,
+    getVolume: function () { return volume; },
+    setVolume: setVolume,
     toggle: function () { setMuted(!muted); },
     isMuted: function () { return muted; },
   };

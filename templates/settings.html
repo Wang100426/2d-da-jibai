@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="{{ {'en': 'en', 'ja': 'ja'}.get(lang, 'zh-CN') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="{{ url_for('favicon', lang=lang) }}">
+  <title>{{ tr("SETTINGS_TITLE") }} · {{ tr("PRODUCT_NAME") }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='settings.css') }}">
+</head>
+<body class="settings-page">
+  <div class="scanlines"></div>
+  <header class="settings-topbar">
+    <a class="settings-home" href="/"><span aria-hidden="true">←</span>{{ tr("SETTINGS_BACK") }}</a>
+    <div class="settings-heading">
+      <small>CONTROL HUB / 3.1</small>
+      <h1>{{ tr("SETTINGS_TITLE") }}</h1>
+    </div>
+    <span class="settings-mark" aria-hidden="true">⚙</span>
+  </header>
+
+  <main class="settings-content">
+    <section class="settings-panel" aria-label="{{ tr('SETTINGS_TITLE') }}">
+      <div class="settings-section">
+        <p class="settings-kicker">01 / {{ tr("SETTINGS_APPEARANCE") }}</p>
+        <h2>{{ tr("SETTINGS_APPEARANCE") }}</h2>
+        <label class="setting-row" for="glass-mode-toggle">
+          <span>
+            <b>{{ tr("SETTINGS_GLASS") }}</b>
+            <small>{{ tr("SETTINGS_GLASS_HINT") }}</small>
+          </span>
+          <input id="glass-mode-toggle" type="checkbox" role="switch">
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <p class="settings-kicker">02 / {{ tr("SETTINGS_AUDIO") }}</p>
+        <h2>{{ tr("SETTINGS_AUDIO") }}</h2>
+        <label class="setting-row volume-row" for="volume-range">
+          <span>
+            <b>{{ tr("SETTINGS_VOLUME") }}</b>
+            <small id="volume-value">75%</small>
+          </span>
+          <input id="volume-range" type="range" min="0" max="100" step="1" value="75">
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <p class="settings-kicker">03 / {{ tr("SETTINGS_LANGUAGE") }}</p>
+        <h2>{{ tr("SETTINGS_LANGUAGE") }}</h2>
+        <label class="setting-row language-row" for="language-select">
+          <span><b>{{ tr("SETTINGS_LANGUAGE") }}</b></span>
+          <select id="language-select" data-current-language="{{ lang }}">
+            <option value="zh">简体中文</option>
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+          </select>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='audio.js') }}"></script>
+  <script src="{{ url_for('static', filename='language.js') }}"></script>
+  <script src="{{ url_for('static', filename='settings.js') }}"></script>
+</body>
+</html>

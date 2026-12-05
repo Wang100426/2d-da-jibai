@@ -1490,6 +1490,12 @@ def home():
     )
 
 
+@app.get("/settings")
+def settings_page():
+    """常驻用户偏好设置页。"""
+    return render_template("settings.html")
+
+
 @app.route("/profile/name", methods=["GET", "POST"])
 def username_setup():
     next_page = request.values.get("next", "/")
