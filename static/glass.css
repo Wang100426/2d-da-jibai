@@ -6,12 +6,82 @@ html.glass-mode [class*="option"],
 html.glass-mode [class*="tile"],
 html.glass-mode .story-wave,
 html.glass-mode .story-box,
-html.glass-mode .save-action {
-  background: rgba(15, 21, 36, 0.62) !important;
-  border-color: rgba(180, 218, 239, 0.24) !important;
+html.glass-mode .save-action,
+html.glass-mode .home-identity,
+html.glass-mode .home-tools .coin-pill,
+html.glass-mode .home-tools .language-switch-current,
+html.glass-mode .home-hotspot,
+html.glass-mode .home-interact-prompt,
+html.glass-mode .home-controls,
+html.glass-mode .map-page-actions .touch-mode-toggle,
+html.glass-mode .map-page-actions .pause-toggle,
+html.glass-mode .map-hero-card,
+html.glass-mode .map-tip,
+html.glass-mode .map-vitals,
+html.glass-mode .wave-status,
+html.glass-mode .duel-opponent,
+html.glass-mode .map-toast,
+html.glass-mode .pickup-prompt,
+html.glass-mode .map-skill,
+html.glass-mode .map-controls,
+html.glass-mode .map-transition-hero,
+html.glass-mode .pause-panel,
+html.glass-mode .upgrade-panel {
+  background: rgba(15, 21, 36, 0.64) !important;
+  border-color: rgba(180, 218, 239, 0.28) !important;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  backdrop-filter: blur(18px) !important;
+}
+
+html.glass-mode .home-topbar {
+  border: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.glass-mode .home-identity {
+  border: 1px solid rgba(180, 218, 239, 0.3) !important;
+  background: rgba(14, 21, 36, 0.7) !important;
+}
+
+html.glass-mode .destination-overlay {
+  background: rgba(3, 5, 11, 0.48) !important;
+  -webkit-backdrop-filter: blur(9px) !important;
+  backdrop-filter: blur(9px) !important;
+}
+
+html.glass-mode .destination-panel {
+  background: rgba(12, 18, 31, 0.78) !important;
+}
+
+html.glass-mode .destination-choice {
+  background: rgba(22, 29, 44, 0.62) !important;
+}
+
+html.glass-mode .pause-overlay,
+html.glass-mode .upgrade-overlay,
+html.glass-mode .skill-upgrade-overlay,
+html.glass-mode .duel-upgrade-overlay,
+html.glass-mode .run-over-overlay {
+  background: rgba(5, 7, 16, 0.52) !important;
+  -webkit-backdrop-filter: blur(7px) !important;
+  backdrop-filter: blur(7px) !important;
+}
+
+html.glass-mode .pause-stats,
+html.glass-mode .pause-upgrades,
+html.glass-mode .pause-upgrade-item {
+  background: rgba(10, 16, 29, 0.58) !important;
   -webkit-backdrop-filter: blur(16px) !important;
   backdrop-filter: blur(16px) !important;
+}
+
+html.glass-mode .map-skill:hover,
+html.glass-mode .home-hotspot:hover,
+html.glass-mode .home-hotspot.nearby {
+  background: rgba(24, 36, 52, 0.76) !important;
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -23,7 +93,27 @@ html.glass-mode .save-action {
   html.glass-mode [class*="tile"],
   html.glass-mode .story-wave,
   html.glass-mode .story-box,
-  html.glass-mode .save-action {
+  html.glass-mode .save-action,
+  html.glass-mode .home-identity,
+  html.glass-mode .home-tools .coin-pill,
+  html.glass-mode .home-tools .language-switch-current,
+  html.glass-mode .home-hotspot,
+  html.glass-mode .home-interact-prompt,
+  html.glass-mode .home-controls,
+  html.glass-mode .map-page-actions .touch-mode-toggle,
+  html.glass-mode .map-page-actions .pause-toggle,
+  html.glass-mode .map-hero-card,
+  html.glass-mode .map-tip,
+  html.glass-mode .map-vitals,
+  html.glass-mode .wave-status,
+  html.glass-mode .duel-opponent,
+  html.glass-mode .map-toast,
+  html.glass-mode .pickup-prompt,
+  html.glass-mode .map-skill,
+  html.glass-mode .map-controls,
+  html.glass-mode .map-transition-hero,
+  html.glass-mode .pause-panel,
+  html.glass-mode .upgrade-panel {
     background: rgba(15, 21, 36, 0.92) !important;
   }
 }

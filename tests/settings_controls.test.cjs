@@ -82,7 +82,12 @@ vm.runInContext(fs.readFileSync(path.join("static", "language.js"), "utf8"), lan
 
 check("首次访问默认启用毛玻璃", html.classList.contains("glass-mode"));
 check("全局毛玻璃样式在页面样式之后加载",
-  documentStub.head.children[0].href === "/static/glass.css?v=3.1.0");
+  documentStub.head.children[0].href === "/static/glass.css?v=3.1.0.1");
+const glassCss = fs.readFileSync(path.join("static", "glass.css"), "utf8");
+check("毛玻璃规则覆盖主页顶栏、用户名和出门选择框",
+  [".home-topbar", ".home-identity", ".destination-panel", ".destination-choice"].every((selector) => glassCss.includes(selector)));
+check("毛玻璃规则覆盖战斗技能、血量卡和暂停遮罩",
+  [".map-skill", ".map-vitals", ".pause-overlay", ".pause-panel"].every((selector) => glassCss.includes(selector)));
 check("顶部入口改为不触发页面导航的设置按钮", root.children[0].tagName === "button" && !root.children[0].href);
 check("设置入口按当前语言显示", root.children[0].children[1].textContent === "设置");
 languageSandbox.window.GameAppearance.setGlassEnabled(false);

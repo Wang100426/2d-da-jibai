@@ -66,7 +66,7 @@ try {
 
 const glassStyles = document.createElement("link");
 glassStyles.rel = "stylesheet";
-glassStyles.href = "/static/glass.css?v=3.1.0";
+glassStyles.href = "/static/glass.css?v=3.1.0.1";
 document.head.append(glassStyles);
 
 const settingsStyles = document.createElement("link");
