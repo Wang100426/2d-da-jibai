@@ -798,6 +798,11 @@ const MOVE_BRAKING = 1380;
 const CAMERA_SMOOTHING = 10;
 const CAMERA_LOOK_AHEAD = 0.12;
 const movementVelocity = { x: 0, y: 0 };
+let attackMotionRemaining = 0;
+let skillMotionRemaining = 0;
+let damageFlashRemaining = 0;
+let attackMotionAngle = 0;
+let skillMotionAngle = 0;
 function clampCameraOffset(position, viewport, mapSize) {
     return Math.max(0, Math.min(mapSize - viewport, position - viewport / 2));
 }
@@ -1153,6 +1158,7 @@ const pauseStats = document.querySelector("#pause-stats");
 const pauseUpgradeList = document.querySelector("#pause-upgrade-list");
 const pauseUpgradeSection = document.querySelector("#pause-upgrade-section");
 const resumeRunButton = document.querySelector("#resume-run");
+let pauseAnimationFrame = 0;
 const runLevelLabel = requireElement("#run-level");
 const runOverOverlay = requireElement("#run-over-overlay");
 const finalWaveLabel = requireElement("#final-wave");
@@ -1203,7 +1209,7 @@ function applyDualToneSlow(enemy, ratio, duration) {
 }
 function playerMovementLocked() {
     return hasPlayerEffect("眩晕") || hasPlayerEffect("禁锢") || hasPlayerEffect("狂舞") ||
-        !!dualTonePlay;
+        !!dualTonePlay || !!dualbladeCharge;
 }
 function terrainMovementMultiplier(x, y) {
     if (mapTheme !== "neon_beach")
@@ -1239,7 +1245,7 @@ function mapThemeName() {
     return t(keys[mapTheme]);
 }
 function playerActionsLocked() {
-    return hasPlayerEffect("眩晕") || hasPlayerEffect("狂舞");
+    return hasPlayerEffect("眩晕") || hasPlayerEffect("狂舞") || !!dualbladeCharge;
 }
 function frenzyAttackSpeedMultiplier() {
     const bonus = config.skills.reduce((total, skill) => total + (skill.frenzy_attack_speed_bonus || 0), 0);
@@ -1790,6 +1796,51 @@ const heroUpgradePool = {
             },
         },
     ],
+    dualblade: [
+        {
+            id: "dualblade-cyclone",
+            name: locale.upgrades["dualblade-cyclone"].name,
+            description: locale.upgrades["dualblade-cyclone"].description,
+            once: true,
+            heroId: "dualblade",
+            apply: () => { dualbladeCyclone = true; },
+        },
+        {
+            id: "dualblade-wound",
+            name: locale.upgrades["dualblade-wound"].name,
+            description: locale.upgrades["dualblade-wound"].description,
+            once: true,
+            heroId: "dualblade",
+            apply: () => { dualbladeWound = true; },
+        },
+        {
+            id: "dualblade-big",
+            name: locale.upgrades["dualblade-big"].name,
+            description: locale.upgrades["dualblade-big"].description,
+            once: true,
+            heroId: "dualblade",
+            apply: () => {
+                dualbladeBig = true;
+                playerState.damageMultiplier += 2;
+            },
+        },
+        {
+            id: "dualblade-arrow",
+            name: locale.upgrades["dualblade-arrow"].name,
+            description: locale.upgrades["dualblade-arrow"].description,
+            once: true,
+            heroId: "dualblade",
+            apply: () => { dualbladeArrow = true; },
+        },
+        {
+            id: "dualblade-soul",
+            name: locale.upgrades["dualblade-soul"].name,
+            description: locale.upgrades["dualblade-soul"].description,
+            once: true,
+            heroId: "dualblade",
+            apply: () => { dualbladeSoul = true; },
+        },
+    ],
 };
 /** 本局已选的专属卡（每张只能选一次）。 */
 const selectedUpgradeIds = new Set();
@@ -1825,6 +1876,22 @@ function volt2DiscCountMultiplier() {
 function volt2DiscKillBonus() {
     return volt2FreeDiscs ? (volt2DiscFlood ? 6 : 2) : 0;
 }
+const dualbladeProjectiles = [];
+const dualbladeShadows = [];
+let dualbladeCharge;
+let dualbladeSpin;
+let dualbladeFastTimer = 0;
+let dualbladeAttackCount = 0;
+let dualbladeCycloneAttacks = 0;
+let dualbladeSoulBlades = 0;
+let dualbladeSoulTimer = 0;
+let dualbladeWindTimer = 0;
+let dualbladeNextSpin = false;
+let dualbladeCyclone = false;
+let dualbladeWound = false;
+let dualbladeBig = false;
+let dualbladeArrow = false;
+let dualbladeSoul = false;
 let ldLightCharge = 0;
 let ldDarkCharge = 0;
 let ldLightChargeTimer = 0;
@@ -1964,6 +2031,9 @@ function startDuelRound() {
     playerState.energy = playerState.maxEnergy;
     playerState.shield = 0;
     basicAttackTimer = 0;
+    attackMotionRemaining = 0;
+    skillMotionRemaining = 0;
+    damageFlashRemaining = 0;
     empoweredAttack = false;
     Object.keys(statusEffects).forEach((effect) => delete statusEffects[effect]);
     skillCooldowns.clear();
@@ -2592,12 +2662,15 @@ function getEffectiveAttackSpeed() {
         (schoolClassDuration > 0 ? 0.5 : 1);
 }
 function getBasicAttackCooldown() {
+    if (heroPassive.id === "dualblade_fast" && dualbladeFastTimer > 0) {
+        return (heroPassive.fast_attack_cooldown || 0.05) * (dualbladeBig ? 2 : 1);
+    }
     // 篮球少年：普攻攻速改为篮球射速
     if (heroPassive.id === "bball_magazine") {
         const fireRate = bballShooterTimer > 0 ? bballShooterFireRate : (heroPassive.fire_rate || 5);
-        return 1 / fireRate;
+        return (1 / fireRate) * (dualbladeBig ? 2 : 1);
     }
-    return 1 / getEffectiveAttackSpeed();
+    return (1 / getEffectiveAttackSpeed()) * (dualbladeBig ? 2 : 1);
 }
 function skillIsPaused() {
     return !skillUpgradeOverlay.hidden || !upgradeOverlay.hidden ||
@@ -2608,6 +2681,10 @@ function togglePause() {
     if (config.multiplayer || config.duel || runEnded || !pauseOverlay)
         return;
     if (!pauseOverlay.hidden) {
+        if (pauseAnimationFrame)
+            cancelAnimationFrame(pauseAnimationFrame);
+        pauseAnimationFrame = 0;
+        pauseOverlay.classList.remove("is-open");
         pauseOverlay.hidden = true;
         pauseToggle?.setAttribute("aria-pressed", "false");
         keys.clear();
@@ -2617,7 +2694,13 @@ function togglePause() {
     if (!skillUpgradeOverlay.hidden || !upgradeOverlay.hidden)
         return;
     renderPauseStats();
+    pauseOverlay.classList.remove("is-open");
     pauseOverlay.hidden = false;
+    pauseAnimationFrame = requestAnimationFrame(() => {
+        pauseAnimationFrame = 0;
+        if (pauseOverlay && !pauseOverlay.hidden)
+            pauseOverlay.classList.add("is-open");
+    });
     pauseToggle?.setAttribute("aria-pressed", "true");
     keys.clear();
     touchKeys.clear();
@@ -3068,65 +3151,349 @@ function drawMap() {
     drawFloatingTexts();
 }
 function drawWorldEffects() {
-    if (ldUltimate?.mode === "swords") {
-        const swords = ldUltimate.swords;
+    const animationTime = performance.now() / 1000;
+    if (heroPassive.id === "dualblade_fast") {
         context.save();
-        context.strokeStyle = "#d9b3ff";
-        context.shadowColor = "#d9b3ff";
-        context.shadowBlur = 12;
-        context.lineWidth = 5;
-        for (let index = 0; index < swords.count; index += 1) {
-            const angle = swords.angle + index * Math.PI * 2 / swords.count;
-            const innerX = player.x + Math.cos(angle) * 52;
-            const innerY = player.y + Math.sin(angle) * 52;
-            const outerX = player.x + Math.cos(angle) * 104;
-            const outerY = player.y + Math.sin(angle) * 104;
+        if (dualbladeCharge) {
+            context.globalAlpha = 0.65;
+            context.strokeStyle = "#9ffff1";
+            context.shadowColor = "#9ffff1";
+            context.shadowBlur = 18;
+            context.lineWidth = 5;
             context.beginPath();
-            context.moveTo(innerX, innerY);
-            context.lineTo(outerX, outerY);
+            context.arc(player.x, player.y, 37 + Math.sin(animationTime * 28) * 5, 0, Math.PI * 2);
+            context.stroke();
+        }
+        if (dualbladeSpin && dualbladeSpin.remaining > 0) {
+            const progress = 1 - dualbladeSpin.remaining / dualbladeSpin.duration;
+            const angle = progress * dualbladeSpin.rotations * Math.PI * 2;
+            context.globalAlpha = 0.9;
+            context.strokeStyle = "#9ffff1";
+            context.shadowColor = "#9ffff1";
+            context.shadowBlur = 14;
+            context.lineWidth = 3;
+            context.beginPath();
+            context.arc(player.x, player.y, dualbladeSpin.radius, angle, angle + Math.PI * 1.25);
+            context.stroke();
+            for (let index = 0; index < 2; index += 1) {
+                const bladeAngle = angle + index * Math.PI;
+                const x = player.x + Math.cos(bladeAngle) * dualbladeSpin.radius;
+                const y = player.y + Math.sin(bladeAngle) * dualbladeSpin.radius;
+                context.save();
+                context.translate(x, y);
+                context.rotate(bladeAngle + Math.PI / 2);
+                context.fillStyle = "#eaffff";
+                context.beginPath();
+                context.moveTo(0, -20);
+                context.lineTo(6, 8);
+                context.lineTo(0, 15);
+                context.lineTo(-6, 8);
+                context.closePath();
+                context.fill();
+                context.restore();
+            }
+        }
+        dualbladeProjectiles.forEach((projectile) => {
+            const angle = Math.atan2(projectile.target.y - projectile.startY, projectile.target.x - projectile.startX);
+            context.save();
+            context.translate(projectile.x, projectile.y);
+            context.rotate(angle + (projectile.lane < 0 ? -0.08 : 0.08));
+            context.globalAlpha = 0.9;
+            context.fillStyle = "#efffff";
+            context.shadowColor = "#9ffff1";
+            context.shadowBlur = 12;
+            context.beginPath();
+            context.moveTo(13, 0);
+            context.lineTo(-7, 5);
+            context.lineTo(-2, 0);
+            context.lineTo(-7, -5);
+            context.closePath();
+            context.fill();
+            context.restore();
+        });
+        dualbladeShadows.forEach((shadow) => {
+            context.save();
+            context.translate(shadow.x, shadow.y);
+            context.rotate(shadow.angle);
+            context.globalAlpha = 0.45;
+            context.fillStyle = "#a9fff5";
+            context.shadowColor = "#9ffff1";
+            context.shadowBlur = 12;
+            context.beginPath();
+            context.moveTo(0, -18);
+            context.lineTo(7, 12);
+            context.lineTo(0, 7);
+            context.lineTo(-7, 12);
+            context.closePath();
+            context.fill();
+            context.restore();
+        });
+        if (dualbladeSoulBlades > 0) {
+            context.save();
+            context.translate(player.x, player.y);
+            context.rotate(animationTime * 2.4);
+            context.globalAlpha = 0.85;
+            context.fillStyle = "#d8fff8";
+            context.shadowColor = "#9ffff1";
+            context.shadowBlur = 14;
+            for (let index = 0; index < dualbladeSoulBlades; index += 1) {
+                context.save();
+                context.rotate(index * Math.PI * 2 / dualbladeSoulBlades);
+                context.translate(58, 0);
+                context.rotate(Math.PI / 2);
+                context.beginPath();
+                context.moveTo(0, -10);
+                context.lineTo(4, 5);
+                context.lineTo(0, 10);
+                context.lineTo(-4, 5);
+                context.closePath();
+                context.fill();
+                context.restore();
+            }
+            context.restore();
+        }
+        context.restore();
+    }
+    if (ldLightCharge > 0 || ldDarkCharge > 0) {
+        context.save();
+        context.translate(player.x, player.y);
+        for (const charge of [
+            { count: ldLightCharge, color: "#ffe9a8", offset: 0 },
+            { count: ldDarkCharge, color: "#b388ff", offset: Math.PI },
+        ]) {
+            for (let index = 0; index < charge.count; index += 1) {
+                const angle = animationTime * 1.8 + charge.offset + index * Math.PI * 2 / Math.max(1, charge.count);
+                const radius = 31 + Math.sin(animationTime * 3 + index) * 3;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+                context.globalAlpha = 0.55 + 0.35 * Math.sin(animationTime * 4 + index);
+                context.shadowColor = charge.color;
+                context.shadowBlur = 14;
+                context.fillStyle = charge.color;
+                context.beginPath();
+                context.arc(x, y, 4 + Math.sin(animationTime * 5 + index) * 1.2, 0, Math.PI * 2);
+                context.fill();
+            }
+        }
+        context.globalAlpha = 0.55;
+        context.shadowBlur = 0;
+        context.lineWidth = 2;
+        context.setLineDash([5, 7]);
+        context.strokeStyle = "#ffe9a8";
+        if (ldLightCharge > 0) {
+            context.beginPath();
+            context.arc(0, 0, 37, animationTime * 0.6, animationTime * 0.6 + Math.PI * 1.15);
+            context.stroke();
+        }
+        context.strokeStyle = "#b388ff";
+        if (ldDarkCharge > 0) {
+            context.beginPath();
+            context.arc(0, 0, 42, -animationTime * 0.7, -animationTime * 0.7 + Math.PI * 1.15);
             context.stroke();
         }
         context.restore();
     }
-    if (ldUltimate && ldUltimate.mode !== "swords") {
-        const color = ldUltimate.mode === "light" ? "#ffe9a8"
-            : ldUltimate.mode === "dark" ? "#b388ff" : "#ffffff";
-        const radius = ldUltimate.mode === "light" ? ldUltimate.holy.radius : 170;
+    if (ldUltimate?.mode === "swords") {
+        const swords = ldUltimate.swords;
         context.save();
-        context.globalAlpha = 0.14;
-        context.fillStyle = color;
+        context.translate(player.x, player.y);
+        context.rotate(swords.angle * 0.35);
+        context.shadowColor = "#d9b3ff";
+        context.shadowBlur = 18;
+        for (let index = 0; index < swords.count; index += 1) {
+            const angle = index * Math.PI * 2 / swords.count;
+            const orbit = 72 + Math.sin(animationTime * 5 + angle) * 9;
+            context.beginPath();
+            context.rotate(angle);
+            context.translate(orbit, 0);
+            context.rotate(animationTime * 1.5 + angle);
+            context.fillStyle = "#f4e8ff";
+            context.strokeStyle = "#b388ff";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(-4, 14);
+            context.lineTo(-5, -12);
+            context.lineTo(0, -26);
+            context.lineTo(5, -12);
+            context.lineTo(4, 14);
+            context.closePath();
+            context.fill();
+            context.stroke();
+            context.strokeStyle = "#fff";
+            context.lineWidth = 1;
+            context.beginPath();
+            context.moveTo(0, -20);
+            context.lineTo(0, 8);
+            context.stroke();
+            context.rotate(-animationTime * 1.5 - angle);
+            context.translate(-orbit, 0);
+            context.rotate(-angle);
+        }
+        context.rotate(-swords.angle * 0.35);
+        context.globalAlpha = 0.3;
+        context.strokeStyle = "#d9b3ff";
+        context.lineWidth = 2;
         context.beginPath();
-        context.arc(player.x, player.y, radius, 0, Math.PI * 2);
-        context.fill();
-        context.globalAlpha = 0.7;
-        context.strokeStyle = color;
-        context.lineWidth = 3;
+        context.arc(0, 0, 52 + Math.sin(animationTime * 4) * 4, 0, Math.PI * 2);
         context.stroke();
         context.restore();
     }
-    if (nightPrince) {
+    if (ldUltimate && ldUltimate.mode !== "swords") {
         context.save();
-        context.strokeStyle = nightPrince.stunPhase ? "#b388ff" : "#2b1b4d";
-        context.globalAlpha = 0.5;
-        context.lineWidth = 4;
+        context.translate(player.x, player.y);
+        if (ldUltimate.mode === "light") {
+            const pulse = 0.5 + 0.5 * Math.sin(animationTime * 5);
+            const radius = ldUltimate.holy.radius;
+            context.globalAlpha = 0.1 + pulse * 0.06;
+            context.fillStyle = "#ffe9a8";
+            context.beginPath();
+            context.arc(0, 0, radius, 0, Math.PI * 2);
+            context.fill();
+            context.globalAlpha = 0.55 + pulse * 0.2;
+            context.strokeStyle = "#ffe9a8";
+            context.shadowColor = "#fff2b0";
+            context.shadowBlur = 18;
+            context.lineWidth = 3;
+            context.beginPath();
+            context.arc(0, 0, radius * (0.97 + pulse * 0.03), 0, Math.PI * 2);
+            context.stroke();
+            context.setLineDash([10, 14]);
+            context.lineWidth = 2;
+            context.beginPath();
+            context.arc(0, 0, radius * 0.82, -animationTime * 0.5, -animationTime * 0.5 + Math.PI * 1.5);
+            context.stroke();
+            context.setLineDash([]);
+            for (let index = 0; index < 8; index += 1) {
+                const angle = animationTime * 0.7 + index * Math.PI / 4;
+                const inner = radius * 0.76;
+                const outer = radius * (0.82 + pulse * 0.05);
+                context.globalAlpha = 0.45 + pulse * 0.3;
+                context.beginPath();
+                context.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+                context.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+                context.stroke();
+            }
+        }
+        else if (ldUltimate.mode === "dark") {
+            const pulse = 0.5 + 0.5 * Math.sin(animationTime * 6);
+            const radius = 130 + pulse * 18;
+            context.globalAlpha = 0.16 + pulse * 0.08;
+            context.fillStyle = "#2b174d";
+            context.beginPath();
+            context.arc(0, 0, radius, 0, Math.PI * 2);
+            context.fill();
+            context.globalAlpha = 0.75;
+            context.strokeStyle = "#b388ff";
+            context.shadowColor = "#8c5bff";
+            context.shadowBlur = 20;
+            context.lineWidth = 3;
+            context.beginPath();
+            context.arc(0, 0, radius, animationTime * 0.9, animationTime * 0.9 + Math.PI * 1.55);
+            context.stroke();
+            context.strokeStyle = "#3b2465";
+            context.lineWidth = 7;
+            context.beginPath();
+            context.arc(0, 0, radius * 0.7, -animationTime * 1.2, -animationTime * 1.2 + Math.PI * 1.2);
+            context.stroke();
+            context.globalAlpha = 0.8;
+            context.fillStyle = "#e4d1ff";
+            context.font = "700 20px system-ui";
+            context.textAlign = "center";
+            context.textBaseline = "middle";
+            context.fillText("✦", 0, 0);
+        }
+        else {
+            const pulse = 0.5 + 0.5 * Math.sin(animationTime * 7);
+            context.globalAlpha = 0.12 + pulse * 0.08;
+            context.fillStyle = "#fff";
+            context.beginPath();
+            context.arc(0, 0, 160 + pulse * 14, 0, Math.PI * 2);
+            context.fill();
+            for (const aura of [
+                { color: "#ffe9a8", direction: 1 },
+                { color: "#b388ff", direction: -1 },
+            ]) {
+                context.globalAlpha = 0.75;
+                context.strokeStyle = aura.color;
+                context.shadowColor = aura.color;
+                context.shadowBlur = 18;
+                context.lineWidth = 4;
+                context.beginPath();
+                context.arc(0, 0, 150 + pulse * 14, animationTime * aura.direction, animationTime * aura.direction + Math.PI * 0.88);
+                context.stroke();
+                context.globalAlpha = 0.45;
+                context.lineWidth = 2;
+                context.beginPath();
+                context.arc(0, 0, 105, -animationTime * aura.direction, -animationTime * aura.direction + Math.PI * 0.65);
+                context.stroke();
+            }
+            context.globalAlpha = 0.65;
+            context.strokeStyle = "#fff";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(-42, 0);
+            context.lineTo(42, 0);
+            context.moveTo(0, -42);
+            context.lineTo(0, 42);
+            context.stroke();
+        }
+        context.restore();
+    }
+    if (nightPrince) {
+        const pulse = 0.5 + 0.5 * Math.sin(animationTime * 10);
+        context.save();
+        context.translate(player.x, player.y);
+        context.globalAlpha = nightPrince.stunPhase ? 0.45 + pulse * 0.25 : 0.4 + pulse * 0.2;
+        context.strokeStyle = nightPrince.stunPhase ? "#c9a7ff" : "#3b2465";
+        context.shadowColor = nightPrince.stunPhase ? "#b388ff" : "#24123f";
+        context.shadowBlur = 16;
+        context.lineWidth = nightPrince.stunPhase ? 4 : 7;
         context.beginPath();
-        context.arc(player.x, player.y, nightPrince.radius, 0, Math.PI * 2);
+        context.arc(0, 0, nightPrince.radius * (0.98 + pulse * 0.02), animationTime * 0.4, animationTime * 0.4 + Math.PI * (nightPrince.stunPhase ? 1.6 : 1.1));
+        context.stroke();
+        context.globalAlpha = 0.35;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(0, 0, nightPrince.radius * 0.9, -animationTime * 0.55, -animationTime * 0.55 + Math.PI * (nightPrince.stunPhase ? 1.1 : 1.5));
         context.stroke();
         context.restore();
     }
     starDreams.forEach((dream) => {
-        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 200);
+        const pulse = 0.5 + 0.5 * Math.sin(animationTime * 5);
         context.save();
-        context.globalAlpha = 0.14 + pulse * 0.1;
+        context.translate(dream.x, dream.y);
+        context.globalAlpha = 0.08 + pulse * 0.06;
         context.fillStyle = "#ffe9a8";
         context.beginPath();
-        context.arc(dream.x, dream.y, dream.radius, 0, Math.PI * 2);
+        context.arc(0, 0, dream.radius, 0, Math.PI * 2);
         context.fill();
+        context.globalAlpha = 0.45 + pulse * 0.25;
+        context.strokeStyle = "#ffe9a8";
+        context.shadowColor = "#fff2b0";
+        context.shadowBlur = 16;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(0, 0, dream.radius * (0.93 + pulse * 0.04), animationTime * 0.3, animationTime * 0.3 + Math.PI * 1.6);
+        context.stroke();
+        context.setLineDash([8, 12]);
+        context.beginPath();
+        context.arc(0, 0, dream.radius * 0.82, -animationTime * 0.45, -animationTime * 0.45 + Math.PI * 1.2);
+        context.stroke();
+        context.setLineDash([]);
         context.globalAlpha = 0.9;
         context.fillStyle = "#fff6c8";
-        context.font = "700 22px system-ui";
+        context.font = `700 ${24 + pulse * 5}px system-ui`;
         context.textAlign = "center";
-        context.fillText("✦", dream.x, dream.y + 8);
+        context.textBaseline = "middle";
+        context.fillText("✦", 0, 0);
+        for (let index = 0; index < 4; index += 1) {
+            const angle = animationTime * (index % 2 ? -0.8 : 0.8) + index * Math.PI / 2;
+            const orbit = dream.radius * (0.25 + 0.05 * Math.sin(animationTime * 3 + index));
+            context.globalAlpha = 0.65;
+            context.beginPath();
+            context.arc(Math.cos(angle) * orbit, Math.sin(angle) * orbit, 3, 0, Math.PI * 2);
+            context.fill();
+        }
         context.restore();
     });
     enemies.forEach((enemy) => {
@@ -5618,6 +5985,14 @@ function registerKill(viaFrenzy, viaMinion) {
             addFloatingText(player.x, player.y - 50, "弹夹 +1", "#ff6b35");
         }
     }
+    if (heroPassive.id === "dualblade_fast" && dualbladeCyclone) {
+        dualbladeCycloneAttacks += 3;
+        addFloatingText(player.x, player.y - 48, t("float.dualblade_cyclone"), "#9ffff1");
+    }
+    if (heroPassive.id === "dualblade_fast" && dualbladeSoul && dualbladeSoulBlades < 50) {
+        dualbladeSoulBlades += 1;
+        addFloatingText(player.x, player.y - 48, t("float.dualblade_soul"), "#d8fff8");
+    }
     // 弦音不绝：狂舞击杀或小兵击杀累计到阈值 → 之后每次十面埋伏多召唤 1 名小兵（可叠加层数）
     if (heroPassive.threshold_effect !== "extra_minion")
         return;
@@ -5842,6 +6217,9 @@ function triggerTechElectrocute(source) {
 function hitEnemy(enemy, damage, effect = "", effectTurns = 0, electrify = false) {
     if (enemy.hp <= 0 || enemy.tornadoInvulnerable)
         return 0;
+    const woundStacks = dualbladeWound ? enemy.dualbladeWoundStacks || 0 : 0;
+    if (woundStacks > 0)
+        damage *= 1 + woundStacks * 0.2;
     if (schoolClassDuration > 0)
         damage *= 0.8;
     const weaponHit = enemy.weaponType ? weaponMatch(playerWeaponType, enemy.weaponType) : null;
@@ -5849,7 +6227,11 @@ function hitEnemy(enemy, damage, effect = "", effectTurns = 0, electrify = false
         showWeaponFx(weaponHit.relation, enemy.x, enemy.y - 58);
     damage = Math.max(1, Math.round(damage * (weaponHit?.multiplier || 1) * playerState.damageMultiplier * frenzyDamageScale(enemy)
         * (1 - (enemy.defenseReduction || 0))));
-    const critical = playerState.critChance > 0 && Math.random() < playerState.critChance;
+    const critChance = Math.min(1, playerState.critChance +
+        (heroPassive.id === "dualblade_fast" && dualbladeFastTimer > 0
+            ? heroPassive.fast_crit_bonus || 0.5
+            : 0));
+    const critical = critChance > 0 && Math.random() < critChance;
     if (critical)
         damage = Math.round(damage * playerState.critMultiplier);
     if (isDualToneHero() && dualToneUltimateRemaining > 0) {
@@ -5860,6 +6242,11 @@ function hitEnemy(enemy, damage, effect = "", effectTurns = 0, electrify = false
         damage = Math.max(damage, enemy.hp);
     const actualDamage = Math.min(enemy.hp, damage);
     enemy.hp = Math.max(0, enemy.hp - actualDamage);
+    if (dualbladeWound && actualDamage > 0) {
+        enemy.dualbladeWoundStacks = woundStacks + 1;
+        if (enemy.hp > 0)
+            addFloatingText(enemy.x, enemy.y - 58, t("float.dualblade_wound"), "#9ffff1");
+    }
     // 吸魂：被自己打死的敌人临死免死一次，进入 5 秒无敌狂舞转而攻击同伴。
     if (soulReapActive && enemy.hp <= 0 && !enemy.soulReaped && !enemy.duelBot &&
         !enemy.friendlySummon && !enemy.tornadoInvulnerable) {
@@ -6010,6 +6397,8 @@ function applyPlayerDamage(damage, attacker) {
     playerState.shield -= absorbed;
     const healthDamage = reducedDamage - absorbed;
     playerState.hp = Math.max(0, playerState.hp - healthDamage);
+    if (reducedDamage > 0)
+        damageFlashRemaining = 0.18;
     if (lastStand)
         lastStand.damageTaken += reducedDamage; /* WB3:armor */
     if (absorbed > 0)
@@ -9630,6 +10019,397 @@ function advanceLdEffects(dt) {
         }
     }
 }
+function launchDualbladeKnives(target, count = 2, damage = heroCombat.basic_damage * 0.55) {
+    for (let index = 0; index < count; index += 1) {
+        dualbladeProjectiles.push({
+            x: player.x, y: player.y, startX: player.x, startY: player.y,
+            target, age: 0, duration: Math.max(0.12, distanceTo(target.x, target.y) / 760),
+            damage, lane: index === 0 ? -1 : 1,
+        });
+    }
+}
+function basicAttackDualblade(target, remoteTarget) {
+    basicAttackTimer = getBasicAttackCooldown();
+    const targetIsRemote = !!remoteTarget &&
+        (!target || distanceTo(remoteTarget.x, remoteTarget.y) < distanceTo(target.x, target.y));
+    const enhanced = dualbladeCycloneAttacks > 0;
+    const spinning = enhanced || dualbladeNextSpin;
+    dualbladeNextSpin = !dualbladeNextSpin;
+    if (enhanced)
+        dualbladeCycloneAttacks -= 1;
+    const damage = heroCombat.basic_damage + playerState.equipmentAttackBonus;
+    if (spinning) {
+        const radius = enhanced ? 180 : 135;
+        if (dualbladeWindTimer <= 0) {
+            dualbladeSpin = {
+                remaining: enhanced ? 0.62 : 0.48,
+                duration: enhanced ? 0.62 : 0.48,
+                rotations: enhanced ? 3 : 2,
+                radius,
+                damage,
+                interval: Infinity,
+                tickTimer: Infinity,
+            };
+        }
+        enemies.forEach((enemy) => {
+            if (enemy.hp > 0 && !enemy.friendlySummon && distanceTo(enemy.x, enemy.y) <= radius) {
+                hitEnemy(enemy, damage);
+            }
+        });
+        const pvpTargets = nearbyPvpTargets(player.x, player.y, radius);
+        if (targetIsRemote && remoteTarget && !pvpTargets.some((item) => item.player_id === remoteTarget.player_id)) {
+            pvpTargets.push(remoteTarget);
+        }
+        queuePvpAttack("basic", pvpTargets);
+        skillVisuals.push({
+            type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+            age: 0, duration: 0.35, color: "#b9fff4", radius,
+        });
+    }
+    else {
+        const shotTarget = targetIsRemote ? undefined : target;
+        if (shotTarget)
+            launchDualbladeKnives(shotTarget);
+        const pvpTargets = targetIsRemote && remoteTarget
+            ? [remoteTarget]
+            : nearbyPvpTargets(player.x, player.y, getPlayerAttackRange());
+        queuePvpAttack("basic", pvpTargets);
+    }
+    playerState.energy = Math.min(playerState.maxEnergy, playerState.energy + 5);
+    onPlayerBasicAttack();
+    updateHud();
+    return true;
+}
+function startDualbladeSpin(duration, rotations, radius, damage, interval) {
+    dualbladeSpin = { remaining: duration, duration, rotations, radius, damage, interval, tickTimer: 0 };
+}
+function farthestDualbladeTarget(excluded) {
+    const candidates = [
+        ...enemies.filter((enemy) => enemy.hp > 0 && !enemy.friendlySummon && !enemy.tornadoInvulnerable),
+        ...(friendlyFire ? Array.from(remotePlayers.values()).filter((remote) => remote.hp > 0) : []),
+    ].filter((unit) => !Array.from(excluded).some((other) => isRemotePlayer(unit) && isRemotePlayer(other)
+        ? unit.player_id === other.player_id
+        : unit === other));
+    return candidates.sort((left, right) => distanceTo(right.x, right.y) - distanceTo(left.x, left.y))[0];
+}
+function isRemotePlayer(target) {
+    return "player_id" in target;
+}
+function dualbladeTargetAlive(target) {
+    return isRemotePlayer(target)
+        ? target.hp > 0 && remotePlayers.has(target.player_id)
+        : target.hp > 0 && !target.tornadoInvulnerable;
+}
+function hitDualbladeTarget(skill, finalDamage = skill.damage) {
+    const radius = skill.radius || 120;
+    enemies.forEach((enemy) => {
+        if (enemy.hp <= 0 || enemy.friendlySummon || distanceTo(enemy.x, enemy.y) > radius)
+            return;
+        hitEnemy(enemy, finalDamage, "眩晕", skill.effect_turns);
+        enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, skill.effect_turns);
+    });
+    skillVisuals.push({
+        type: "impact", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.62, color: "#d8fff8", radius,
+    });
+}
+function resolveDualbladeLanding(x, y, fallbackX, fallbackY) {
+    const boundedX = Math.max(player.radius + 2, Math.min(map.width - player.radius - 2, x));
+    const boundedY = Math.max(player.radius + 2, Math.min(map.height - player.radius - 2, y));
+    if (!collides(boundedX, boundedY))
+        return { x: boundedX, y: boundedY };
+    for (let radius = 20; radius <= 260; radius += 16) {
+        for (let step = 0; step < 24; step += 1) {
+            const angle = step * Math.PI * 2 / 24;
+            const candidateX = Math.max(player.radius + 2, Math.min(map.width - player.radius - 2, boundedX + Math.cos(angle) * radius));
+            const candidateY = Math.max(player.radius + 2, Math.min(map.height - player.radius - 2, boundedY + Math.sin(angle) * radius));
+            if (!collides(candidateX, candidateY))
+                return { x: candidateX, y: candidateY };
+        }
+    }
+    return { x: fallbackX, y: fallbackY };
+}
+function finishDualbladeCharge() {
+    if (!dualbladeCharge)
+        return;
+    const state = dualbladeCharge;
+    const safe = resolveDualbladeLanding(player.x, player.y, state.originX, state.originY);
+    player.x = safe.x;
+    player.y = safe.y;
+    invulnerableTimer = Math.max(invulnerableTimer, 0.24);
+    dualbladeCharge = undefined;
+    queuePvpAttack("skill", nearbyPvpTargets(player.x, player.y, state.skill.radius || 120), state.skill.id);
+    addSkillVisual({
+        id: state.skill.id, name: state.skill.name, kind: state.skill.kind,
+        target: "self", cost: 0, cooldown: 0, damage: 0, effect: "", effect_turns: 0,
+        radius: state.skill.radius,
+    });
+}
+function startDualbladeCharge(skill) {
+    const target = farthestDualbladeTarget(new Set());
+    if (!target) {
+        showToast(t("skill.dualblade_ult_miss", { name: skill.name }), "warning");
+        return false;
+    }
+    dualbladeCharge = {
+        skill,
+        target,
+        originX: player.x,
+        originY: player.y,
+        remaining: skill.dash_range || 1000,
+        travelled: 0,
+        speed: skill.charge_speed || 620,
+        elapsed: 0,
+        hitTargets: new Set(),
+        struckTargets: new Set(),
+        strikes: 0,
+    };
+    invulnerableTimer = Math.max(invulnerableTimer, 0.35);
+    return true;
+}
+function advanceDualbladeCharge(dt) {
+    const state = dualbladeCharge;
+    if (!state)
+        return;
+    state.elapsed += dt;
+    if (isRemotePlayer(state.target)) {
+        state.target = remotePlayers.get(state.target.player_id) || state.target;
+    }
+    if (!dualbladeTargetAlive(state.target)) {
+        state.struckTargets.add(state.target);
+        const next = state.strikes < (state.skill.max_targets || 1)
+            ? farthestDualbladeTarget(state.struckTargets)
+            : undefined;
+        if (next)
+            state.target = next;
+        else {
+            finishDualbladeCharge();
+            return;
+        }
+    }
+    const dx = state.target.x - player.x;
+    const dy = state.target.y - player.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const oldX = player.x;
+    const oldY = player.y;
+    const travel = Math.min(state.speed * dt, state.remaining);
+    player.x = Math.max(player.radius + 2, Math.min(map.width - player.radius - 2, player.x + dx / length * travel));
+    player.y = Math.max(player.radius + 2, Math.min(map.height - player.radius - 2, player.y + dy / length * travel));
+    const moved = Math.hypot(player.x - oldX, player.y - oldY);
+    state.remaining -= moved;
+    state.travelled += moved;
+    state.speed += (state.skill.charge_acceleration || 360) * dt;
+    invulnerableTimer = Math.max(invulnerableTimer, dt + 0.08);
+    skillVisuals.push({
+        type: "trail", x: oldX, y: oldY, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.18, color: "#9ffff1", radius: 34,
+    });
+    const pathDamage = Math.max(1, Math.round(state.skill.damage * 0.22));
+    enemies.forEach((enemy) => {
+        if (enemy.hp <= 0 || enemy.friendlySummon || state.hitTargets.has(enemy))
+            return;
+        if (distanceToSegment(enemy.x, enemy.y, oldX, oldY, player.x, player.y) > player.radius + 32)
+            return;
+        state.hitTargets.add(enemy);
+        hitEnemy(enemy, pathDamage);
+    });
+    if ((skillProgress.get(state.skill.id)?.tier || 1) >= 3) {
+        const pullRadius = state.skill.pull_radius || 240;
+        enemies.forEach((enemy) => {
+            if (enemy.hp <= 0 || enemy.friendlySummon || distanceTo(enemy.x, enemy.y) > pullRadius)
+                return;
+            const pullX = player.x - enemy.x;
+            const pullY = player.y - enemy.y;
+            const pullLength = Math.hypot(pullX, pullY) || 1;
+            const pullStep = Math.min(Math.max(0, pullLength - 42), 520 * dt);
+            enemy.x = Math.max(24, Math.min(map.width - 24, enemy.x + pullX / pullLength * pullStep));
+            enemy.y = Math.max(24, Math.min(map.height - 24, enemy.y + pullY / pullLength * pullStep));
+            enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, 0.25);
+            if (state.skill.pull_damage)
+                hitEnemy(enemy, state.skill.pull_damage * dt);
+        });
+    }
+    const targetReached = distanceTo(state.target.x, state.target.y) <= player.radius + 34;
+    if (targetReached || state.remaining <= 0 || state.elapsed >= 6) {
+        if (targetReached) {
+            hitDualbladeTarget(state.skill, state.skill.damage);
+            state.struckTargets.add(state.target);
+            state.strikes += 1;
+        }
+        const next = state.strikes < (state.skill.max_targets || 1)
+            ? farthestDualbladeTarget(state.struckTargets)
+            : undefined;
+        if (next) {
+            state.target = next;
+            state.remaining = state.skill.dash_range || 1000;
+            state.hitTargets.clear();
+        }
+        else {
+            finishDualbladeCharge();
+        }
+    }
+}
+function castDualbladeRush(skill) {
+    const baseDistance = skill.dash_range || 310;
+    const rushCount = skill.rush_count || 1;
+    let totalDistance = 0;
+    const allVictims = new Set();
+    const pvpVictims = new Set();
+    for (let segment = 0; segment < rushCount; segment += 1) {
+        const direction = segment === 1 ? -1 : 1;
+        const distance = segment === rushCount - 1 && rushCount > 1
+            ? skill.final_range || baseDistance
+            : baseDistance;
+        const startX = player.x;
+        const startY = player.y;
+        const travelled = movePlayerToward(startX + facing.x * distance * direction, startY + facing.y * distance * direction, distance);
+        totalDistance += travelled;
+        skillVisuals.push({
+            type: "beam", x: startX, y: startY, targetX: player.x, targetY: player.y,
+            age: 0, duration: 0.32, color: "#9ffff1",
+        });
+        const victims = enemies.filter((enemy) => enemy.hp > 0 && !enemy.friendlySummon &&
+            distanceToSegment(enemy.x, enemy.y, startX, startY, player.x, player.y) <= (skill.radius || 110));
+        if (friendlyFire) {
+            Array.from(remotePlayers.values()).forEach((remote) => {
+                if (remote.hp > 0 &&
+                    distanceToSegment(remote.x, remote.y, startX, startY, player.x, player.y) <= (skill.radius || 110)) {
+                    pvpVictims.add(remote);
+                }
+            });
+        }
+        victims.forEach((enemy, index) => {
+            allVictims.add(enemy);
+            enemy.x = Math.max(24, Math.min(map.width - 24, player.x - facing.x * 32 + (index % 3 - 1) * 18));
+            enemy.y = Math.max(24, Math.min(map.height - 24, player.y - facing.y * 32 + (Math.floor(index / 3) - 1) * 18));
+            hitEnemy(enemy, skill.damage, skill.stun_turns ? "眩晕" : "", skill.stun_turns || 0);
+            knockbackEnemyInDirection(enemy, skill.knockback || 170, facing.x * direction, facing.y * direction);
+        });
+    }
+    skillVisuals.push({
+        type: "impact", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.58, color: "#d8fff8", radius: skill.radius || 110,
+    });
+    queuePvpAttack("skill", Array.from(pvpVictims), skill.id);
+    showToast(t("skill.dualblade_rush", {
+        hits: allVictims.size + pvpVictims.size,
+        distance: Math.round(totalDistance),
+    }));
+}
+function startDualbladeWind(skill) {
+    const duration = skill.wind_duration || 5;
+    dualbladeWindTimer = duration;
+    startDualbladeSpin(duration, duration * 10, skill.radius || 145, skill.damage, skill.spin_interval || 0.1);
+    dualbladeShadows.length = 0;
+    for (let index = 0; index < (skill.shadow_count || 0); index += 1) {
+        const angle = Math.PI * 2 * index / Math.max(1, skill.shadow_count || 1);
+        dualbladeShadows.push({
+            x: player.x + Math.cos(angle) * 42,
+            y: player.y + Math.sin(angle) * 42,
+            remaining: duration,
+            attackTimer: 0.3,
+            angle,
+        });
+    }
+    addSkillVisual(skill);
+    showToast(t("skill.dualblade_wind", { seconds: duration }));
+}
+function throwDualbladeSkillCardKnives() {
+    if (!dualbladeArrow || heroPassive.id !== "dualblade_fast")
+        return;
+    const targets = enemies
+        .filter((enemy) => enemy.hp > 0 && !enemy.friendlySummon)
+        .sort((left, right) => distanceTo(left.x, left.y) - distanceTo(right.x, right.y))
+        .slice(0, 3);
+    targets.forEach((enemy) => launchDualbladeKnives(enemy, 2, Math.max(1, heroCombat.basic_damage * 0.4)));
+}
+function advanceDualbladeEffects(dt) {
+    dualbladeFastTimer = Math.max(0, dualbladeFastTimer - dt);
+    dualbladeWindTimer = Math.max(0, dualbladeWindTimer - dt);
+    dualbladeProjectiles.forEach((projectile) => {
+        projectile.age += dt;
+        const progress = Math.min(1, projectile.age / projectile.duration);
+        projectile.x = projectile.startX + (projectile.target.x - projectile.startX) * progress;
+        projectile.y = projectile.startY + (projectile.target.y - projectile.startY) * progress;
+        if (progress >= 1) {
+            if (projectile.target.hp > 0)
+                hitEnemy(projectile.target, projectile.damage);
+            skillVisuals.push({
+                type: "impact", x: projectile.x, y: projectile.y, targetX: projectile.x, targetY: projectile.y,
+                age: 0, duration: 0.22, color: "#9ffff1", radius: 24,
+            });
+        }
+    });
+    for (let index = dualbladeProjectiles.length - 1; index >= 0; index -= 1) {
+        if (dualbladeProjectiles[index].age >= dualbladeProjectiles[index].duration)
+            dualbladeProjectiles.splice(index, 1);
+    }
+    if (dualbladeSpin) {
+        dualbladeSpin.remaining = Math.max(0, dualbladeSpin.remaining - dt);
+        dualbladeSpin.tickTimer -= dt;
+        while (dualbladeSpin.tickTimer <= 0 && dualbladeWindTimer > 0) {
+            dualbladeSpin.tickTimer += dualbladeSpin.interval;
+            enemies.forEach((enemy) => {
+                if (enemy.hp > 0 && !enemy.friendlySummon && distanceTo(enemy.x, enemy.y) <= dualbladeSpin.radius) {
+                    hitEnemy(enemy, dualbladeSpin.damage);
+                }
+            });
+        }
+        if (dualbladeSpin.remaining <= 0)
+            dualbladeSpin = undefined;
+    }
+    dualbladeShadows.forEach((shadow) => {
+        shadow.remaining = Math.max(0, shadow.remaining - dt);
+        shadow.attackTimer = Math.max(0, shadow.attackTimer - dt);
+        const target = enemies
+            .filter((enemy) => enemy.hp > 0 && !enemy.friendlySummon)
+            .sort((left, right) => Math.hypot(left.x - shadow.x, left.y - shadow.y) -
+            Math.hypot(right.x - shadow.x, right.y - shadow.y))[0];
+        if (!target)
+            return;
+        const dx = target.x - shadow.x;
+        const dy = target.y - shadow.y;
+        const length = Math.hypot(dx, dy) || 1;
+        shadow.angle = Math.atan2(dy, dx);
+        if (length > 32) {
+            const nextX = shadow.x + dx / length * Math.min(length - 28, 270 * dt);
+            const nextY = shadow.y + dy / length * Math.min(length - 28, 270 * dt);
+            if (!isEnemyPositionBlocked(nextX, nextY, 15)) {
+                shadow.x = nextX;
+                shadow.y = nextY;
+            }
+        }
+        else if (shadow.attackTimer <= 0) {
+            shadow.attackTimer = 0.45;
+            hitEnemy(target, config.skills.find((item) => item.action === "dualblade_wind")?.shadow_damage || 8);
+        }
+    });
+    for (let index = dualbladeShadows.length - 1; index >= 0; index -= 1) {
+        if (dualbladeShadows[index].remaining <= 0 || dualbladeWindTimer <= 0)
+            dualbladeShadows.splice(index, 1);
+    }
+    if (dualbladeSoulBlades > 0) {
+        dualbladeSoulTimer -= dt;
+        if (dualbladeSoulTimer <= 0) {
+            dualbladeSoulTimer = 0.35;
+            const radius = 56;
+            enemies.forEach((enemy) => {
+                if (enemy.hp <= 0 || enemy.friendlySummon || distanceTo(enemy.x, enemy.y) > radius + 24)
+                    return;
+                const angle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+                const rotation = performance.now() / 1000 * 2.4;
+                const relativeAngle = (angle - rotation + Math.PI * 2) % (Math.PI * 2);
+                const bladeAngle = rotation + Math.round(relativeAngle *
+                    dualbladeSoulBlades / (Math.PI * 2)) * Math.PI * 2 / dualbladeSoulBlades;
+                const bladeX = player.x + Math.cos(bladeAngle) * radius;
+                const bladeY = player.y + Math.sin(bladeAngle) * radius;
+                if (Math.hypot(enemy.x - bladeX, enemy.y - bladeY) <= 28)
+                    hitEnemy(enemy, 4);
+            });
+        }
+    }
+    advanceDualbladeCharge(dt);
+}
 function castSkill(index) {
     if (skillIsPaused())
         return;
@@ -9674,6 +10454,10 @@ function castSkill(index) {
         showToast(t("skill.grapple_hook_rooftop_miss"), "warning");
         return;
     }
+    if (skill.action === "dualblade_ult" && !farthestDualbladeTarget(new Set())) {
+        showToast(t("skill.dualblade_ult_miss", { name: skill.name }), "warning");
+        return;
+    }
     let target;
     if (skill.target === "enemy") {
         target = nearestEnemy(skill.cast_range || 340);
@@ -9704,6 +10488,7 @@ function castSkill(index) {
         }
     }
     playerState.energy -= skill.cost;
+    triggerSkillMotion(target);
     ldChargeFromSkill(skill);
     const cooldown = calculateSkillCooldown(skill);
     skillCooldowns.set(skill.id, cooldown);
@@ -9723,8 +10508,12 @@ function castSkill(index) {
     }
     if (techHologramActive)
         castTechHologramEcho(skill);
-    if (skill.action !== "tech_afterimage")
+    if (skill.action === "dualblade_wind") {
+        queuePvpAttack("skill", nearbyPvpTargets(player.x, player.y, skill.radius || 145), skill.id);
+    }
+    else if (skill.action !== "tech_afterimage" && skill.action !== "dualblade_ult") {
         queuePvpAttack("skill", [], skill.id);
+    }
     if (skill.action === "moss_barkskin") {
         statusEffects["荆棘护甲"] = skill.effect_turns;
         addSkillVisual(skill);
@@ -9759,6 +10548,15 @@ function castSkill(index) {
     }
     else if (skill.action === "grapple_myriad") {
         castGrappleMyriad(skill);
+    }
+    else if (skill.action === "dualblade_ult") {
+        startDualbladeCharge(skill);
+    }
+    else if (skill.action === "dualblade_rush") {
+        castDualbladeRush(skill);
+    }
+    else if (skill.action === "dualblade_wind") {
+        startDualbladeWind(skill);
     }
     else if (skill.action === "volt2_empower") {
         empoweredAttack = true;
@@ -10049,6 +10847,7 @@ function castSkill(index) {
             effect: skill.effect ? effectText(skill.effect) : "",
         }));
     }
+    throwDualbladeSkillCardKnives();
     updateHud();
     updateSkillButtons();
 }
@@ -10056,6 +10855,18 @@ function effectText(effect) {
     return locale.battle.effects[effect] || effect;
 }
 /** 返回本次是否真的挥出了一击，供按住连续普攻判断是否需要等待。 */
+function triggerAttackMotion(target) {
+    attackMotionRemaining = 0.26;
+    attackMotionAngle = target
+        ? Math.atan2(target.y - player.y, target.x - player.x)
+        : Math.atan2(facing.y, facing.x);
+}
+function triggerSkillMotion(target) {
+    skillMotionRemaining = 0.42;
+    skillMotionAngle = target
+        ? Math.atan2(target.y - player.y, target.x - player.x)
+        : Math.atan2(facing.y, facing.x);
+}
 function basicAttack() {
     if (runEnded || skillIsPaused())
         return false;
@@ -10080,6 +10891,17 @@ function basicAttack() {
     const range = getPlayerAttackRange();
     const target = nearestEnemy(range);
     const remoteTarget = nearestRemoteAt(player.x, player.y, range);
+    if (!target && !remoteTarget) {
+        showToast(t("basic.out_of_range", { range: heroCombat.basic_range }), "warning");
+        return false;
+    }
+    const aimTarget = remoteTarget && (!target || distanceTo(remoteTarget.x, remoteTarget.y) < distanceTo(target.x, target.y))
+        ? remoteTarget
+        : target;
+    triggerAttackMotion(aimTarget);
+    if (heroPassive.id === "dualblade_fast") {
+        return basicAttackDualblade(target, remoteTarget);
+    }
     if (heroPassive.id === "star_energy") {
         if (remoteTarget && (!target || distanceTo(remoteTarget.x, remoteTarget.y) < distanceTo(target.x, target.y))) {
             return basicAttackStar(undefined, remoteTarget);
@@ -10206,6 +11028,19 @@ function basicAttack() {
 }
 /** 霓虹拳王被动：每普攻 1 次叠加攻速。 */
 function onPlayerBasicAttack() {
+    if (heroPassive.id === "dualblade_fast") {
+        if (dualbladeFastTimer <= 0) {
+            dualbladeAttackCount += 1;
+            if (dualbladeAttackCount >= (heroPassive.attack_required || 10)) {
+                dualbladeAttackCount = 0;
+                dualbladeFastTimer = heroPassive.fast_duration || 5;
+                addFloatingText(player.x, player.y - 48, t("float.dualblade_cyclone"), "#9ffff1");
+                showToast(t("passive.dualblade_fast"));
+            }
+        }
+        updateHud();
+        return;
+    }
     passiveState.basicAttacks += 1;
     const gains = heroPassive.on_basic_attack;
     if (gains) {
@@ -10370,11 +11205,15 @@ function updateSkillButtons() {
 function calculateSkillCooldown(skill) {
     const haste = (statusEffects["加速"] || 0) > 0 || (statusEffects["攻速加成"] || 0) > 0;
     const hasteMultiplier = haste ? 0.7 : 1;
-    return Math.max(1, skill.cooldown * (1 - playerState.cooldownReduction) * hasteMultiplier);
+    return Math.max(1, skill.cooldown * (1 - playerState.cooldownReduction) * hasteMultiplier) *
+        (dualbladeBig ? 2 : 1);
 }
 function updateCombat(dt) {
     if (runEnded || skillIsPaused())
         return;
+    attackMotionRemaining = Math.max(0, attackMotionRemaining - dt);
+    skillMotionRemaining = Math.max(0, skillMotionRemaining - dt);
+    damageFlashRemaining = Math.max(0, damageFlashRemaining - dt);
     if (weaponFxCooldown > 0)
         weaponFxCooldown = Math.max(0, weaponFxCooldown - dt);
     if (afterimage) {
@@ -10386,6 +11225,7 @@ function updateCombat(dt) {
     advanceHologramVolley(dt);
     advanceDjPulses(dt);
     advanceLdEffects(dt);
+    advanceDualbladeEffects(dt);
     if (techZone) {
         techZone.remaining -= dt;
         techZone.tickTimer -= dt;
@@ -10797,52 +11637,254 @@ function drawBastionFieldEffects() {
 }
 function drawHeroSignature() {
     const time = performance.now() / 1000;
-    if (config.heroId === "blood_reaper") {
-        const pulse = 1 + Math.sin(time * 3.2) * 0.06;
-        context.save();
-        context.shadowColor = "#ff526f";
-        context.shadowBlur = 10;
-        context.strokeStyle = "#ff526f";
-        context.globalAlpha = 0.72;
-        context.lineWidth = 2;
-        context.beginPath();
-        context.arc(0, 0, (player.radius + 5) * pulse, -0.5, 1.95);
-        context.stroke();
-        context.translate(Math.cos(time * 0.75) * 20, Math.sin(time * 0.75) * 14);
-        context.rotate(time * 0.75);
-        context.lineWidth = 3;
-        context.beginPath();
-        context.arc(0, 0, 8, -1.2, 1.1);
-        context.stroke();
-        context.strokeStyle = "#ffdce2";
-        context.lineWidth = 1.5;
-        context.beginPath();
-        context.moveTo(-2, 8);
-        context.lineTo(6, -8);
-        context.stroke();
-        context.restore();
+    const pulse = 0.5 + 0.5 * Math.sin(time * 4.2);
+    context.save();
+    context.globalAlpha = 0.24 + pulse * 0.2;
+    context.strokeStyle = heroColors.light;
+    context.shadowColor = heroColors.main;
+    context.shadowBlur = 8 + pulse * 5;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(0, 0, player.radius + 4 + pulse * 1.5, time * 0.8, time * 0.8 + Math.PI * 1.5);
+    context.stroke();
+    context.shadowBlur = 0;
+    switch (config.heroId) {
+        case "volt":
+            context.save();
+            context.rotate(time * 1.8);
+            context.strokeStyle = "#fff1a8";
+            context.lineWidth = 2;
+            for (let index = 0; index < 3; index += 1) {
+                context.rotate(Math.PI * 2 / 3);
+                context.beginPath();
+                context.moveTo(player.radius + 1, -3);
+                context.lineTo(player.radius + 7, 0);
+                context.lineTo(player.radius + 3, 5);
+                context.stroke();
+            }
+            context.restore();
+            break;
+        case "moss":
+            context.fillStyle = "#c8f58a";
+            for (let index = 0; index < 4; index += 1) {
+                const angle = time * 0.9 + index * Math.PI / 2;
+                const x = Math.cos(angle) * (player.radius + 7);
+                const y = Math.sin(angle) * (player.radius + 7);
+                context.save();
+                context.translate(x, y);
+                context.rotate(angle);
+                context.beginPath();
+                context.ellipse(0, 0, 3, 6, 0, 0, Math.PI * 2);
+                context.fill();
+                context.restore();
+            }
+            break;
+        case "luna":
+            context.strokeStyle = "#e5dcff";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.arc(0, 0, player.radius + 8, time * 0.45, time * 0.45 + Math.PI * 1.25);
+            context.stroke();
+            context.fillStyle = "#fff4bf";
+            context.beginPath();
+            context.arc(Math.cos(time) * 25, Math.sin(time) * 25, 2.5, 0, Math.PI * 2);
+            context.fill();
+            break;
+        case "tech":
+            context.strokeStyle = "#7df9ff";
+            context.lineWidth = 2;
+            context.setLineDash([4, 5]);
+            context.beginPath();
+            context.arc(0, 0, player.radius + 8, -time * 0.6, -time * 0.6 + Math.PI * 1.2);
+            context.stroke();
+            context.setLineDash([]);
+            for (let corner = 0; corner < 4; corner += 1) {
+                context.save();
+                context.rotate(time * 0.25 + corner * Math.PI / 2);
+                context.strokeRect(player.radius + 3, -3, 5, 6);
+                context.restore();
+            }
+            break;
+        case "pipa":
+            context.strokeStyle = "#ffe4a6";
+            context.fillStyle = "#ffe4a6";
+            context.lineWidth = 2;
+            for (let index = 0; index < 3; index += 1) {
+                const angle = time * 0.75 + index * Math.PI * 2 / 3;
+                const x = Math.cos(angle) * (player.radius + 8);
+                const y = Math.sin(angle) * (player.radius + 8);
+                context.beginPath();
+                context.arc(x, y, 2.5, 0, Math.PI * 2);
+                context.fill();
+                context.beginPath();
+                context.moveTo(x + 2, y);
+                context.lineTo(x + 2, y - 7);
+                context.stroke();
+            }
+            break;
+        case "volt2":
+            context.strokeStyle = "#ffb5fa";
+            context.lineWidth = 2;
+            context.beginPath();
+            for (let index = 0; index <= 16; index += 1) {
+                const x = -15 + index * 2;
+                const y = Math.sin(time * 6 + index * 0.7) * 3;
+                if (index === 0)
+                    context.moveTo(x, y);
+                else
+                    context.lineTo(x, y);
+            }
+            context.stroke();
+            break;
+        case "sakura":
+            context.fillStyle = "#ffd2e6";
+            for (let index = 0; index < 5; index += 1) {
+                const angle = -time * 0.65 + index * Math.PI * 2 / 5;
+                context.beginPath();
+                context.ellipse(Math.cos(angle) * (player.radius + 8), Math.sin(angle) * (player.radius + 8), 2.5, 5, angle, 0, Math.PI * 2);
+                context.fill();
+            }
+            break;
+        case "jianghu":
+            context.save();
+            context.rotate(time * 0.55);
+            context.strokeStyle = "#e8d5a5";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(-13, 11);
+            context.lineTo(13, -11);
+            context.moveTo(-11, -13);
+            context.lineTo(11, 13);
+            context.stroke();
+            context.restore();
+            break;
+        case "skater":
+            context.strokeStyle = "#ffcf77";
+            context.lineWidth = 3;
+            context.beginPath();
+            context.ellipse(0, player.radius + 8 + Math.sin(time * 7) * 1.5, 17, 3, 0, 0, Math.PI * 2);
+            context.stroke();
+            break;
+        case "bball":
+            context.strokeStyle = "#ffb171";
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.arc(0, 0, player.radius + 7, -time * 0.8, -time * 0.8 + Math.PI * 1.2);
+            context.moveTo(-6, -3);
+            context.quadraticCurveTo(0, 0, 6, 3);
+            context.moveTo(-2, -7);
+            context.quadraticCurveTo(-5, 0, -2, 7);
+            context.stroke();
+            break;
+        case "dual_tone":
+            context.strokeStyle = "#ffb6e4";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.arc(-7, 0, 14 + pulse * 2, -Math.PI / 2, Math.PI / 2);
+            context.stroke();
+            context.strokeStyle = "#b9eaff";
+            context.beginPath();
+            context.arc(7, 0, 14 + (1 - pulse) * 2, Math.PI / 2, Math.PI * 1.5);
+            context.stroke();
+            break;
+        case "star_messenger":
+            context.save();
+            context.rotate(-time * 0.7);
+            context.strokeStyle = "#ffe9a8";
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.moveTo(0, -9);
+            context.lineTo(2.5, -2.5);
+            context.lineTo(9, 0);
+            context.lineTo(2.5, 2.5);
+            context.lineTo(0, 9);
+            context.lineTo(-2.5, 2.5);
+            context.lineTo(-9, 0);
+            context.lineTo(-2.5, -2.5);
+            context.closePath();
+            context.stroke();
+            context.restore();
+            break;
+        case "grapple":
+            context.strokeStyle = "#ffd2a3";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(0, -player.radius - 3);
+            context.quadraticCurveTo(18, -player.radius - 13, 13, -player.radius - 1);
+            context.lineTo(9, -player.radius - 6);
+            context.moveTo(13, -player.radius - 1);
+            context.lineTo(19, -player.radius - 2);
+            context.stroke();
+            break;
+        case "blood_reaper":
+            context.save();
+            context.strokeStyle = "#ff526f";
+            context.shadowColor = "#ff526f";
+            context.shadowBlur = 10;
+            context.globalAlpha = 0.72;
+            context.lineWidth = 2;
+            context.beginPath();
+            context.arc(0, 0, player.radius + 6, -0.5, 1.95);
+            context.stroke();
+            context.translate(Math.cos(time * 0.75) * 20, Math.sin(time * 0.75) * 14);
+            context.rotate(time * 0.75);
+            context.lineWidth = 3;
+            context.beginPath();
+            context.arc(0, 0, 8, -1.2, 1.1);
+            context.stroke();
+            context.strokeStyle = "#ffdce2";
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.moveTo(-2, 8);
+            context.lineTo(6, -8);
+            context.stroke();
+            context.restore();
+            break;
+        case "void_bastion":
+            context.globalAlpha = 0.55;
+            context.strokeStyle = "#d8f3ff";
+            context.shadowColor = "#70c6ff";
+            context.shadowBlur = 8;
+            context.lineWidth = 2;
+            context.beginPath();
+            for (let corner = 0; corner < 6; corner += 1) {
+                const angle = -Math.PI / 2 + corner * Math.PI / 3 + time * 0.25;
+                const x = Math.cos(angle) * 14;
+                const y = Math.sin(angle) * 14;
+                if (corner === 0)
+                    context.moveTo(x, y);
+                else
+                    context.lineTo(x, y);
+            }
+            context.closePath();
+            context.stroke();
+            break;
+        case "light_dark":
+            context.lineWidth = 2.5;
+            context.strokeStyle = "#ffe9a8";
+            context.beginPath();
+            context.arc(0, 0, player.radius + 8, time * 0.5, time * 0.5 + Math.PI);
+            context.stroke();
+            context.strokeStyle = "#c3a3ff";
+            context.beginPath();
+            context.arc(0, 0, player.radius + 8, time * 0.5 + Math.PI, time * 0.5 + Math.PI * 2);
+            context.stroke();
+            break;
+        case "dualblade":
+            context.save();
+            context.rotate(time * 0.4);
+            context.strokeStyle = "#dcfff8";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(-15, -20);
+            context.lineTo(15, 20);
+            context.moveTo(15, -20);
+            context.lineTo(-15, 20);
+            context.stroke();
+            context.restore();
+            break;
     }
-    else if (config.heroId === "void_bastion") {
-        context.save();
-        context.globalAlpha = 0.42;
-        context.strokeStyle = "#d8f3ff";
-        context.shadowColor = "#70c6ff";
-        context.shadowBlur = 8;
-        context.lineWidth = 2;
-        context.beginPath();
-        for (let corner = 0; corner < 6; corner += 1) {
-            const angle = -Math.PI / 2 + corner * Math.PI / 3;
-            const x = Math.cos(angle) * 14;
-            const y = Math.sin(angle) * 14;
-            if (corner === 0)
-                context.moveTo(x, y);
-            else
-                context.lineTo(x, y);
-        }
-        context.closePath();
-        context.stroke();
-        context.restore();
-    }
+    context.restore();
 }
 function drawMovementWake() {
     const speed = Math.hypot(movementVelocity.x, movementVelocity.y);
@@ -10873,6 +11915,67 @@ function drawMovementWake() {
     }
     context.restore();
 }
+function drawPlayerActionMotion() {
+    if (attackMotionRemaining > 0) {
+        const progress = 1 - attackMotionRemaining / 0.26;
+        const strength = Math.sin(Math.PI * progress);
+        context.save();
+        context.rotate(attackMotionAngle + (progress - 0.5) * 0.8);
+        context.globalAlpha = strength * 0.92;
+        context.strokeStyle = heroColors.light;
+        context.shadowColor = heroColors.main;
+        context.shadowBlur = 16;
+        context.lineWidth = 3 + strength * 2;
+        context.lineCap = "round";
+        context.beginPath();
+        context.moveTo(player.radius - 1, -player.radius * 0.72);
+        context.quadraticCurveTo(player.radius + 22 + strength * 8, 0, player.radius - 1, player.radius * 0.72);
+        context.stroke();
+        context.globalAlpha = strength * 0.65;
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.moveTo(player.radius + 4, -player.radius * 0.5);
+        context.lineTo(player.radius + 22 + strength * 8, 0);
+        context.lineTo(player.radius + 4, player.radius * 0.5);
+        context.stroke();
+        context.restore();
+    }
+    if (skillMotionRemaining > 0) {
+        const progress = 1 - skillMotionRemaining / 0.42;
+        const strength = Math.sin(Math.PI * progress);
+        context.save();
+        context.globalAlpha = strength * 0.48;
+        context.strokeStyle = heroColors.light;
+        context.shadowColor = heroColors.main;
+        context.shadowBlur = 18;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(0, 0, player.radius + 8 + progress * 24, 0, Math.PI * 2);
+        context.stroke();
+        context.rotate(skillMotionAngle);
+        context.globalAlpha = strength * 0.72;
+        context.lineWidth = 2.5;
+        for (let ray = -1; ray <= 1; ray += 1) {
+            const side = ray * 7;
+            context.beginPath();
+            context.moveTo(player.radius + 5, side);
+            context.lineTo(player.radius + 16 + progress * 22, side);
+            context.stroke();
+        }
+        context.restore();
+    }
+    if (damageFlashRemaining > 0) {
+        context.save();
+        context.globalAlpha = Math.min(0.55, damageFlashRemaining / 0.18 * 0.55);
+        context.fillStyle = "#ff4268";
+        context.shadowColor = "#ff4268";
+        context.shadowBlur = 18;
+        context.beginPath();
+        context.arc(0, 0, player.radius + 3, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+    }
+}
 function drawPlayer() {
     const leapProgress = grappleLeap
         ? Math.max(0, Math.min(1, grappleLeap.elapsed / grappleLeap.duration))
@@ -10885,11 +11988,20 @@ function drawPlayer() {
         : grappleHook?.phase === "reel"
             ? Math.sin(hookProgress * Math.PI) * (grappleHook.rooftopTransfer ? 46 : 30)
             : 0;
+    const speed = Math.hypot(movementVelocity.x, movementVelocity.y);
+    const speedRatio = Math.min(1, speed / Math.max(1, player.speed));
+    const animationTime = performance.now() / 1000;
+    const gait = animationTime * (5 + speedRatio * 9);
+    const bob = speed > 16 ? Math.sin(gait) * 2.8 * speedRatio : Math.sin(animationTime * 2.2) * 0.7;
+    const moveAngle = Math.atan2(movementVelocity.y, movementVelocity.x);
+    const facingAngle = Math.atan2(facing.y, facing.x);
+    const turnDelta = Math.atan2(Math.sin(moveAngle - facingAngle), Math.cos(moveAngle - facingAngle));
+    const lean = speed > 16 ? -turnDelta * 0.14 + Math.sin(gait) * 0.025 * speedRatio : 0;
     context.save();
     context.globalAlpha = Math.max(0.28, 1 - lift / 90);
     context.fillStyle = "#0009";
     context.beginPath();
-    context.ellipse(player.x + 3, player.y + 17, 22 - lift * 0.08, 10 - lift * 0.035, 0, 0, Math.PI * 2);
+    context.ellipse(player.x + 3, player.y + 17, 22 - lift * 0.08 + speedRatio * 2, 10 - lift * 0.035, 0, 0, Math.PI * 2);
     context.fill();
     if (grappleLeap || (grappleHook && grappleHook.phase === "reel")) {
         const pulse = 1 + Math.sin((grappleLeap?.elapsed || grappleHook?.elapsed || 0) * 20) * 0.08;
@@ -10902,9 +12014,12 @@ function drawPlayer() {
     }
     context.restore();
     context.save();
-    context.translate(player.x, player.y - lift);
+    context.translate(player.x, player.y - lift + bob);
     drawBastionFieldEffects();
     drawMovementWake();
+    context.save();
+    context.rotate(lean);
+    context.scale(1 + Math.sin(gait) * speedRatio * 0.025, 1 - Math.sin(gait) * speedRatio * 0.025);
     context.fillStyle = heroColors.dark;
     if (afterimageDash || grappleLeap || grappleHook?.phase === "reel") {
         context.shadowColor = afterimageDash ? "#49e6e0" : "#ff8a3d";
@@ -10929,11 +12044,17 @@ function drawPlayer() {
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(config.initial, 0, 1);
-    context.fillStyle = "#f1f5f9";
-    context.font = "12px sans-serif";
-    context.fillText(config.playerName || config.name, 0, -34);
+    context.restore();
+    drawPlayerActionMotion();
     drawEffectIndicators(0, 0, statusEffects);
     drawPassiveProgress();
+    context.restore();
+    context.save();
+    context.fillStyle = "#f1f5f9";
+    context.font = "12px sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(config.playerName || config.name, player.x, player.y - lift + bob - 34);
     context.restore();
 }
 function drawPassiveProgress() {
@@ -11021,6 +12142,12 @@ function getPassiveMeter() {
             return { value: dualToneForm === "guqin" ? "1" : "2", progress: dualToneForm === "guqin" ? 0.5 : 1, color: dualToneColor() };
         case "star_energy":
             return { value: String(starEnergy), progress: starEmpowered ? 1 : starEnergy / 6, color: "#8bdcff" };
+        case "dualblade_fast":
+            return {
+                value: dualbladeFastTimer > 0 ? `${dualbladeFastTimer.toFixed(1)}s` : String(dualbladeAttackCount),
+                progress: dualbladeFastTimer > 0 ? 1 : dualbladeAttackCount / (heroPassive.attack_required || 10),
+                color: "#58e6d2",
+            };
         default:
             return { value: "0", progress: 0, color: heroColors.main };
     }
@@ -11287,6 +12414,7 @@ function drawFrame(timestamp) {
             ((statusEffects["加速"] || 0) > 0 ? 1.45 : 1) *
             ((statusEffects["年夜饭加速"] || 0) > 0 ? 1.2 : 1) *
             (sakuraSong && sakuraSong.remaining > 0 ? 1.5 : 1) *
+            (dualbladeWindTimer > 0 ? 2 : 1) *
             techSpeedMultiplier() *
             jianghuFlightSpeedScale() *
             ((statusEffects["强力减速"] || 0) > 0 ? 0.4 : (statusEffects["减速"] || 0) > 0 ? 0.55 : 1) *
@@ -11536,6 +12664,7 @@ if (window.__GRAPPLE_TEST_HOOK__) {
         },
         getPlayerX() { return player.x; },
         getPlayerY() { return player.y; },
+        drawPlayerForTest() { drawPlayer(); },
         getEnergy() { return playerState.energy; },
         setMovementInput(x, y) {
             ["a", "d", "w", "s"].forEach((key) => keys.delete(key));
@@ -11569,6 +12698,8 @@ if (window.__GRAPPLE_TEST_HOOK__) {
         getHookPhase() { return grappleHook ? grappleHook.phase : "none"; },
         getHookTargetKind() { return grappleHook ? grappleHook.hitKind : "none"; },
         getGlobalStun() { return grappleHook ? grappleHook.globalStun : 0; },
+        getBasicAttackCooldown() { return getBasicAttackCooldown(); },
+        getSkillCooldown(skillId) { return skillCooldowns.get(skillId) || 0; },
         getTier(skillId) { return skillProgress.get(skillId)?.tier || 1; },
         setTier(skillId, tier) {
             const progress = skillProgress.get(skillId);
@@ -11791,7 +12922,27 @@ if (window.__GRAPPLE_TEST_HOOK__) {
             obstacles.length = 0;
             list.forEach((item) => obstacles.push({ ...item }));
         },
+        isPlayerColliding() { return collides(player.x, player.y); },
         resetAll() {
+            attackMotionRemaining = 0;
+            skillMotionRemaining = 0;
+            damageFlashRemaining = 0;
+            dualbladeProjectiles.length = 0;
+            dualbladeShadows.length = 0;
+            dualbladeCharge = undefined;
+            dualbladeSpin = undefined;
+            dualbladeFastTimer = 0;
+            dualbladeAttackCount = 0;
+            dualbladeCycloneAttacks = 0;
+            dualbladeSoulBlades = 0;
+            dualbladeSoulTimer = 0;
+            dualbladeWindTimer = 0;
+            dualbladeNextSpin = false;
+            dualbladeCyclone = false;
+            dualbladeWound = false;
+            dualbladeBig = false;
+            dualbladeArrow = false;
+            dualbladeSoul = false;
             grappleHook = undefined;
             grappleLeap = undefined;
             grappleMyriad = undefined;

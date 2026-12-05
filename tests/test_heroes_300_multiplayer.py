@@ -171,6 +171,31 @@ class Heroes300MultiplayerTests(unittest.TestCase):
         )
         self.assertLessEqual(before - self.attacker["hp"], 12)
 
+    # ---------- 双刀战神 ----------
+
+    def test_dualblade_ultimate_hits_and_stuns(self):
+        self.set_attacker_hero("dualblade")
+        self.cast("dualblade-ult")
+        self.assertLess(self.target["hp"], 1000)
+        self.assertAlmostEqual(self.target["effects"]["眩晕"], self.now + 1.5)
+
+    def test_dualblade_ultimate_expands_tier_three(self):
+        self.set_attacker_hero("dualblade")
+        self.cast("dualblade-ult", tier=3)
+        self.assertLess(self.target["hp"], 950)
+        self.assertAlmostEqual(self.target["effects"]["眩晕"], self.now + 3)
+
+    def test_dualblade_rush_tier_two_stuns(self):
+        self.set_attacker_hero("dualblade")
+        self.cast("dualblade-rush", tier=2)
+        self.assertLess(self.target["hp"], 1000)
+        self.assertAlmostEqual(self.target["effects"]["眩晕"], self.now + 1.2)
+
+    def test_dualblade_wind_applies_total_spin_damage(self):
+        self.set_attacker_hero("dualblade")
+        self.cast("dualblade-wind")
+        self.assertLess(self.target["hp"], 700)
+
 
 if __name__ == "__main__":
     unittest.main()

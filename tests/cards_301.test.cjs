@@ -77,6 +77,7 @@ class El {
   querySelector() { return null; }
   querySelectorAll() { return []; }
 }
+const drawnText = [];
 const ctxStub = new Proxy({}, {
   get(target, prop) {
     if (prop === "canvas") return { width: 800, height: 600 };
@@ -84,9 +85,11 @@ const ctxStub = new Proxy({}, {
     if (prop === "createLinearGradient" || prop === "createRadialGradient") return () => ({ addColorStop() {} });
     if (prop === "getImageData") return () => ({ data: new Uint8ClampedArray(4) });
     if (prop === "setLineDash") return () => {};
+    if (prop === "fillText") return (text, x, y) => drawnText.push({ text, x, y, align: target.textAlign });
+    if (prop in target) return target[prop];
     return () => {};
   },
-  set() { return true; },
+  set(target, prop, value) { target[prop] = value; return true; },
 });
 function makeCanvas() { const c = new El("canvas"); c.getContext = () => ctxStub; return c; }
 
@@ -331,11 +334,56 @@ const HEROES = {
     },
     stats: { 攻击: 85, 防御: 60, 机动: 82 }, skills: LD_SKILLS, price: 0, locked: false,
   },
+  dualblade: {
+    id: "dualblade", name: "双刀战神", initial: "刀", accent: "dualblade",
+    palette: { main: "#9ffff1", light: "#eaffff", dark: "#174f56" }, defense: 58,
+    combat: {
+      speed: 245, basic_range: 250, basic_damage: 15, basic_effect: "",
+      basic_effect_turns: 0, basic_beam: null,
+      basic_restore_label: "MELEE_RESTORE", basic_hit_message: "命中，造成 {damage} 点伤害。",
+      bot_skill_effect: "眩晕", bot_skill_effect_turns: 0.8, bot_skill_damage_scale: 2.2, thorns_damage: 0,
+    },
+    passive: {
+      id: "dualblade_fast", name: "快刀斩乱麻", description: "d",
+      attack_required: 10, fast_duration: 5, fast_attack_cooldown: 0.05, fast_crit_bonus: 0.5,
+    },
+    stats: { 攻击: 94, 防御: 62, 机动: 92 },
+    skills: [
+      {
+        id: "dualblade-ult", name: "带刀冲撞", kind: "大招", target: "self", action: "dualblade_ult",
+        cost: 65, cooldown: 20, damage: 48, radius: 120, dash_range: 1000, effect: "眩晕",
+        effect_turns: 1.5, charge_speed: 620, charge_acceleration: 360, max_targets: 1,
+        tier_effects: {
+          2: { label: "连续冲撞最多 3 个敌人", patch: { max_targets: { set: 3 } } },
+          3: { label: "牵引", patch: { pull_radius: { set: 240 }, pull_damage: { set: 30 } } },
+        },
+      },
+      {
+        id: "dualblade-rush", name: "超级突击", kind: "小技能", target: "self", action: "dualblade_rush",
+        cost: 30, cooldown: 9, damage: 42, radius: 110, dash_range: 310, effect: "", effect_turns: 0,
+        knockback: 170, stun_turns: 0,
+      },
+      {
+        id: "dualblade-wind", name: "快刀如风", kind: "小技能", target: "self", action: "dualblade_wind",
+        cost: 35, cooldown: 14, damage: 9, radius: 145, effect: "", effect_turns: 0,
+        wind_duration: 5, spin_interval: 0.1, shadow_count: 0, shadow_damage: 8,
+      },
+    ],
+    price: 0, locked: false,
+  },
 };
 
 function makeApi(heroId, mapTheme = "city") {
   const hero = HEROES[heroId];
   const ids = {};
+  const animationFrames = new Map();
+  let nextAnimationFrame = 1;
+  const requestFrame = (callback) => {
+    const id = nextAnimationFrame++;
+    animationFrames.set(id, callback);
+    return id;
+  };
+  const cancelFrame = (id) => animationFrames.delete(id);
   ELEMENT_IDS.forEach((id) => { ids[id] = new El("div"); });
   ["upgrade-overlay", "skill-upgrade-overlay", "run-over-overlay", "pickup-prompt", "final-wave", "pause-overlay"].forEach((id) => { ids[id].hidden = true; });
   ids.world = makeCanvas();
@@ -374,13 +422,13 @@ function makeApi(heroId, mapTheme = "city") {
     window: {
       innerWidth: 800, innerHeight: 600, devicePixelRatio: 1,
       addEventListener() {}, removeEventListener() {},
-      requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+      requestAnimationFrame: requestFrame, cancelAnimationFrame: cancelFrame,
       setTimeout: () => 1, clearTimeout: () => {},
       setInterval: () => 1, clearInterval: () => {},
       performance: { now: () => 0 },
       location: { href: "", replace() {}, search: "" },
     },
-    requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+    requestAnimationFrame: requestFrame, cancelAnimationFrame: cancelFrame,
     setTimeout: () => 1, clearTimeout: () => {},
     setInterval: () => 1, clearInterval: () => {},
     performance: { now: () => 0 },
@@ -412,11 +460,102 @@ function makeApi(heroId, mapTheme = "city") {
     api.setPlayerPosition(x, y);
     api.spawnEnemy(x + 120, y, hp);
   }
-  return { api, step, place };
+  function flushAnimationFrames() {
+    const pending = [...animationFrames.values()];
+    animationFrames.clear();
+    pending.forEach((callback) => callback(0));
+  }
+  return { api, step, place, ids, flushAnimationFrames };
 }
 
 function near(actual, expected, tolerance = 1) {
   return Math.abs(actual - expected) <= tolerance;
+}
+
+/* ==================== 暂停窗口动效 ==================== */
+{
+  const { ids, flushAnimationFrames } = makeApi("dualblade");
+  ids["pause-toggle"].click();
+  check("暂停窗口立即显示且暂停按钮状态同步", !ids["pause-overlay"].hidden && ids["pause-toggle"].getAttribute("aria-pressed") === "true");
+  check("下一帧启动暂停窗口滑入状态", !ids["pause-overlay"].classList.contains("is-open"));
+  flushAnimationFrames();
+  check("暂停窗口进入滑入完成状态", ids["pause-overlay"].classList.contains("is-open"));
+  ids["resume-run"].click();
+  check("恢复游戏立即隐藏暂停窗口并清除动画状态", ids["pause-overlay"].hidden && !ids["pause-overlay"].classList.contains("is-open"));
+}
+
+/* ==================== 双刀战神 ==================== */
+{
+  const { api, step } = makeApi("dualblade");
+  api.resetAll();
+  api.setPlayerPosition(300, 300);
+  api.setPlayerHp(10000);
+  api.spawnEnemy(420, 300, 10000);
+  for (let attack = 0; attack < 10; attack += 1) {
+    check(`双刀普攻计数 ${attack + 1}`, api.basicAttack());
+    step(1);
+  }
+  check("十次普攻触发快刀状态", near(api.getBasicAttackCooldown(), 0.05, 0.001));
+  api.step(5.1);
+  check("快刀状态结束后恢复普攻冷却", api.getBasicAttackCooldown() > 0.05);
+}
+
+{
+  const { api } = makeApi("dualblade");
+  api.resetAll();
+  api.setPlayerPosition(300, 300);
+  api.setPlayerEnergy(100);
+  api.castSkill(0);
+  check("无目标时大招不消耗能量", api.getEnergy() === 100);
+  check("无目标时大招不进入冷却", api.getSkillCooldown("dualblade-ult") === 0);
+}
+
+{
+  const { api } = makeApi("dualblade");
+  api.resetAll();
+  api.setPlayerPosition(300, 300);
+  api.setPlayerHp(10000);
+  api.setPlayerEnergy(100);
+  api.setTestObstacles([{ x: 515, y: 250, w: 120, h: 100, type: "building" }]);
+  api.spawnEnemy(600, 300, 1000);
+  api.spawnEnemy(550, 400, 1000);
+  api.castSkill(0);
+  for (let frame = 0; frame < 60; frame += 1) api.step(0.016);
+  check("带刀冲撞命中并眩晕目标", api.getEnemyHp() < 1000 && api.getEnemyEffects()["眩晕"] > 0);
+  check("冲撞范围伤害不会重复命中周边目标", api.getEnemyHp(1) === 952);
+  check("冲撞可穿建筑且结束时脱离碰撞", !api.isPlayerColliding() && api.getPlayerX() < 600);
+}
+
+{
+  const { api } = makeApi("dualblade");
+  api.resetAll();
+  api.setPlayerPosition(300, 300);
+  api.setFacing(1, 0);
+  api.setPlayerHp(10000);
+  api.setPlayerEnergy(100);
+  api.spawnEnemy(450, 300, 1000);
+  api.castSkill(1);
+  check("超级突击推进玩家并伤害路径敌人",
+    api.getPlayerX() > 300 && api.getEnemyHp() < 1000);
+}
+
+{
+  const { api } = makeApi("dualblade");
+  api.resetAll();
+  const normalCooldown = api.getBasicAttackCooldown();
+  check("大刀卡牌可应用", api.applyUpgrade("dualblade-big"));
+  check("大刀卡牌令普攻冷却翻倍", near(api.getBasicAttackCooldown(), normalCooldown * 2, 0.001));
+  api.castSkill(2);
+  check("大刀卡牌令技能冷却翻倍", near(api.getSkillCooldown("dualblade-wind"), 28, 0.001));
+}
+
+{
+  const { api } = makeApi("dualblade");
+  const start = drawnText.length;
+  api.drawPlayerForTest();
+  const tag = drawnText.slice(start).find((entry) => entry.text === "测试");
+  check("玩家名牌始终以英雄正上方为中心",
+    !!tag && tag.align === "center" && tag.x === api.getPlayerX() && tag.y === api.getPlayerY() - 34);
 }
 
 /* ==================== 吸血上限 ==================== */

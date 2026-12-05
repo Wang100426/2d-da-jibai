@@ -1,5 +1,25 @@
 # 更新日志 / Updates
 
+## 3.0.5
+
+### 中文
+
+- **新英雄「双刀战神」**：加入快刀被动、三段突击、旋风刀舞与带刀冲撞大招，并配套五张专属强化卡。
+- **英雄动画全面优化**：统一改善移动起伏、转向、普攻、施法与受击反馈，并为英雄加入主题化特效；修复玩家名牌偏离英雄正上方的问题。
+- **主页与暂停体验**：公寓场景铺满屏幕，用户信息改为毛玻璃卡片并移除公寓标题；暂停窗口新增从下方滑入的动画。
+
+### English
+
+- **New hero — Dualblade Warrior:** adds the Fast Blades passive, multi-stage dash, spinning blade dance, and blade charge ultimate, with five exclusive upgrades.
+- **Hero animation overhaul:** improves movement, turning, basic attacks, skills, and hit reactions with hero-themed effects; fixes the player nameplate drifting off-center.
+- **Home and pause experience:** expands the apartment scene to fill the screen, presents user info in a frosted-glass card, removes the apartment heading, and slides the pause panel in from below.
+
+### 日本語
+
+- **新ヒーロー「双刀戦神」**：高速連撃パッシブ、連続突進、旋風斬り、突撃必殺技と専用強化カード5枚を追加。
+- **ヒーローアニメーションを全面改善**：移動、旋回、通常攻撃、スキル、被弾演出を強化し、各ヒーロー固有のエフェクトを追加。プレイヤー名札の位置ずれも修正。
+- **ホームとポーズ画面**：アパートを全画面表示し、ユーザー情報をすりガラス風カードに変更。アパート見出しを削除し、ポーズ画面を下からスライド表示。
+
 ## 3.0.2
 
 ### 中文

@@ -1306,6 +1306,108 @@ HEROES = [
             },
         ],
     },
+    {
+        "id": "dualblade",
+        "weapon_type": "CW",
+        "name": "双刀战神",
+        "class_name": "双刃突击者",
+        "tagline": "这两把刀我可是练了三十年。你觉得你躲得过？",
+        "initial": "双",
+        "accent": "dualblade",
+        "price": 3000,
+        "palette": {"main": "#58e6d2", "light": "#d8fff8", "dark": "#15564f"},
+        "stats": {"攻击": 94, "防御": 62, "机动": 92},
+        "combat": {
+            "speed": 245,
+            "basic_range": 250,
+            "basic_damage": 15,
+            "basic_effect": "",
+            "basic_effect_turns": 0,
+            "basic_beam": None,
+            "basic_restore_label": "MELEE_RESTORE",
+            "bot_skill_effect": "眩晕",
+            "bot_skill_effect_turns": 0.8,
+            "bot_skill_damage_scale": 2.2,
+            "thorns_damage": 0,
+        },
+        "passive": {
+            "id": "dualblade_fast",
+            "attack_required": 10,
+            "fast_duration": 5,
+            "fast_attack_cooldown": 0.05,
+            "fast_crit_bonus": 0.5,
+        },
+        "rating": [94, 62, 92, 82, 88, 94],
+        "skills": [
+            {
+                "id": "dualblade-ult",
+                "name": "带刀冲撞",
+                "description": "极速冲向最远敌人，穿越建筑并击飞眩晕",
+                "kind": "大招",
+                "target": "self",
+                "action": "dualblade_ult",
+                "cost": 65,
+                "cooldown": 20,
+                "damage": 48,
+                "radius": 120,
+                "dash_range": 1000,
+                "effect": "眩晕",
+                "effect_turns": 1.5,
+                "charge_speed": 620,
+                "charge_acceleration": 360,
+                "max_targets": 1,
+                "pull_radius": 190,
+                "pull_damage": 16,
+                "tier_effects": {
+                    2: {"label": "连续冲撞最多 3 个敌人", "patch": {"max_targets": {"set": 3}}},
+                    3: {"label": "冲撞时牵引并眩晕敌人，终点重击强化", "patch": {"pull_radius": {"set": 240}, "pull_damage": {"set": 30}, "damage": {"add": 30}, "effect_turns": {"add": 1.5}}},
+                },
+            },
+            {
+                "id": "dualblade-rush",
+                "name": "超级突击",
+                "description": "向前突刺，聚集路径敌人并重击击退",
+                "kind": "小技能",
+                "target": "self",
+                "action": "dualblade_rush",
+                "cost": 30,
+                "cooldown": 9,
+                "damage": 42,
+                "radius": 110,
+                "dash_range": 310,
+                "effect": "",
+                "effect_turns": 0,
+                "knockback": 170,
+                "stun_turns": 0,
+                "tier_effects": {
+                    2: {"label": "突刺距离提升并附加眩晕", "patch": {"dash_range": {"add": 130}, "stun_turns": {"set": 1.2}}},
+                    3: {"label": "向前、折返、再向前进行更远的三段突刺", "patch": {"rush_count": {"set": 3}, "final_range": {"set": 500}, "damage": {"add": 25}}},
+                },
+            },
+            {
+                "id": "dualblade-wind",
+                "name": "快刀如风",
+                "description": "移速翻倍并高速旋刀，持续伤害周围敌人",
+                "kind": "小技能",
+                "target": "self",
+                "action": "dualblade_wind",
+                "cost": 35,
+                "cooldown": 14,
+                "damage": 9,
+                "radius": 145,
+                "effect": "",
+                "effect_turns": 0,
+                "wind_duration": 5,
+                "spin_interval": 0.1,
+                "shadow_count": 0,
+                "shadow_damage": 8,
+                "tier_effects": {
+                    2: {"label": "持续时间 5 秒 → 7 秒", "patch": {"wind_duration": {"set": 7}}},
+                    3: {"label": "召唤 2 个分身追击敌人", "patch": {"shadow_count": {"set": 2}}},
+                },
+            },
+        ],
+    },
 ]
 
 
@@ -1998,7 +2100,7 @@ def apply_player_attack(room, attacker, attack, now):
         # 联机只上报 skill_tier，服务端自己展开 2/3 阶 patch（飞索超人靠 patch 取数值）。
         # 新英雄的 2/3 阶数值同样由服务端展开，不能只信前端上报的 skill_id。
         if str(skill.get("action", "")).startswith(
-            ("grapple_", "blood_", "steel_", "mag_", "last_")
+            ("grapple_", "blood_", "steel_", "mag_", "last_", "dualblade_")
         ):
             skill = expanded_skill(skill, skill_tier)
         is_dash_hit = attack_kind == "dash_hit"
@@ -2102,6 +2204,27 @@ def apply_player_attack(room, attacker, attack, now):
             else:
                 effect = "眩晕"
                 effect_duration = skill.get("stun_turns") or 0
+        elif action == "dualblade_ult":
+            damage = skill.get("damage") or 48
+            effect = "眩晕"
+            effect_duration = skill.get("effect_turns") or 1.5
+            attack_range = (skill.get("dash_range") or 1000) + (skill.get("radius") or 120)
+        elif action == "dualblade_rush":
+            damage = skill.get("damage") or 42
+            effect = "眩晕" if skill.get("stun_turns") else ""
+            effect_duration = skill.get("stun_turns") or 0
+            attack_range = max(
+                basic_range,
+                skill.get("dash_range") or 310,
+                skill.get("final_range") or 0,
+            ) + (skill.get("radius") or 110)
+        elif action == "dualblade_wind":
+            interval = max(0.05, skill.get("spin_interval") or 0.1)
+            duration = skill.get("wind_duration") or 5
+            damage = (skill.get("damage") or 9) * max(1, round(duration / interval))
+            attack_range = skill.get("radius") or 145
+            effect = ""
+            effect_duration = 0
         elif action in ("ld_star_dream", "ld_night_prince", "ld_ultimate"):
             # 光暗双生：duel 服务端只做简化范围结算，持续形态由客户端呈现。
             damage = (skill.get("damage") or 12) * (3 if action == "ld_ultimate" else 1)

@@ -955,6 +955,20 @@
         "ld-night": {"name": "Dark: Prince of Night", "description": "Alternate stuns and knockbacks for 3 seconds; the closer an enemy is, the more damage it takes.", "kind": "Skill"}
       }
     },
+    "dualblade": {
+      "name": "Dualblade God",
+      "class_name": "Twin-Blade Striker",
+      "tagline": "I've trained with these blades for thirty years. Think you can dodge them?",
+      "initial": "双",
+      "stats": ["ATK", "DEF", "MOB"],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "passive": {"name": "Swift Blades", "description": "Every 10 basic attacks trigger Swift Blade for 5 seconds: basic attack cooldown is locked to 0.05 seconds and critical chance rises by 50%. Attacks during Swift Blade do not count toward the passive."},
+      "skills": {
+        "dualblade-ult": {"name": "Blade Crash", "description": "Rush the farthest enemy at increasing speed, phasing through buildings to stun", "detail_description": "Charge uncontrollably toward the farthest enemy, accelerating while spinning your blades, ignoring buildings and damage. Impact deals area damage and stuns. Tier 2 chains through up to 3 enemies; Tier 3 pulls and stuns nearby enemies, then delivers a stronger final impact.", "kind": "Ultimate"},
+        "dualblade-rush": {"name": "Super Assault", "description": "Lunge forward, gather enemies along the path, then strike and knock them away", "detail_description": "Lunge instantly in your facing direction, damaging enemies along the path and gathering them at your stopping point before a heavy strike knocks them away. Tier 2 increases the distance and stuns; Tier 3 performs three lunges: forward, back, then a farther forward charge.", "kind": "Skill"},
+        "dualblade-wind": {"name": "Blades Like Wind", "description": "Double movement speed and spin blades to damage nearby enemies", "detail_description": "Double movement speed and spin your blades 10 times per second for 5 seconds, damaging nearby enemies. Tier 2 extends the duration to 7 seconds; Tier 3 summons 2 shadows that pursue enemies and vanish when the effect ends.", "kind": "Skill"}
+      }
+    },
     "blood_reaper": {
       "name": "Blood Moon Reaper",
       "class_name": "Reaper",
@@ -1093,7 +1107,12 @@
     "ld-interweave": {"name": "Light-Dark Weave", "description": "Basic attacks burn enemies for damage each second, with a 5% chance to inflict repentance."},
     "ld-charge-cap": {"name": "Charge Expansion", "description": "Light and Dark each hold 2 charges instead of 1. The ultimate consumes only 1 charge, and charges last 60s."},
     "ld-gratitude": {"name": "Gratitude", "description": "An enemy in repentance restores your HP every second until it dies."},
-    "ld-fate": {"name": "Fate Approaches", "description": "Damage you take doubles with every hit (x2, x4, x8...), but your damage and lifesteal are both doubled."}
+    "ld-fate": {"name": "Fate Approaches", "description": "Damage you take doubles with every hit (x2, x4, x8...), but your damage and lifesteal are both doubled."},
+    "dualblade-cyclone": {"name": "Cyclone Blades", "description": "Each kill grants 3 empowered basic attacks: spin your blades around you for 3 rotations with increased range."},
+    "dualblade-wound": {"name": "Cut to the Bone", "description": "Each hit makes the target take 20% more damage from your next hit. Stacks without limit."},
+    "dualblade-big": {"name": "Big Blade!", "description": "Double all basic and skill cooldowns, but increase all damage dealt by 200%."},
+    "dualblade-arrow": {"name": "Blades as Arrows", "description": "Each skill cast fires 2 extra knives at each of the 3 nearest enemies."},
+    "dualblade-soul": {"name": "Soul Blades", "description": "Each kill grants a spinning soul blade, up to 50. Blades damage enemies that approach."}
 
   },
   "battle": {
@@ -1771,7 +1790,8 @@
       "star_messenger": "Star shot hits for {damage} damage."
     ,
     "blood_reaper": "Crimson blade hits for {damage} damage.",
-    "void_bastion": "Bastion slam hits for {damage} damage."
+    "void_bastion": "Bastion slam hits for {damage} damage.",
+    "dualblade": "Dual blades strike for {damage} damage."
 },
     "templates": {
       "float.ld_hate": "Hate +1",
@@ -1784,6 +1804,15 @@
       "skill.ld_night_launch": "Prince of Night: {duration}s of alternating stun and knockback.",
       "skill.ld_ult_launch": "{name} activated!",
       "skill.ld_gratitude": "Gratitude: restored {amount} HP.",
+      "passive.dualblade_fast": "Swift Blades! Basic attack cooldown is locked to 0.05s and crit chance rises by 50% for 5s.",
+      "skill.dualblade_rush": "Super Assault: hit {hits} targets along a {distance}-unit lunge.",
+      "skill.dualblade_wind": "Blades Like Wind: double movement speed and spinning blades for {seconds}s.",
+      "skill.dualblade_ult": "Blade Crash: struck {hits} targets over {distance} units.",
+      "skill.dualblade_ult_miss": "{name} failed: there are no enemies to charge.",
+      "float.dualblade_spin": "Twin-Blade Spin",
+      "float.dualblade_cyclone": "Cyclone Blades",
+      "float.dualblade_wound": "Wound Deepened",
+      "float.dualblade_soul": "Soul Blade +1",
       "skill.cooling": "{name} is on cooldown for {seconds}s more.",
       "skill.no_energy": "Not enough energy: {name} needs {cost} energy.",
       "skill.generic_hit": "{name} hits for {damage} damage{effect}.",

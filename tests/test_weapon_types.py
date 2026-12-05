@@ -24,6 +24,7 @@ EXPECTED_TYPES = {
     "blood_reaper": "LD",
     "void_bastion": "TC",
     "light_dark": "LD",
+    "dualblade": "CW",
 }
 
 
@@ -112,6 +113,17 @@ class WeaponTypeDataTests(unittest.TestCase):
             self.assertIn("WEAPON_RELATIONS", select)
             for code in game.WEAPON_TYPES:
                 self.assertIn(f'data-weapon-guide="{code}"', select)
+
+    def test_home_uses_glass_profile_without_house_title(self):
+        response = game.app.test_client().get("/")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertNotIn("霓虹公寓", html)
+        self.assertIn('class="home-identity"', html)
+        self.assertIn("靠近物件后按 E 交互", html)
+        home_css = (ROOT / "static" / "home.css").read_text(encoding="utf-8")
+        self.assertIn(".home-world{position:fixed;z-index:1;inset:0;", home_css)
+        self.assertIn(".house-floor{position:absolute;inset:0;", home_css)
 
 
 if __name__ == "__main__":

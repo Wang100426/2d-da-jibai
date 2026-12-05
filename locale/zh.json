@@ -955,6 +955,20 @@
         "ld-night": {"name": "暗·黑夜骄子", "description": "3 秒内交替眩晕与击退范围内敌人，距离越近伤害越高。", "kind": "小技能"}
       }
     },
+    "dualblade": {
+      "name": "双刀战神",
+      "class_name": "双刃突击者",
+      "tagline": "这两把刀我可是练了三十年。你觉得你躲得过？",
+      "initial": "双",
+      "stats": ["攻击", "防御", "机动"],
+      "rating": ["攻击", "防御", "牵制", "控制", "前期", "后期"],
+      "passive": {"name": "快刀斩乱麻", "description": "每普攻 10 次进入持续 5 秒的快刀状态：普攻间隔锁定为 0.05 秒，暴击率提高 50%。快刀期间的普攻不会计入被动。"},
+      "skills": {
+        "dualblade-ult": {"name": "带刀冲撞", "description": "极速冲向最远敌人，穿越建筑并击飞眩晕", "detail_description": "不受控制地冲向场上最远的敌人，速度逐渐提升，期间持续旋刀、无敌并无视建筑。撞击后造成范围伤害与眩晕；二阶最多连续撞击 3 名敌人，三阶冲撞时牵引并眩晕附近敌人，终点重击更强。", "kind": "大招"},
+        "dualblade-rush": {"name": "超级突击", "description": "向前突刺，聚集路径敌人并重击击退", "detail_description": "带着双刀朝当前方向突刺，立即位移并对路径上的敌人造成伤害，将其聚到停下位置后重击击退。二阶距离更远并附加眩晕；三阶依次向前、折返、再向前进行更远的三段突刺。", "kind": "小技能"},
+        "dualblade-wind": {"name": "快刀如风", "description": "移速翻倍并高速旋刀，持续伤害周围敌人", "detail_description": "接下来 5 秒移速翻倍，并以每秒 10 圈的速度持续旋刀，对身边敌人造成伤害。二阶持续时间提升至 7 秒；三阶召唤 2 个分身追击敌人，效果结束后消失。", "kind": "小技能"}
+      }
+    },
     "blood_reaper": {
       "name": "血月死神",
       "class_name": "收割者",
@@ -1093,7 +1107,12 @@
     "ld-interweave": {"name": "光暗交织", "description": "普攻灼烧敌人，每秒造成伤害，并有 5% 概率使其陷入忏悔。"},
     "ld-charge-cap": {"name": "充能扩容", "description": "光与暗充能上限都变为 2 格，大招每次只消耗 1 格，充能保持时间提升至 60 秒。"},
     "ld-gratitude": {"name": "感激", "description": "陷入忏悔的敌人每秒为你回复生命，直到该敌人死亡。"},
-    "ld-fate": {"name": "天命将至", "description": "你受到的伤害逐次翻倍（×2 → ×4 → ×8……），但造成的伤害与吸血都翻倍。"}
+    "ld-fate": {"name": "天命将至", "description": "你受到的伤害逐次翻倍（×2 → ×4 → ×8……），但造成的伤害与吸血都翻倍。"},
+    "dualblade-cyclone": {"name": "旋风快刀", "description": "每次击杀获得 3 次旋风强化普攻：双刀环身旋转 3 圈，攻击范围扩大。"},
+    "dualblade-wound": {"name": "刀刀入肉", "description": "每次命中使目标下次受到你的伤害额外提高 20%，效果可无限叠加。"},
+    "dualblade-big": {"name": "大刀！", "description": "所有普攻与技能冷却时间翻倍，但造成的伤害提高 200%。"},
+    "dualblade-arrow": {"name": "刀当箭使", "description": "每次释放技能，额外向最近的 3 名敌人各发射 2 把小刀。"},
+    "dualblade-soul": {"name": "魂为刀", "description": "每击杀一名敌人获得 1 把环身魂刀，最多 50 把；敌人靠近时魂刀造成伤害。"}
 
   },
   "battle": {
@@ -1390,7 +1409,8 @@
       "star_messenger": "星星命中，造成 {damage} 点伤害。"
     ,
     "blood_reaper": "血色弹刃命中，造成 {damage} 点伤害。",
-    "void_bastion": "壁垒重击命中，造成 {damage} 点伤害。"
+    "void_bastion": "壁垒重击命中，造成 {damage} 点伤害。",
+    "dualblade": "双刀斩中，造成 {damage} 点伤害。"
 },
     "templates": {
       "float.ld_hate": "恨 +1",
@@ -1403,6 +1423,15 @@
       "skill.ld_night_launch": "黑夜骄子：{duration} 秒内眩晕与击退交替。",
       "skill.ld_ult_launch": "{name} 发动！",
       "skill.ld_gratitude": "感激：回复 {amount} 点生命。",
+      "passive.dualblade_fast": "快刀斩乱麻！5 秒内普攻冷却锁定为 0.05 秒，暴击率 +50%。",
+      "skill.dualblade_rush": "超级突击：沿途命中 {hits} 个目标，突进 {distance} 距离。",
+      "skill.dualblade_wind": "快刀如风：移速翻倍并旋刀 {seconds} 秒。",
+      "skill.dualblade_ult": "带刀冲撞：撞击 {hits} 个目标，冲刺 {distance} 距离。",
+      "skill.dualblade_ult_miss": "{name} 施放失败：场上没有可冲撞的敌人。",
+      "float.dualblade_spin": "双刀旋斩",
+      "float.dualblade_cyclone": "旋风快刀",
+      "float.dualblade_wound": "刀伤加深",
+      "float.dualblade_soul": "魂刀 +1",
       "skill.cooling": "{name} 冷却中，还需 {seconds} 秒。",
       "skill.no_energy": "能量不足：{name} 需要 {cost} 点能量。",
       "skill.generic_hit": "{name} 命中，造成 {damage} 点伤害{effect}。",

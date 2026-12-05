@@ -955,6 +955,20 @@
         "ld-night": {"name": "闇・夜の王子", "description": "3秒間スタンとノックバックを交互に発生。近いほどダメージが大きい。", "kind": "スキル"}
       }
     },
+    "dualblade": {
+      "name": "双刀の戦神",
+      "class_name": "双刃の突撃者",
+      "tagline": "この二本の刀を三十年鍛えた。避けられると思うか？",
+      "initial": "双",
+      "stats": ["攻撃", "防御", "機動"],
+      "rating": ["攻撃", "防御", "牽制", "制御", "序盤", "終盤"],
+      "passive": {"name": "疾風の連撃", "description": "通常攻撃10回ごとに5秒間「疾風」状態になる。通常攻撃の間隔が0.05秒に固定され、クリティカル率が50%上昇する。疾風中の攻撃はパッシブに加算されない。"},
+      "skills": {
+        "dualblade-ult": {"name": "双刀突撃", "description": "最遠の敵へ加速突撃し、建物をすり抜けてスタン", "detail_description": "操作不能で最遠の敵へ突撃し、加速しながら刀を回転。建物を無視し、突撃中は無敵。命中時に範囲ダメージとスタンを与える。2段階目は最大3体へ連続突撃し、3段階目は周囲の敵を引き寄せてスタンさせ、最後の一撃を強化する。", "kind": "必殺技"},
+        "dualblade-rush": {"name": "超速突撃", "description": "前方へ突き進み、敵を集めて斬り飛ばす", "detail_description": "向いている方向へ即座に突進し、経路上の敵にダメージを与えて停止地点に集め、強烈な一撃で吹き飛ばす。2段階目は距離が伸びてスタンを付与。3段階目は前進、後退、さらに遠くへ前進する3連突撃。", "kind": "スキル"},
+        "dualblade-wind": {"name": "疾風の双刀", "description": "移動速度を2倍にし、高速回転斬りで周囲を攻撃", "detail_description": "5秒間、移動速度が2倍になり、毎秒10回転しながら周囲の敵に継続ダメージ。2段階目は7秒間に延長。3段階目は敵を追う分身を2体召喚し、効果終了時に消える。", "kind": "スキル"}
+      }
+    },
     "blood_reaper": {
       "name": "血月の死神",
       "class_name": "死神",
@@ -1093,7 +1107,12 @@
     "ld-interweave": {"name": "光闇交織", "description": "通常攻撃が敵を灼熱させ、毎秒ダメージを与え、5%の確率で懺悔を付与する。"},
     "ld-charge-cap": {"name": "チャージ拡張", "description": "光と闇のチャージ上限が2ゲージに。必殺技は1ゲージのみ消費し、保持時間が60秒に延びる。"},
     "ld-gratitude": {"name": "感謝", "description": "懺悔中の敵が死亡するまで、毎秒HPを回復する。"},
-    "ld-fate": {"name": "天命の到来", "description": "受けるダメージは 被弾ごとに2倍、4倍、8倍と増えるが、与ダメージとHP吸収は2倍になる。"}
+    "ld-fate": {"name": "天命の到来", "description": "受けるダメージは 被弾ごとに2倍、4倍、8倍と増えるが、与ダメージとHP吸収は2倍になる。"},
+    "dualblade-cyclone": {"name": "旋風の双刀", "description": "敵を倒すと強化通常攻撃を3回獲得。刀を3回転させて攻撃範囲を広げる。"},
+    "dualblade-wound": {"name": "骨まで斬る", "description": "命中するたび、次に自身が与えるダメージが20%増加。上限なしで累積。"},
+    "dualblade-big": {"name": "大刀！", "description": "通常攻撃とスキルのクールダウンが2倍になる代わりに、与えるダメージが200%増加。"},
+    "dualblade-arrow": {"name": "刀を矢に", "description": "スキルを使うたび、最も近い敵3体へ小刀を2本ずつ追加で投げる。"},
+    "dualblade-soul": {"name": "魂の刃", "description": "敵を倒すたびに回転する魂の刃を1本獲得。最大50本。接近した敵にダメージ。"}
 
   },
   "battle": {
@@ -1771,7 +1790,8 @@
       "star_messenger": "星弾が命中、{damage} ダメージ。"
     ,
     "blood_reaper": "紅刃が命中し、{damage} ダメージを与えた。",
-    "void_bastion": "堡塁の一撃が命中し、{damage} ダメージを与えた。"
+    "void_bastion": "堡塁の一撃が命中し、{damage} ダメージを与えた。",
+    "dualblade": "双刀が命中し、{damage} ダメージ。"
 },
     "templates": {
       "float.ld_hate": "恨み +1",
@@ -1784,6 +1804,15 @@
       "skill.ld_night_launch": "夜の王子：{duration}秒間スタンとノックバックを交互に。",
       "skill.ld_ult_launch": "{name} 発動！",
       "skill.ld_gratitude": "感謝：HPを{amount}回復。",
+      "passive.dualblade_fast": "疾風の連撃！5秒間、通常攻撃間隔が0.05秒になり、クリティカル率が50%上昇。",
+      "skill.dualblade_rush": "超速突撃：{distance} 突進し、経路上の敵 {hits} 体に命中。",
+      "skill.dualblade_wind": "疾風の双刀：移動速度2倍、回転斬りが {seconds} 秒持続。",
+      "skill.dualblade_ult": "双刀突撃：{distance} 突進し、{hits} 体に命中。",
+      "skill.dualblade_ult_miss": "{name} 発動失敗：突撃できる敵がいません。",
+      "float.dualblade_spin": "双刀旋斬",
+      "float.dualblade_cyclone": "旋風の双刀",
+      "float.dualblade_wound": "傷が深まる",
+      "float.dualblade_soul": "魂の刃 +1",
       "skill.cooling": "{name} はクールダウン中、あと {seconds} 秒。",
       "skill.no_energy": "エネルギー不足：{name} には {cost} のエネルギーが必要。",
       "skill.generic_hit": "{name} が命中、{damage} ダメージ{effect}。",
