@@ -1,5 +1,25 @@
 # 更新日志 / Updates
 
+## 3.1.0
+
+### 中文
+
+- **毛玻璃视觉升级**：主页用户名和设置按钮使用独立半透明卡片；模式选择、战斗 HUD、技能卡、提示和暂停界面统一加入高斯模糊，可在设置中关闭。
+- **常驻设置弹窗**：支持音量、语言和毛玻璃偏好；从战斗中打开设置不会离开当前页面或中断战斗。
+- **战斗稳定性**：修复双刀战神大招冲撞异常加速且无法停止的问题，并精简暂停页重复标题。
+
+### English
+
+- **Frosted-glass visual refresh:** adds translucent cards for the home profile and settings, and glass styling across mode selection, combat HUD, skill cards, prompts, and pause screens; can be disabled in settings.
+- **Persistent settings modal:** controls volume, language, and glass mode without leaving the current page or interrupting a battle.
+- **Combat stability:** fixes the Dualblade Warrior's ultimate charge accelerating uncontrollably and simplifies the duplicate pause heading.
+
+### 日本語
+
+- **すりガラス表現を刷新**：ホームのユーザー情報と設定を独立した半透明カードにし、モード選択、戦闘 HUD、スキルカード、通知、ポーズ画面にも適用。設定から無効化できます。
+- **常設設定モーダル**：音量、言語、すりガラス表示を設定でき、戦闘中に開いても画面遷移や中断はありません。
+- **戦闘の安定性**：双刀戦神の必殺技が異常加速して止まらなくなる問題を修正し、ポーズ画面の重複見出しを整理。
+
 ## 3.0.5
 
 ### 中文
