@@ -262,7 +262,6 @@
     "COMBAT_UNIT": "2D // 戦闘ユニット",
     "AI_DUEL": "AI対戦",
     "ROGUELIKE_RUN": "ローグライクラン",
-    "RUN_PAUSED": "ラン一時停止",
     "ROUND_BREAK_PICK": "ラウンドブレイク · 1つ選択",
     "RUN_ENDED_EYEBROW": "ラン終了",
     "PASSIVE": "パッシブ",
