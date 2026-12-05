@@ -19,6 +19,8 @@ class Element {
     this.listeners = {};
     this.dataset = {};
     this.attributes = {};
+    this.queries = {};
+    this.open = false;
     this._classes = new Set();
     this.classList = {
       add: (value) => this._classes.add(value),
@@ -30,12 +32,16 @@ class Element {
   append(...children) { this.children.push(...children); }
   addEventListener(type, callback) { this.listeners[type] = callback; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
+  querySelector(selector) { return this.queries[selector] || null; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
 }
 
 const store = {};
 const html = new Element();
 html.lang = "zh-CN";
 const root = new Element();
+let settingsDialog;
 const location = {
   href: "http://game.local/settings?lang=ja&from=home",
   assigned: "",
@@ -43,9 +49,23 @@ const location = {
 };
 const documentStub = {
   documentElement: html,
+  head: new Element(),
+  body: new Element(),
   cookie: "",
   querySelectorAll: (selector) => selector === "[data-language-switch]" ? [root] : [],
-  createElement: () => new Element(),
+  createElement: (tagName) => {
+    const element = new Element();
+    element.tagName = tagName;
+    if (tagName === "dialog") {
+      settingsDialog = element;
+      element.queries["#game-glass-mode-toggle"] = new Element();
+      element.queries["#game-volume-range"] = new Element();
+      element.queries["#game-volume-value"] = new Element();
+      element.queries["#game-language-select"] = new Element();
+      element.queries[".game-settings-close"] = new Element();
+    }
+    return element;
+  },
 };
 const languageSandbox = {
   document: documentStub,
@@ -61,14 +81,16 @@ vm.createContext(languageSandbox);
 vm.runInContext(fs.readFileSync(path.join("static", "language.js"), "utf8"), languageSandbox);
 
 check("首次访问默认启用毛玻璃", html.classList.contains("glass-mode"));
-check("顶部语言入口变为设置链接", root.children[0].href === "/settings");
+check("全局毛玻璃样式在页面样式之后加载",
+  documentStub.head.children[0].href === "/static/glass.css?v=3.1.0");
+check("顶部入口改为不触发页面导航的设置按钮", root.children[0].tagName === "button" && !root.children[0].href);
 check("设置入口按当前语言显示", root.children[0].children[1].textContent === "设置");
 languageSandbox.window.GameAppearance.setGlassEnabled(false);
 check("关闭毛玻璃后立即移除样式状态", !html.classList.contains("glass-mode"));
 check("毛玻璃偏好写入本地存储", store["2d-da-jibai-glass"] === "0");
 languageSandbox.window.GameLanguage.set("en");
 check("切换语言写入语言 Cookie", documentStub.cookie.includes("lang=en"));
-check("切换语言清除 URL 临时语言参数", location.assigned === "http://game.local/settings?from=home");
+check("切换语言不会刷新或跳转当前页面", location.assigned === "");
 
 const glassToggle = new Element();
 const volumeRange = new Element();
@@ -96,6 +118,27 @@ languageSandbox.window.GameAppearance = {
 };
 languageSandbox.window.GameLanguage = { set: (value) => { selectedLanguage = value; } };
 vm.runInContext(fs.readFileSync(path.join("static", "settings.js"), "utf8"), languageSandbox);
+
+root.children[0].listeners.click();
+check("设置按钮打开当前页原生弹窗", settingsDialog.open === true);
+check("设置弹窗未改变当前页面地址", location.assigned === "");
+settingsDialog.queries[".game-settings-close"].listeners.click();
+check("关闭按钮仅关闭弹窗", settingsDialog.open === false && location.assigned === "");
+root.children[0].listeners.click();
+settingsDialog.listeners.click({ target: settingsDialog });
+check("点击弹窗遮罩关闭设置", settingsDialog.open === false);
+const dialogGlassToggle = settingsDialog.queries["#game-glass-mode-toggle"];
+dialogGlassToggle.checked = false;
+dialogGlassToggle.listeners.change();
+check("弹窗开关即时切换毛玻璃", appearance === false);
+const dialogVolumeRange = settingsDialog.queries["#game-volume-range"];
+dialogVolumeRange.value = "61";
+dialogVolumeRange.listeners.input();
+check("弹窗音量控制更新全局音量", volume === 0.61);
+const dialogLanguageSelect = settingsDialog.queries["#game-language-select"];
+dialogLanguageSelect.value = "ja";
+dialogLanguageSelect.listeners.change();
+check("弹窗语言选择不触发页面导航", selectedLanguage === "ja" && location.assigned === "");
 
 check("设置页音量滑块恢复保存值", volumeRange.value === "42");
 check("设置页音量百分比同步", volumeValue.textContent === "42%");

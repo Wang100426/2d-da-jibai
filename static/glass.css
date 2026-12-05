@@ -1,14 +1,12 @@
-html.glass-mode :is(
-  [class*="card"],
-  [class*="panel"],
-  [class*="choice"],
-  [class*="item"],
-  [class*="option"],
-  [class*="tile"],
-  .story-wave,
-  .story-box,
-  .save-action
-) {
+html.glass-mode [class*="card"],
+html.glass-mode [class*="panel"],
+html.glass-mode [class*="choice"],
+html.glass-mode [class*="item"],
+html.glass-mode [class*="option"],
+html.glass-mode [class*="tile"],
+html.glass-mode .story-wave,
+html.glass-mode .story-box,
+html.glass-mode .save-action {
   background: rgba(15, 21, 36, 0.62) !important;
   border-color: rgba(180, 218, 239, 0.24) !important;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
@@ -17,17 +15,15 @@ html.glass-mode :is(
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html.glass-mode :is(
-    [class*="card"],
-    [class*="panel"],
-    [class*="choice"],
-    [class*="item"],
-    [class*="option"],
-    [class*="tile"],
-    .story-wave,
-    .story-box,
-    .save-action
-  ) {
+  html.glass-mode [class*="card"],
+  html.glass-mode [class*="panel"],
+  html.glass-mode [class*="choice"],
+  html.glass-mode [class*="item"],
+  html.glass-mode [class*="option"],
+  html.glass-mode [class*="tile"],
+  html.glass-mode .story-wave,
+  html.glass-mode .story-box,
+  html.glass-mode .save-action {
     background: rgba(15, 21, 36, 0.92) !important;
   }
 }

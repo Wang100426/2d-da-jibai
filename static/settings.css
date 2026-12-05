@@ -24,4 +24,17 @@
 .setting-row input[type="checkbox"]:focus-visible,.setting-row input[type="range"]:focus-visible,.setting-row select:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 .volume-row input[type="range"]{width:min(300px,48%);accent-color:var(--cyan);cursor:pointer}
 .language-row select{min-width:160px;padding:9px 34px 9px 11px;border:1px solid #38465b;background:#0c1320;color:var(--text);font:12px 'Noto Sans SC',sans-serif}
+.game-settings-dialog{width:min(560px,calc(100% - 28px));max-height:min(760px,calc(100% - 32px));padding:clamp(18px,4vw,30px);overflow:auto;border:1px solid #ffffff2b;background:rgba(12,18,31,.88);color:var(--text);box-shadow:0 28px 100px #000b;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.game-settings-dialog::backdrop{background:rgba(2,5,12,.68);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.game-settings-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+.game-settings-header h2{margin:0;color:var(--cyan);font-size:18px;letter-spacing:1px}
+.game-settings-close{width:34px;height:34px;border:1px solid #ffffff24;background:#ffffff0b;color:var(--text);font-size:24px;line-height:1;cursor:pointer}
+.game-settings-close:hover{border-color:var(--cyan);color:var(--cyan)}
+.game-settings-section+.game-settings-section{margin-top:22px;padding-top:20px;border-top:1px solid #ffffff18}
+.game-settings-section h3{margin:0 0 12px;color:var(--cyan);font:10px 'Chakra Petch','Noto Sans SC',sans-serif;letter-spacing:1.4px;text-transform:uppercase}
+.game-settings-dialog .setting-row{background:rgba(10,16,29,.55)}
+.game-settings-dialog .language-row{align-items:flex-start}
+.game-settings-dialog .language-row span{padding-top:4px}
+.game-settings-dialog[open]{animation:settings-dialog-in .22s ease-out}
+@keyframes settings-dialog-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:560px){.settings-topbar{min-height:66px;padding:0 14px}.settings-home{font-size:0}.settings-home span{font-size:22px}.settings-mark{font-size:18px}.settings-content{width:calc(100% - 22px);margin-top:22px}.setting-row{padding:11px;gap:12px}.setting-row small{max-width:230px}.language-row select{min-width:130px}}
