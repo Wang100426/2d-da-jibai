@@ -1,5 +1,25 @@
 # 更新日志 / Updates
 
+## 3.1.1
+
+### 中文
+
+- **肉鸽死亡结算升级**：死亡页展示倒下波次、死因和本局怪物击杀分类统计；暂停页可分别查看基础强化与角色专属强化，并统计基础强化的选择次数。
+- **战场入场特效**：新增圆环与道路追击入场动画，可在设置中预览和切换；道路特效加入英雄冲刺击杀演出。两款特效可在加载特效商店解锁，旧存档会自动迁移。
+- **设置与商店体验**：加载效果卡片选中状态更醒目，横向滚动条统一设置主题色；商店拆分为英雄和加载特效两页。
+
+### English
+
+- **Roguelike death summary:** shows the wave reached, cause of death, and categorized monster kills; the pause screen separates base and hero-exclusive upgrades and counts repeated base upgrades.
+- **Battlefield entry effects:** adds circular and road-chase entrances with previews and persistent selection in Settings. The road effect features a final hero dash and takedown; both effects can be unlocked in the Loading Effects shop, with automatic save migration.
+- **Settings and shop polish:** makes the selected loading effect easier to spot, matches the horizontal scrollbar to the settings accent color, and separates the shop into Heroes and Loading Effects pages.
+
+### 日本語
+
+- **ローグライクの死亡結果画面を強化**：到達ウェーブ、死亡原因、種類別の撃破数を表示。ポーズ画面では基本強化とヒーロー専用強化を分け、基本強化の選択回数も表示します。
+- **戦場への入場演出**：円形演出とロードチェイスを追加し、設定でプレビューと切り替えが可能。ロードチェイスではヒーローが最後に突進して怪物を倒します。両演出はロード演出ショップで解放でき、旧セーブデータも自動移行します。
+- **設定とショップを改善**：選択中のロード演出を見分けやすくし、横スクロールバーを設定のアクセントカラーに統一。ショップをヒーローとロード演出の2ページに分割しました。
+
 ## 3.1.0
 
 ### 中文

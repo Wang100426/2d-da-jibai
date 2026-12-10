@@ -1435,6 +1435,10 @@ def profile_snapshot():
         "unlocked_heroes": sorted(unlocked_hero_ids()),
         "equipment_count": len(profile.get("equipment_inventory", [])),
         "equipment_bonuses": player_save.calculate_equipment_bonuses(profile),
+        "battle_entry_transition_unlocked": profile["battle_entry_transition_unlocked"],
+        "battle_entry_transition_enabled": profile["battle_entry_transition_enabled"],
+        "battle_entry_road_unlocked": profile["battle_entry_road_unlocked"],
+        "battle_entry_selected_effect": profile["battle_entry_selected_effect"],
     }
 
 
@@ -1493,7 +1497,11 @@ def home():
 @app.get("/settings")
 def settings_page():
     """常驻用户偏好设置页。"""
-    return render_template("settings.html")
+    return render_template(
+        "settings.html",
+        profile=profile_snapshot(),
+        lang=request.args.get("lang", request.cookies.get("lang", "zh")),
+    )
 
 
 @app.route("/profile/name", methods=["GET", "POST"])
@@ -1684,6 +1692,8 @@ def shop():
         heroes=heroes,
         profile=snapshot,
         owned_count=sum(1 for hero in heroes if not hero["locked"]),
+        transition_price=player_save.BATTLE_ENTRY_TRANSITION_PRICE,
+        road_transition_price=player_save.BATTLE_ENTRY_ROAD_PRICE,
     )
 
 
@@ -1721,6 +1731,26 @@ def backpack_page():
 
 @app.get("/api/profile")
 def api_profile():
+    return jsonify({"ok": True, **profile_snapshot()})
+
+
+@app.post("/api/settings/battle-entry-transition")
+def api_battle_entry_transition_setting():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"ok": False, "reason": "invalid", "message": "入场动画设置无效。",
+                        **profile_snapshot()}), 400
+    effect = body.get("effect")
+    if effect is None and isinstance(body.get("enabled"), bool):
+        effect = "circle" if body["enabled"] else "classic"
+    if not isinstance(effect, str) or effect not in {"classic", "circle", "road"}:
+        return jsonify({"ok": False, "reason": "invalid", "message": "入场动画选择无效。",
+                        **profile_snapshot()}), 400
+    try:
+        player_save.set_battle_entry_effect(effect)
+    except PermissionError as error:
+        return jsonify({"ok": False, "reason": "locked", "message": str(error),
+                        **profile_snapshot()}), 403
     return jsonify({"ok": True, **profile_snapshot()})
 
 
@@ -1802,6 +1832,42 @@ def api_shop_buy():
         return jsonify({"ok": False, "reason": result["reason"], "message": message, "bought": hero_id,
                         "price": price, **profile_snapshot()}), 400
     return jsonify({"ok": True, "bought": hero_id, "price": price, "reason": "", **profile_snapshot()})
+
+
+@app.post("/api/shop/buy-transition")
+def api_shop_buy_transition():
+    result = player_save.purchase_battle_entry_transition()
+    if not result["ok"]:
+        return jsonify({
+            "ok": False,
+            "reason": result["reason"],
+            "price": player_save.BATTLE_ENTRY_TRANSITION_PRICE,
+            **profile_snapshot(),
+        }), 400
+    return jsonify({
+        "ok": True,
+        "already": result["reason"] == "owned",
+        "price": player_save.BATTLE_ENTRY_TRANSITION_PRICE,
+        **profile_snapshot(),
+    })
+
+
+@app.post("/api/shop/buy-road-transition")
+def api_shop_buy_road_transition():
+    result = player_save.purchase_battle_entry_road()
+    if not result["ok"]:
+        return jsonify({
+            "ok": False,
+            "reason": result["reason"],
+            "price": player_save.BATTLE_ENTRY_ROAD_PRICE,
+            **profile_snapshot(),
+        }), 400
+    return jsonify({
+        "ok": True,
+        "already": result["reason"] == "owned",
+        "price": player_save.BATTLE_ENTRY_ROAD_PRICE,
+        **profile_snapshot(),
+    })
 
 
 @app.get("/api/equipment/state")
@@ -3103,6 +3169,7 @@ def battle():
         story_arena = True
     if story_arena:
         transition_map_name = locale_ui.get("STORY_ARENA_MAP", transition_map_name)
+    profile = player_save.load()
     return render_template(
         "battle.html",
         player=localized[player["id"]],
@@ -3120,7 +3187,9 @@ def battle():
         weapon_type=player["weapon_type"],
         weapon_types=list(WEAPON_TYPES),
         weapon_relations=WEAPON_RELATIONS,
-        player_username=player_save.load()["username"] if game_mode == "rogue" and not multiplayer_config else "",
+        battle_entry_selected_effect=profile["battle_entry_selected_effect"],
+        battle_entry_transition_enabled=profile["battle_entry_selected_effect"] == "circle",
+        player_username=profile["username"] if game_mode == "rogue" and not multiplayer_config else "",
     )
 
 

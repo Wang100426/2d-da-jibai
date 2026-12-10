@@ -11,7 +11,7 @@
 </head>
 <body class="map-page{% if game_mode == 'duel' %} duel-page{% endif %}">
   <canvas id="world" aria-label="{{ tr('MAP_ACCESSIBLE') }}"></canvas>
-  <section class="map-transition" id="map-transition" aria-live="polite" aria-label="{{ tr('MAP_TRANSITION_TITLE') }}">
+  <section class="map-transition{% if battle_entry_selected_effect != 'classic' %} entry-cinematic{% endif %}" id="map-transition" aria-live="polite" aria-label="{{ tr('MAP_TRANSITION_TITLE') }}">
     <img class="map-transition-art" src="{{ url_for('static', filename='game_loading_1.png') }}" alt="">
     <video class="map-transition-video" id="map-transition-video" muted playsinline loop preload="auto" aria-hidden="true"></video>
     <div class="map-transition-shade"></div>
@@ -29,6 +29,35 @@
       <dot-motion-loader class="map-loader-animation"></dot-motion-loader>
       <span>{{ tr("MAP_LOADING") }}</span>
     </div>
+    {% if battle_entry_transition_enabled %}
+    <div class="battle-entry-cinematic battle-entry-circle-scene" aria-live="polite">
+      <div class="battle-entry-circle">
+        <div class="battle-entry-copy">
+          <p>{{ tr("MAP_ENTRY_TITLE") }}</p>
+          <h1>{{ transition_map_name }}</h1>
+          <span>{{ transition_event }}</span>
+          <small>{{ tr("MAP_TRANSITION_HERO") }} · {{ player.name }} / {{ player.class_name }}</small>
+          <i>{{ tr("MAP_LOADING") }}</i>
+        </div>
+        <span class="battle-entry-ring" aria-hidden="true"></span>
+      </div>
+    </div>
+    {% elif battle_entry_selected_effect == "road" %}
+    <div class="battle-entry-cinematic battle-entry-road-scene" aria-live="polite">
+      <div class="battle-entry-copy battle-entry-road-copy">
+        <p>{{ tr("MAP_ENTRY_TITLE") }}</p>
+        <h1>{{ transition_map_name }}</h1>
+        <span>{{ transition_event }}</span>
+        <small>{{ tr("MAP_TRANSITION_HERO") }} · {{ player.name }} / {{ player.class_name }}</small>
+        <i>{{ tr("MAP_LOADING") }}</i>
+      </div>
+      <div class="battle-entry-road-track" aria-hidden="true">
+        <span class="battle-entry-road-hero" style="--hero-main:{{ player.palette.main }};--hero-light:{{ player.palette.light }};--hero-dark:{{ player.palette.dark }}">{{ player.initial }}</span>
+        <span class="battle-entry-road-enemy" style="--hero-main:{{ enemy.palette.main }};--hero-light:{{ enemy.palette.light }};--hero-dark:{{ enemy.palette.dark }}">{{ enemy.initial }}</span>
+        <i class="battle-entry-road-impact"></i>
+      </div>
+    </div>
+    {% endif %}
   </section>
   <div class="map-page-actions">
     <span id="map-mode" hidden>{{ tr("BATTLE_TITLE_DUEL" if game_mode == "duel" else "BATTLE_TITLE_ROGUE") }}</span>
@@ -57,7 +86,16 @@
       <dl class="pause-stats" id="pause-stats"></dl>
       <div class="pause-upgrades" id="pause-upgrade-section" hidden>
         <h3>{{ tr("PAUSED_UPGRADES") }}</h3>
-        <div id="pause-upgrade-list"></div>
+        <div class="pause-upgrade-columns">
+          <section class="pause-upgrade-column">
+            <h4>{{ tr("PAUSE_BASE_UPGRADES") }}</h4>
+            <div id="pause-upgrade-list"></div>
+          </section>
+          <section class="pause-upgrade-column">
+            <h4>{{ tr("PAUSE_HERO_UPGRADES") }}</h4>
+            <div id="pause-hero-upgrade-list"></div>
+          </section>
+        </div>
       </div>
       <p>{{ tr("PAUSED_HELP") }}</p>
       <div class="pause-actions">
@@ -110,13 +148,19 @@
   </section>
   <section class="run-over-overlay" id="run-over-overlay" hidden>
     <div class="upgrade-panel run-over-panel">
+      <div class="run-death-hero" id="run-death-hero" aria-hidden="true"><span style="--hero-main:{{ player.palette.main }};--hero-light:{{ player.palette.light }};--hero-dark:{{ player.palette.dark }}">{{ player.initial }}</span></div>
       <p class="eyebrow">{{ tr("RUN_ENDED_EYEBROW") }}</p>
       <h2 id="run-over-title">{{ tr("RUN_ENDED") }}</h2>
       <p id="run-over-description">{{ tr("RUN_OVER") }}<b id="final-wave">1</b>{{ tr("RUN_OVER_AFTER") }}</p>
+      <p class="run-death-description" id="run-death-description" hidden></p>
+      <aside class="run-kill-stats" id="run-kill-stats" hidden>
+        <h3>{{ tr("RUN_KILLS_TITLE") }}</h3>
+        <ul id="run-kill-list"></ul>
+      </aside>
       <p class="run-over-coins" id="run-over-coins" hidden></p>
       <div class="run-over-actions">
         <button id="retry-run" class="button button-primary" type="button">{{ tr("RETRY") }}</button>
-        <a class="button button-ghost" href="{% if multiplayer and multiplayer.mode == 'duel' %}/multiplayer?mode=duel{% elif game_mode == 'duel' %}/select?mode=duel{% else %}/select{% endif %}">{{ tr("BACK_SELECT") }}</a>
+        <a class="button button-ghost" id="run-over-home" href="{% if multiplayer and multiplayer.mode == 'duel' %}/multiplayer?mode=duel{% elif game_mode == 'duel' %}/select?mode=duel{% else %}/select{% endif %}">{{ tr("BACK_SELECT") }}</a>
       </div>
     </div>
   </section>

@@ -97,9 +97,10 @@ const ELEMENT_IDS = [
   "basic-attack", "combat-traits", "energy-bar", "energy-label", "final-wave", "hp-bar",
   "hp-label", "loot-count", "map-mode", "map-toast", "minimap", "peer-list",
   "pickup-key", "pickup-label", "pickup-prompt", "retry-run", "run-level", "run-over-overlay", "shield-bar",
+  "run-over-title", "run-over-description", "run-death-description", "run-over-home", "run-death-hero",
   "skill-exp-bar", "skill-exp-label", "skill-upgrade-choices", "skill-upgrade-overlay",
   "skill-upgrade-subtitle", "skill-upgrade-title", "touch-mode-toggle", "upgrade-choices",
-  "upgrade-overlay", "wave-subtitle", "wave-title", "pause-overlay", "pause-toggle", "pause-stats", "pause-upgrade-section", "pause-upgrade-list", "resume-run", "exit-run",
+  "upgrade-overlay", "wave-subtitle", "wave-title", "pause-overlay", "pause-toggle", "pause-stats", "pause-upgrade-section", "pause-upgrade-list", "pause-hero-upgrade-list", "resume-run", "exit-run",
 ];
 
 /* ---------- 英雄配置（与 app.py HEROES 保持一致的关键字段） ---------- */
@@ -385,6 +386,8 @@ function makeApi(heroId, mapTheme = "city") {
   };
   const cancelFrame = (id) => animationFrames.delete(id);
   ELEMENT_IDS.forEach((id) => { ids[id] = new El("div"); });
+  ids["run-kill-stats"] = new El("aside");
+  ids["run-kill-list"] = new El("ul");
   ["upgrade-overlay", "skill-upgrade-overlay", "run-over-overlay", "pickup-prompt", "final-wave", "pause-overlay"].forEach((id) => { ids[id].hidden = true; });
   ids.world = makeCanvas();
   ids.minimap = makeCanvas();
@@ -482,6 +485,55 @@ function near(actual, expected, tolerance = 1) {
   check("暂停窗口进入滑入完成状态", ids["pause-overlay"].classList.contains("is-open"));
   ids["resume-run"].click();
   check("恢复游戏立即隐藏暂停窗口并清除动画状态", ids["pause-overlay"].hidden && !ids["pause-overlay"].classList.contains("is-open"));
+}
+{
+  const { api, ids } = makeApi("blood_reaper");
+  api.applyUpgrade("power");
+  api.applyUpgrade("power");
+  api.applyUpgrade("blood-thirst");
+  ids["pause-toggle"].click();
+  const baseItems = ids["pause-upgrade-list"].children;
+  const heroItems = ids["pause-hero-upgrade-list"].children;
+  check("暂停强化分栏显示基础与角色专属强化", baseItems.length === 1 && heroItems.length === 1);
+  check("基础强化显示累计选择次数", baseItems[0]?.children[0]?.children[0]?.textContent === "×2");
+  check("暂停页强化次数状态同步记录", api.getSelectedUpgradeCounts().power === 2);
+}
+{
+  const { api, ids } = makeApi("blood_reaper");
+  api.setPlayerHp(1);
+  api.damagePlayer(10000, LOCALE.ui.RUN_DEATH_CAR);
+  check("肉鸽死亡显示全屏结束界面", !ids["run-over-overlay"].hidden && ids["run-over-overlay"].classList.contains("is-death-screen"));
+  check("死亡页说明包含倒下波次和死亡原因",
+    ids["run-death-description"].textContent.includes("波") && ids["run-death-description"].textContent.includes("被车撞死了"));
+  check("死亡页提供返回主页与重开入口",
+    ids["run-over-home"].href === "/" && ids["run-over-home"].textContent === LOCALE.ui.BACK_HOME);
+  check("死亡页显示英雄死亡特效节点", !ids["run-death-hero"].hidden);
+  check("空击杀统计显示本地化文案",
+    ids["run-kill-list"].children[0]?.textContent === LOCALE.ui.RUN_KILLS_EMPTY);
+}
+{
+  const { api } = makeApi("dualblade");
+  api.spawnEnemy(100, 100, 10);
+  api.damageEnemy(0, 20);
+  api.damageEnemy(0, 20);
+  api.spawnEnemy(120, 100, 10, "anesthetist");
+  api.damageEnemy(1, 20);
+  api.spawnEnemy(140, 100, 10, "gymRusher");
+  api.damageEnemy(2, 20);
+  const kills = api.getRunKillBreakdown();
+  check("本局击杀数只在敌人死亡时递增且不会重复", api.getRunKills() === 3);
+  check("死亡统计单独记录医院麻醉师", kills.anesthetist === 1 && kills.doctor === 0);
+  check("死亡统计单独记录健身房地图特殊敌人", kills.gymRusher === 1 && kills.brute === 0);
+  check("死亡统计保留普通敌人类别", kills.grunt === 1);
+}
+{
+  const { api, ids } = makeApi("dualblade");
+  api.spawnEnemy(100, 100, 10);
+  api.damageEnemy(0, 20);
+  api.setPlayerHp(1);
+  api.damagePlayer(10000, LOCALE.ui.RUN_DEATH_CAR);
+  check("死亡统计类别显示当前语言文案",
+    ids["run-kill-list"].children[0]?.children[0]?.textContent === LOCALE.ui.RUN_KILL_GRUNT);
 }
 
 /* ==================== 双刀战神 ==================== */
@@ -1295,7 +1347,10 @@ const LD_CARD_IDS = ["ld-confession", "ld-interweave", "ld-charge-cap", "ld-grat
   tmplKeys.forEach((key) => {
     check(`三语都有文案 ${key}`, langs.every((lang) => !!data[lang].battle.templates[key]));
   });
-  check("三语都有暂停页标题", langs.every((lang) => !!data[lang].ui.PAUSED_UPGRADES));
+  check("三语都有暂停页基础与专属分栏标题",
+    langs.every((lang) => !!data[lang].ui.PAUSE_BASE_UPGRADES && !!data[lang].ui.PAUSE_HERO_UPGRADES));
+  check("三语都有肉鸽死亡原因文案",
+    langs.every((lang) => !!data[lang].ui.RUN_DEATH_WAVE_REASON && !!data[lang].ui.RUN_DEATH_CAR && !!data[lang].ui.RUN_DEATH_EXECUTE));
 }
 
 {

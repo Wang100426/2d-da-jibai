@@ -33,6 +33,7 @@ class Element {
   addEventListener(type, callback) { this.listeners[type] = callback; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
   querySelector(selector) { return this.queries[selector] || null; }
+  querySelectorAll(selector) { return this.queries[selector] || []; }
   showModal() { this.open = true; }
   close() { this.open = false; }
 }
@@ -41,6 +42,14 @@ const store = {};
 const html = new Element();
 html.lang = "zh-CN";
 const root = new Element();
+const pageLoadingChoices = [new Element(), new Element(), new Element()];
+pageLoadingChoices[0].dataset.loadingChoice = "classic";
+pageLoadingChoices[1].dataset.loadingChoice = "circle";
+pageLoadingChoices[2].dataset.loadingChoice = "road";
+pageLoadingChoices[1].disabled = true;
+const pageLoadingStatus = new Element();
+pageLoadingStatus.dataset = { selectedHint: "saved", lockedHint: "locked", errorHint: "error" };
+const pageLoadingShopLink = new Element();
 let settingsDialog;
 const location = {
   href: "http://game.local/settings?lang=ja&from=home",
@@ -52,7 +61,11 @@ const documentStub = {
   head: new Element(),
   body: new Element(),
   cookie: "",
-  querySelectorAll: (selector) => selector === "[data-language-switch]" ? [root] : [],
+  querySelectorAll: (selector) => {
+    if (selector === "[data-language-switch]") return [root];
+    if (selector === "[data-loading-choice]") return pageLoadingChoices;
+    return [];
+  },
   createElement: (tagName) => {
     const element = new Element();
     element.tagName = tagName;
@@ -62,6 +75,15 @@ const documentStub = {
       element.queries["#game-volume-range"] = new Element();
       element.queries["#game-volume-value"] = new Element();
       element.queries["#game-language-select"] = new Element();
+      const classicChoice = new Element();
+      classicChoice.dataset.loadingChoice = "classic";
+      const circleChoice = new Element();
+      circleChoice.dataset.loadingChoice = "circle";
+      const roadChoice = new Element();
+      roadChoice.dataset.loadingChoice = "road";
+      element.queries["[data-loading-choice]"] = [classicChoice, circleChoice, roadChoice];
+      element.queries["#game-loading-choice-status"] = new Element();
+      element.queries["#game-loading-choice-shop-link"] = new Element();
       element.queries[".game-settings-close"] = new Element();
     }
     return element;
@@ -79,10 +101,21 @@ const languageSandbox = {
 languageSandbox.window.GameAppearance = undefined;
 vm.createContext(languageSandbox);
 vm.runInContext(fs.readFileSync(path.join("static", "language.js"), "utf8"), languageSandbox);
+languageSandbox.window.GameBattleEntryTransition = {
+  load: () => Promise.resolve({ unlocked: false, enabled: false }),
+  set: (enabled) => Promise.resolve({ unlocked: true, enabled }),
+};
 
 check("首次访问默认启用毛玻璃", html.classList.contains("glass-mode"));
 check("全局毛玻璃样式在页面样式之后加载",
   documentStub.head.children[0].href === "/static/glass.css?v=3.1.0.1");
+check("设置样式缓存版本已更新",
+  documentStub.head.children[1].href === "/static/settings.css?v=3.1.1");
+const settingsCss = fs.readFileSync(path.join("static", "settings.css"), "utf8");
+check("加载卡选中态使用明确的边框与勾选标记",
+  settingsCss.includes(".loading-choice.selected::after") && settingsCss.includes("border:2px solid var(--cyan)"));
+check("加载卡滚动条沿用设置青色强调",
+  settingsCss.includes("scrollbar-color:var(--cyan)") && settingsCss.includes("::-webkit-scrollbar-thumb{"));
 const glassCss = fs.readFileSync(path.join("static", "glass.css"), "utf8");
 check("毛玻璃规则覆盖主页顶栏、用户名和出门选择框",
   [".home-topbar", ".home-identity", ".destination-panel", ".destination-choice"].every((selector) => glassCss.includes(selector)));
@@ -108,6 +141,8 @@ const elements = {
   "volume-range": volumeRange,
   "volume-value": volumeValue,
   "language-select": languageSelect,
+  "loading-choice-status": pageLoadingStatus,
+  "loading-choice-shop-link": pageLoadingShopLink,
 };
 let volume = 0.42;
 let appearance = true;
@@ -127,6 +162,9 @@ vm.runInContext(fs.readFileSync(path.join("static", "settings.js"), "utf8"), lan
 root.children[0].listeners.click();
 check("设置按钮打开当前页原生弹窗", settingsDialog.open === true);
 check("设置弹窗未改变当前页面地址", location.assigned === "");
+check("设置弹窗提供加载效果横向选择卡",
+  settingsDialog.queries["[data-loading-choice]"].length === 3 &&
+  settingsDialog.queries["#game-loading-choice-shop-link"] !== null);
 settingsDialog.queries[".game-settings-close"].listeners.click();
 check("关闭按钮仅关闭弹窗", settingsDialog.open === false && location.assigned === "");
 root.children[0].listeners.click();
@@ -156,5 +194,8 @@ volumeRange.listeners.input();
 check("拖动音量滑块更新音量", volume === 0.63 && volumeValue.textContent === "63%");
 languageSelect.listeners.change.call(languageSelect);
 check("设置页语言选择调用切换操作", selectedLanguage === "ja");
+check("设置页加载效果卡绑定选择操作",
+  typeof pageLoadingChoices[0].listeners.click === "function" &&
+  typeof pageLoadingChoices[1].listeners.click === "function");
 
 console.log(`\n${passed} checks passed`);

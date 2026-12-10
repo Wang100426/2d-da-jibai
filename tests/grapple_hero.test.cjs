@@ -102,7 +102,7 @@ const ids = {};
 const ELEMENT_IDS = [
   "basic-attack", "combat-traits", "energy-bar", "energy-label", "final-wave", "hp-bar",
   "hp-label", "loot-count", "map-mode", "map-toast", "minimap", "peer-list",
-  "pickup-key", "pickup-label", "pickup-prompt", "retry-run", "run-level", "run-over-overlay", "shield-bar",
+  "pickup-key", "pickup-label", "pickup-prompt", "retry-run", "run-level", "run-over-overlay", "run-over-title", "run-over-description", "run-death-description", "run-over-home", "shield-bar",
   "skill-exp-bar", "skill-exp-label", "skill-upgrade-choices", "skill-upgrade-overlay",
   "skill-upgrade-subtitle", "skill-upgrade-title", "touch-mode-toggle", "upgrade-choices",
   "upgrade-overlay", "wave-subtitle", "wave-title",

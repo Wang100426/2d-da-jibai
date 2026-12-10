@@ -750,7 +750,7 @@ html[lang="ja"] .codex-copy h2{font-family:'Noto Sans JP','Noto Sans SC',sans-se
 .shop-page{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:#090a13 url('/static/home-background.png') center/cover fixed no-repeat}
 .shop-page::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,#090a13dd 0%,#090a13b8 40%,#090a13e0 100%)}
 .shop-language-toggle{position:fixed;z-index:12;top:14px;right:clamp(20px,4vw,64px)}
-.shop-main{position:relative;z-index:1;flex:1;width:100%;max-width:1440px;margin:0 auto;padding:78px clamp(20px,5vw,72px) 42px;display:flex;flex-direction:column;gap:20px}
+.shop-main{position:relative;z-index:1;flex:1;width:100%;max-width:1440px;margin:0 auto;padding:78px clamp(20px,5vw,72px) 110px;display:flex;flex-direction:column;gap:20px}
 .shop-hero-copy{display:flex;flex-wrap:wrap;align-items:end;gap:14px 22px;padding-bottom:15px;border-bottom:1px solid #23263a}
 .shop-hero-copy .eyebrow{margin:0 0 8px;font-size:10px}
 .shop-hero-copy h1{font:900 clamp(28px,3.2vw,42px)/1 'Chakra Petch';letter-spacing:-1px;margin:0;text-shadow:3px 3px #262640}
@@ -760,12 +760,18 @@ html[lang="ja"] .codex-copy h2{font-family:'Noto Sans JP','Noto Sans SC',sans-se
 .shop-wallet b{color:#ffd166;font:900 24px 'Chakra Petch',sans-serif}
 .shop-wallet small{color:#8c94a9;font:10px 'Chakra Petch',sans-serif}
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.shop-catalog-page[hidden]{display:none}
+.shop-page-intro{margin:0 0 2px;color:#aab0c3;font-size:11px;line-height:1.7}
 .shop-card{display:grid;grid-template-columns:118px minmax(0,1fr);background:var(--panel);border:1px solid #2a2e48;border-left:3px solid var(--hero-main);transition:transform .2s,box-shadow .2s,border-color .2s}
 .shop-card:hover{transform:translateY(-4px);box-shadow:0 14px 32px #0008}
 .shop-card.locked{border-left-color:#5a5340;filter:saturate(.72)}
 .shop-card.owned{border-left-color:var(--hero-main)}
 .shop-portrait{position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,var(--hero-dark),#0d0b14 72%);border-right:1px solid #23263a}
 .shop-portrait>span{color:var(--hero-light);font:900 54px 'Noto Sans SC';text-shadow:4px 5px var(--hero-dark)}
+.transition-shop-portrait{background:radial-gradient(circle at center,rgba(20,105,111,.45),#080e18 72%)}
+.transition-shop-portrait>span{color:#a7fffb;font-size:76px;text-shadow:0 0 20px #49e6e0,0 0 45px #49e6e077}
+.road-transition-shop-portrait{background:linear-gradient(180deg,#141b2a,#080e18)}
+.road-transition-shop-portrait>span{color:#ff9ab0;font-size:74px;text-shadow:0 0 18px #ff668a,0 0 40px #ff668a77}
 .shop-lock{position:absolute;left:0;right:0;bottom:0;padding:4px 0;text-align:center;background:#0a0806e6;color:#ffd98e;font:9px 'Chakra Petch',sans-serif;letter-spacing:1px;font-style:normal}
 .shop-copy{display:flex;flex-direction:column;gap:8px;padding:14px 16px 15px}
 .shop-copy .eyebrow{margin:0;font-size:9px}
@@ -787,15 +793,19 @@ html[lang="ja"] .codex-copy h2{font-family:'Noto Sans JP','Noto Sans SC',sans-se
 .shop-owned{flex:1;color:#8dffac;font:700 11px 'Chakra Petch',sans-serif;letter-spacing:1px}
 .shop-select{flex:none;color:var(--cyan);font:700 11px 'Chakra Petch',sans-serif;letter-spacing:1px;text-decoration:none}
 .shop-select:hover{color:#fff}
-.shop-toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,14px);z-index:60;padding:11px 18px;background:#0c111cef;border:1px solid var(--cyan);color:var(--text);font-size:12px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.shop-toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,14px);z-index:60;padding:11px 18px;background:#0c111cef;border:1px solid var(--cyan);color:var(--text);font-size:12px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
 .shop-toast.visible{opacity:1;transform:translate(-50%,0)}
 .shop-toast.warning{border-color:var(--pink);color:#ffd0e6}
 .shop-page footer{position:relative;z-index:1}
+.shop-bottom-menu{position:fixed;z-index:30;right:50%;bottom:max(12px,env(safe-area-inset-bottom));width:min(420px,calc(100% - 28px));display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px;transform:translateX(50%);border:1px solid #ffffff26;background:rgba(9,14,25,.86);box-shadow:0 10px 38px #0009;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.shop-bottom-menu button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid transparent;background:transparent;color:#9daac0;font:700 11px 'Chakra Petch','Noto Sans SC',sans-serif;letter-spacing:.5px;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.shop-bottom-menu button span{font-size:15px}
+.shop-bottom-menu button:hover,.shop-bottom-menu button[aria-pressed="true"]{border-color:#49e6e088;background:#14303a;color:#75f7ef}
 html[lang="ja"] .shop-hero-copy h1,
 html[lang="ja"] .shop-copy h2{font-family:'Noto Sans JP','Noto Sans SC',sans-serif}
 @media(max-width:760px){
   .shop-language-toggle{top:10px;right:14px}
-  .shop-main{padding:62px 16px 26px;gap:14px}
+  .shop-main{padding:62px 16px 104px;gap:14px}
   .shop-hero-copy{align-items:flex-start}
   .shop-wallet{margin-left:0;align-items:flex-start}
   .shop-grid{grid-template-columns:1fr;gap:14px}

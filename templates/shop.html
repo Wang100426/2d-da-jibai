@@ -27,34 +27,91 @@
       </div>
     </section>
 
-    <section class="shop-grid" aria-label="{{ tr('SHOP_TITLE') }}">
-      {% for hero in heroes %}
-      <article class="shop-card{% if hero.locked %} locked{% else %} owned{% endif %}"
-               data-shop-card="{{ hero.id }}" data-price="{{ hero.price }}"
-               style="--hero-main:{{ hero.palette.main }};--hero-light:{{ hero.palette.light }};--hero-dark:{{ hero.palette.dark }}">
-        <div class="shop-portrait {{ hero.accent }}">
-          <span>{{ hero.initial }}</span>
-          <i class="shop-lock" data-locked-only {% if not hero.locked %}hidden{% endif %}>{{ tr("SHOP_LOCKED") }}</i>
-        </div>
-        <div class="shop-copy">
-          <p class="eyebrow shop-class">{{ hero.class_name }}</p>
-          <span class="weapon-badge shop-weapon"
-                title="{{ locale_pack.weapon_types[hero.weapon_type].description }}"
-                style="--weapon-color:{{ locale_pack.weapon_types[hero.weapon_type].color }}">{{ hero.weapon_type }} · {{ locale_pack.weapon_types[hero.weapon_type].name }}</span>
-          <h2>{{ hero.name }}</h2>
-          <p class="shop-tagline">{{ hero.tagline }}</p>
-          <div class="shop-stats">{{ radar_chart(hero) }}</div>
-          <div class="shop-actions">
-            <span class="shop-price" title="{{ tr('SHOP_PRICE_NOTE') }}">{% if hero.price > 0 %}◈ {{ hero.price }}{% else %}{{ tr("HERO_FREE") }}{% endif %}</span>
-            <button class="shop-buy" type="button" data-buy data-locked-only {% if not hero.locked %}hidden{% endif %}>{{ tr("SHOP_BUY") }}</button>
-            <span class="shop-owned" data-owned-only {% if hero.locked %}hidden{% endif %}>{{ tr("SHOP_OWNED") }}</span>
-            <a class="shop-select" href="/select" data-owned-only {% if hero.locked %}hidden{% endif %}>{{ tr("SHOP_ENTER_SELECT") }} ›</a>
+    <section class="shop-catalog-page is-active" data-shop-page="heroes" aria-label="{{ tr('SHOP_HEROES_TAB') }}">
+      <p class="shop-page-intro">{{ tr("SHOP_HEROES_HINT") }}</p>
+      <div class="shop-grid">
+        {% for hero in heroes %}
+        <article class="shop-card{% if hero.locked %} locked{% else %} owned{% endif %}"
+                 data-shop-card="{{ hero.id }}" data-price="{{ hero.price }}"
+                 style="--hero-main:{{ hero.palette.main }};--hero-light:{{ hero.palette.light }};--hero-dark:{{ hero.palette.dark }}">
+          <div class="shop-portrait {{ hero.accent }}">
+            <span>{{ hero.initial }}</span>
+            <i class="shop-lock" data-locked-only {% if not hero.locked %}hidden{% endif %}>{{ tr("SHOP_LOCKED") }}</i>
           </div>
-        </div>
-      </article>
-      {% endfor %}
+          <div class="shop-copy">
+            <p class="eyebrow shop-class">{{ hero.class_name }}</p>
+            <span class="weapon-badge shop-weapon"
+                  title="{{ locale_pack.weapon_types[hero.weapon_type].description }}"
+                  style="--weapon-color:{{ locale_pack.weapon_types[hero.weapon_type].color }}">{{ hero.weapon_type }} · {{ locale_pack.weapon_types[hero.weapon_type].name }}</span>
+            <h2>{{ hero.name }}</h2>
+            <p class="shop-tagline">{{ hero.tagline }}</p>
+            <div class="shop-stats">{{ radar_chart(hero) }}</div>
+            <div class="shop-actions">
+              <span class="shop-price" title="{{ tr('SHOP_PRICE_NOTE') }}">{% if hero.price > 0 %}◈ {{ hero.price }}{% else %}{{ tr("HERO_FREE") }}{% endif %}</span>
+              <button class="shop-buy" type="button" data-buy data-locked-only {% if not hero.locked %}hidden{% endif %}>{{ tr("SHOP_BUY") }}</button>
+              <span class="shop-owned" data-owned-only {% if hero.locked %}hidden{% endif %}>{{ tr("SHOP_OWNED") }}</span>
+              <a class="shop-select" href="/select" data-owned-only {% if hero.locked %}hidden{% endif %}>{{ tr("SHOP_ENTER_SELECT") }} ›</a>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="shop-catalog-page" data-shop-page="effects" aria-label="{{ tr('SHOP_EFFECTS_TAB') }}" hidden>
+      <p class="shop-page-intro">{{ tr("SHOP_EFFECTS_HINT") }}</p>
+      <div class="shop-grid shop-effects-grid">
+        <article class="shop-card transition-shop-card{% if profile.battle_entry_transition_unlocked %} owned{% else %} locked{% endif %}"
+                 data-transition-shop-card data-price="{{ transition_price }}"
+                 style="--hero-main:#49e6e0;--hero-light:#d4fffd;--hero-dark:#0f5a57">
+          <div class="shop-portrait transition-shop-portrait">
+            <span aria-hidden="true">◉</span>
+            <i class="shop-lock" data-transition-locked {% if profile.battle_entry_transition_unlocked %}hidden{% endif %}>{{ tr("SHOP_LOCKED") }}</i>
+          </div>
+          <div class="shop-copy">
+            <p class="eyebrow shop-class">{{ tr("SHOP_TRANSITION_KICKER") }}</p>
+            <h2>{{ tr("SHOP_TRANSITION_NAME") }}</h2>
+            <p class="shop-tagline">{{ tr("SHOP_TRANSITION_DESCRIPTION") }}</p>
+            <div class="shop-actions">
+              <span class="shop-price">◈ {{ transition_price }}</span>
+              <button class="shop-buy" type="button" data-transition-buy
+                      {% if profile.battle_entry_transition_unlocked %}hidden{% endif %}>{{ tr("SHOP_BUY") }}</button>
+              <span class="shop-owned" data-transition-owned
+                    {% if not profile.battle_entry_transition_unlocked %}hidden{% endif %}>{{ tr("SHOP_OWNED") }}</span>
+            </div>
+          </div>
+        </article>
+        <article class="shop-card transition-shop-card road-transition-shop-card{% if profile.battle_entry_road_unlocked %} owned{% else %} locked{% endif %}"
+                 data-road-transition-shop-card data-price="{{ road_transition_price }}"
+                 style="--hero-main:#ff668a;--hero-light:#ffd6e0;--hero-dark:#70213b">
+          <div class="shop-portrait transition-shop-portrait road-transition-shop-portrait">
+            <span aria-hidden="true">➤</span>
+            <i class="shop-lock" data-transition-locked {% if profile.battle_entry_road_unlocked %}hidden{% endif %}>{{ tr("SHOP_LOCKED") }}</i>
+          </div>
+          <div class="shop-copy">
+            <p class="eyebrow shop-class">{{ tr("SHOP_TRANSITION_KICKER") }}</p>
+            <h2>{{ tr("SHOP_ROAD_TRANSITION_NAME") }}</h2>
+            <p class="shop-tagline">{{ tr("SHOP_ROAD_TRANSITION_DESCRIPTION") }}</p>
+            <div class="shop-actions">
+              <span class="shop-price">◈ {{ road_transition_price }}</span>
+              <button class="shop-buy" type="button" data-transition-buy
+                      {% if profile.battle_entry_road_unlocked %}hidden{% endif %}>{{ tr("SHOP_BUY") }}</button>
+              <span class="shop-owned" data-transition-owned
+                    {% if not profile.battle_entry_road_unlocked %}hidden{% endif %}>{{ tr("SHOP_OWNED") }}</span>
+            </div>
+          </div>
+        </article>
+      </div>
     </section>
   </main>
+
+  <nav class="shop-bottom-menu" aria-label="{{ tr('SHOP_TITLE') }}">
+    <button type="button" data-shop-tab="heroes" aria-pressed="true">
+      <span aria-hidden="true">♟</span>{{ tr("SHOP_HEROES_TAB") }}
+    </button>
+    <button type="button" data-shop-tab="effects" aria-pressed="false">
+      <span aria-hidden="true">◉</span>{{ tr("SHOP_EFFECTS_TAB") }}
+    </button>
+  </nav>
 
   <div class="shop-toast" id="shop-toast" role="status" aria-live="polite"></div>
   <footer><span>{{ tr("FOOTER") }}</span><span>{{ tr("SLOGAN") }}</span></footer>
@@ -62,7 +119,9 @@
     window.SHOP_STATE = {
       coins: {{ profile.coins }},
       infinite_coins: {{ profile.infinite_coins|tojson }},
-      unlocked_heroes: {{ profile.unlocked_heroes|tojson }}
+      unlocked_heroes: {{ profile.unlocked_heroes|tojson }},
+      battle_entry_transition_unlocked: {{ profile.battle_entry_transition_unlocked|tojson }},
+      battle_entry_road_unlocked: {{ profile.battle_entry_road_unlocked|tojson }}
     };
     window.SHOP_STRINGS = {
       buy: {{ tr("SHOP_BUY")|tojson }},
@@ -71,6 +130,8 @@
       select: {{ tr("SHOP_ENTER_SELECT")|tojson }},
       not_enough: {{ tr("SHOP_NOT_ENOUGH")|tojson }},
       purchased: {{ tr("SHOP_PURCHASED")|tojson }},
+      transition_name: {{ tr("SHOP_TRANSITION_NAME")|tojson }},
+      road_transition_name: {{ tr("SHOP_ROAD_TRANSITION_NAME")|tojson }},
       failed: {{ tr("SHOP_FAILED")|tojson }}
     };
   </script>

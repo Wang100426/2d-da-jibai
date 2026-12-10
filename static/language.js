@@ -5,6 +5,18 @@ const SETTINGS_COPY = {
     appearance: "外观",
     glass: "毛玻璃模式",
     glassHint: "为卡片和面板启用半透明模糊效果",
+    loadingPage: "加载页面",
+    loadingHint: "左右滑动浏览并选择你喜欢的战场入场效果",
+    loadingClassic: "经典加载",
+    loadingClassicHint: "使用初代战场加载画面",
+    loadingCircle: "圆环入场",
+    loadingCircleHint: "圆环收缩后扩张，揭开战场",
+    loadingRoad: "道路追击",
+    loadingRoadHint: "英雄沿道路追击怪物，并在最后冲刺击杀",
+    loadingSelected: "选择已保存",
+    loadingLocked: "入场特效尚未解锁",
+    loadingError: "设置保存失败，请重试",
+    shop: "前往商店",
     audio: "声音",
     volume: "音量",
     language: "语言",
@@ -16,6 +28,18 @@ const SETTINGS_COPY = {
     appearance: "Appearance",
     glass: "Glass mode",
     glassHint: "Use translucent blur on cards and panels",
+    loadingPage: "Loading screen",
+    loadingHint: "Swipe horizontally to browse and choose a battlefield entrance",
+    loadingClassic: "Classic",
+    loadingClassicHint: "Use the original battlefield loading screen",
+    loadingCircle: "Circular entry",
+    loadingCircleHint: "A shrinking ring expands to reveal the battlefield",
+    loadingRoad: "Road Chase",
+    loadingRoadHint: "Your hero chases a monster and dashes in for the final hit",
+    loadingSelected: "Selection saved",
+    loadingLocked: "No entry effects are unlocked yet",
+    loadingError: "Could not save this setting. Please try again.",
+    shop: "Open shop",
     audio: "Audio",
     volume: "Volume",
     language: "Language",
@@ -27,6 +51,18 @@ const SETTINGS_COPY = {
     appearance: "外観",
     glass: "すりガラスモード",
     glassHint: "カードとパネルに半透明のぼかしを適用",
+    loadingPage: "ロード画面",
+    loadingHint: "左右にスワイプして戦場への入場演出を選択",
+    loadingClassic: "クラシック",
+    loadingClassicHint: "初代の戦場ロード画面を使用",
+    loadingCircle: "円形入場",
+    loadingCircleHint: "縮んだ円が広がり戦場を表示",
+    loadingRoad: "ロードチェイス",
+    loadingRoadHint: "英雄が道で怪物を追い、最後に突進して倒す",
+    loadingSelected: "選択を保存しました",
+    loadingLocked: "入場エフェクトはまだ解放されていません",
+    loadingError: "設定を保存できませんでした。再試行してください",
+    shop: "ショップへ",
     audio: "サウンド",
     volume: "音量",
     language: "言語",
@@ -71,13 +107,42 @@ document.head.append(glassStyles);
 
 const settingsStyles = document.createElement("link");
 settingsStyles.rel = "stylesheet";
-settingsStyles.href = "/static/settings.css?v=3.1.0";
+settingsStyles.href = "/static/settings.css?v=3.1.1";
 document.head.append(settingsStyles);
 
 window.GameLanguage = { set: switchLanguage };
 window.GameAppearance = {
   isGlassEnabled: () => document.documentElement.classList.contains("glass-mode"),
   setGlassEnabled: applyGlassMode,
+};
+window.GameBattleEntryTransition = {
+  async load() {
+    const response = await fetch("/api/profile");
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) throw new Error(payload.message || "Profile request failed.");
+    return {
+      unlocked: Boolean(payload.battle_entry_transition_unlocked),
+      enabled: Boolean(payload.battle_entry_transition_enabled),
+      roadUnlocked: Boolean(payload.battle_entry_road_unlocked),
+      selectedEffect: payload.battle_entry_selected_effect,
+    };
+  },
+  async set(enabled) {
+    const effect = typeof enabled === "boolean" ? (enabled ? "circle" : "classic") : enabled;
+    const response = await fetch("/api/settings/battle-entry-transition", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ effect }),
+    });
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) throw new Error(payload.message || "Setting request failed.");
+    return {
+      unlocked: Boolean(payload.battle_entry_transition_unlocked),
+      enabled: Boolean(payload.battle_entry_transition_enabled),
+      roadUnlocked: Boolean(payload.battle_entry_road_unlocked),
+      selectedEffect: payload.battle_entry_selected_effect,
+    };
+  },
 };
 
 function addSettingsDialog() {
@@ -105,6 +170,42 @@ function addSettingsDialog() {
       </label>
     </section>
     <section class="game-settings-section">
+      <h3>${copy.loadingPage}</h3>
+      <p class="loading-choice-hint">${copy.loadingHint}</p>
+      <div class="loading-choice-list" role="group" aria-label="${copy.loadingPage}">
+        <button class="loading-choice" type="button" data-loading-choice="classic" aria-pressed="true">
+          <span class="loading-choice-preview loading-preview-classic">
+            <img src="/static/game_loading_1.png" alt="">
+            <i>${copy.loadingClassic}</i>
+          </span>
+          <b>${copy.loadingClassic}</b><small>${copy.loadingClassicHint}</small>
+        </button>
+        <button class="loading-choice" type="button" data-loading-choice="circle" aria-pressed="false" disabled>
+          <span class="loading-choice-preview loading-preview-circle">
+            <img src="/static/game_loading_1.png" alt="">
+            <i class="loading-preview-ring" aria-hidden="true"></i>
+            <i class="loading-preview-arc" aria-hidden="true"></i>
+            <i class="loading-preview-label">${copy.loadingCircle}</i>
+          </span>
+          <b>${copy.loadingCircle}</b><small>${copy.loadingCircleHint}</small>
+        </button>
+        <button class="loading-choice" type="button" data-loading-choice="road" aria-pressed="false" disabled>
+          <span class="loading-choice-preview loading-preview-road">
+            <img src="/static/game_loading_1.png" alt="">
+            <i class="loading-preview-road-lane" aria-hidden="true"></i>
+            <i class="loading-preview-road-hero" aria-hidden="true">◆</i>
+            <i class="loading-preview-road-enemy" aria-hidden="true">✦</i>
+            <i class="loading-preview-label">${copy.loadingRoad}</i>
+          </span>
+          <b>${copy.loadingRoad}</b><small>${copy.loadingRoadHint}</small>
+        </button>
+      </div>
+      <p class="loading-choice-status" id="game-loading-choice-status"
+         data-selected-hint="${copy.loadingSelected}" data-locked-hint="${copy.loadingLocked}"
+         data-error-hint="${copy.loadingError}">${copy.loadingLocked}</p>
+      <a class="settings-shop-link" id="game-loading-choice-shop-link" href="/shop#effects">${copy.shop} ›</a>
+    </section>
+    <section class="game-settings-section">
       <h3>${copy.language}</h3>
       <label class="setting-row language-row" for="game-language-select">
         <span><b>${copy.language}</b><small>${copy.languageHint}</small></span>
@@ -120,6 +221,61 @@ function addSettingsDialog() {
   const glassToggle = dialog.querySelector("#game-glass-mode-toggle");
   glassToggle.checked = window.GameAppearance.isGlassEnabled();
   glassToggle.addEventListener("change", () => window.GameAppearance.setGlassEnabled(glassToggle.checked));
+
+  const loadingChoices = Array.from(dialog.querySelectorAll("[data-loading-choice]"));
+  const loadingStatus = dialog.querySelector("#game-loading-choice-status");
+  const loadingShopLink = dialog.querySelector("#game-loading-choice-shop-link");
+  let transitionOwned = false;
+  let roadTransitionOwned = false;
+  let selectedEffect = "classic";
+  let savingChoice = false;
+  const renderLoadingChoices = (statusText) => {
+    const anyEffectOwned = transitionOwned || roadTransitionOwned;
+    loadingChoices.forEach((choice) => {
+      const effect = choice.dataset.loadingChoice;
+      const selected = effect === selectedEffect;
+      const owned = effect === "classic" || (effect === "circle" && transitionOwned) || (effect === "road" && roadTransitionOwned);
+      choice.disabled = savingChoice || !owned;
+      choice.setAttribute("aria-pressed", String(selected));
+      choice.classList.toggle("selected", selected);
+    });
+    loadingStatus.textContent = statusText || (anyEffectOwned ? copy.loadingSelected : copy.loadingLocked);
+    loadingShopLink.hidden = anyEffectOwned;
+  };
+  window.GameBattleEntryTransition.load().then((state) => {
+    transitionOwned = state.unlocked;
+    roadTransitionOwned = state.roadUnlocked;
+    selectedEffect = state.selectedEffect || (state.enabled ? "circle" : "classic");
+    renderLoadingChoices();
+  }).catch((error) => {
+    transitionOwned = false;
+    roadTransitionOwned = false;
+    selectedEffect = "classic";
+    renderLoadingChoices(copy.loadingError);
+    console.warn("Could not load the battle entry transition setting.", error);
+  });
+  loadingChoices.forEach((choice) => {
+    choice.addEventListener("click", () => {
+      const requested = choice.dataset.loadingChoice;
+      const owned = requested === "classic" || (requested === "circle" && transitionOwned) || (requested === "road" && roadTransitionOwned);
+      if (savingChoice || requested === selectedEffect || !owned) return;
+      const previous = selectedEffect;
+      savingChoice = true;
+      renderLoadingChoices();
+      window.GameBattleEntryTransition.set(requested).then((state) => {
+        transitionOwned = state.unlocked;
+        roadTransitionOwned = state.roadUnlocked;
+        selectedEffect = state.selectedEffect || (state.enabled ? "circle" : "classic");
+        savingChoice = false;
+        renderLoadingChoices();
+      }).catch((error) => {
+        selectedEffect = previous;
+        savingChoice = false;
+        renderLoadingChoices(copy.loadingError);
+        console.warn("Could not save the battle entry transition setting.", error);
+      });
+    });
+  });
 
   const volumeRange = dialog.querySelector("#game-volume-range");
   const volumeValue = dialog.querySelector("#game-volume-value");

@@ -12,6 +12,8 @@ interface ShopState {
   coins: number;
   infinite_coins: boolean;
   unlocked_heroes: string[];
+  battle_entry_transition_unlocked: boolean;
+  battle_entry_road_unlocked: boolean;
 }
 
 interface ShopStrings {
@@ -21,6 +23,8 @@ interface ShopStrings {
   select: string;
   not_enough: string;
   purchased: string;
+  transition_name: string;
+  road_transition_name: string;
   failed: string;
 }
 
@@ -28,12 +32,16 @@ interface ShopResponse extends Partial<ShopState> {
   ok?: boolean;
   message?: string;
   reason?: string;
+  battle_entry_transition_unlocked?: boolean;
+  battle_entry_road_unlocked?: boolean;
 }
 
 const shopState: ShopState = (window as Window & Partial<{ SHOP_STATE: ShopState }>).SHOP_STATE || {
   coins: 0,
   infinite_coins: false,
   unlocked_heroes: [],
+  battle_entry_transition_unlocked: false,
+  battle_entry_road_unlocked: false,
 };
 const shopStrings: ShopStrings = (window as Window & Partial<{ SHOP_STRINGS: ShopStrings }>).SHOP_STRINGS || {
   buy: "BUY",
@@ -42,11 +50,17 @@ const shopStrings: ShopStrings = (window as Window & Partial<{ SHOP_STRINGS: Sho
   select: "SELECT",
   not_enough: "Not enough coins",
   purchased: "Purchased",
+  transition_name: "Circular Entry",
+  road_transition_name: "Road Chase",
   failed: "Purchase failed",
 };
 
 const coinLabels = [...document.querySelectorAll<HTMLElement>("[data-coin-balance]")];
 const shopCards = [...document.querySelectorAll<HTMLElement>("[data-shop-card]")];
+const transitionShopCard = document.querySelector<HTMLElement>("[data-transition-shop-card]");
+const roadTransitionShopCard = document.querySelector<HTMLElement>("[data-road-transition-shop-card]");
+const shopTabs = [...document.querySelectorAll<HTMLButtonElement>("[data-shop-tab]")];
+const shopPages = [...document.querySelectorAll<HTMLElement>("[data-shop-page]")];
 const shopToast = document.getElementById("shop-toast");
 
 function formatCoins(value: number): string {
@@ -57,6 +71,12 @@ function applyState(payload: ShopResponse): void {
   if (typeof payload.coins === "number") shopState.coins = payload.coins;
   if (typeof payload.infinite_coins === "boolean") shopState.infinite_coins = payload.infinite_coins;
   if (Array.isArray(payload.unlocked_heroes)) shopState.unlocked_heroes = payload.unlocked_heroes;
+  if (typeof payload.battle_entry_transition_unlocked === "boolean") {
+    shopState.battle_entry_transition_unlocked = payload.battle_entry_transition_unlocked;
+  }
+  if (typeof payload.battle_entry_road_unlocked === "boolean") {
+    shopState.battle_entry_road_unlocked = payload.battle_entry_road_unlocked;
+  }
   coinLabels.forEach((label) => {
     const next = formatCoins(shopState.coins);
     if (label.textContent !== next) label.textContent = next;
@@ -78,6 +98,15 @@ function showShopToast(message: string, kind: "success" | "warning"): void {
 }
 let shopToastTimer = 0;
 
+function showShopPage(page: "heroes" | "effects"): void {
+  shopPages.forEach((panel) => {
+    const active = panel.dataset.shopPage === page;
+    panel.hidden = !active;
+    panel.classList.toggle("is-active", active);
+  });
+  shopTabs.forEach((tab) => tab.setAttribute("aria-pressed", String(tab.dataset.shopTab === page)));
+}
+
 /** 已解锁的卡片换成「已解锁 + 去选人」，未解锁的按余额决定能不能点。 */
 function refreshCards(): void {
   shopCards.forEach((card) => {
@@ -98,6 +127,29 @@ function refreshCards(): void {
     button.textContent = `${shopStrings.buy} · ◈ ${price}`;
     button.title = button.disabled ? shopStrings.not_enough : shopStrings.buy;
   });
+  refreshEntryCard(transitionShopCard, "battle_entry_transition_unlocked");
+  refreshEntryCard(roadTransitionShopCard, "battle_entry_road_unlocked");
+}
+
+function refreshEntryCard(
+  card: HTMLElement | null,
+  unlockedField: "battle_entry_transition_unlocked" | "battle_entry_road_unlocked",
+): void {
+  if (!card) return;
+  const owned = shopState[unlockedField];
+  const price = Number(card.dataset.price || "0");
+  card.classList.toggle("locked", !owned);
+  card.classList.toggle("owned", owned);
+  const lockedLabel = card.querySelector<HTMLElement>("[data-transition-locked]");
+  const ownedLabel = card.querySelector<HTMLElement>("[data-transition-owned]");
+  const button = card.querySelector<HTMLButtonElement>("[data-transition-buy]");
+  if (lockedLabel) lockedLabel.hidden = owned;
+  if (ownedLabel) ownedLabel.hidden = !owned;
+  if (!button) return;
+  button.hidden = owned;
+  button.disabled = !shopState.infinite_coins && shopState.coins < price;
+  button.textContent = `${shopStrings.buy} · ◈ ${price}`;
+  button.title = button.disabled ? shopStrings.not_enough : shopStrings.buy;
 }
 
 async function buyHero(heroId: string, button: HTMLButtonElement): Promise<void> {
@@ -124,6 +176,31 @@ async function buyHero(heroId: string, button: HTMLButtonElement): Promise<void>
   }
 }
 
+async function buyEntryEffect(
+  effect: "circle" | "road",
+  button: HTMLButtonElement,
+): Promise<void> {
+  button.disabled = true;
+  try {
+    const endpoint = effect === "circle"
+      ? "/api/shop/buy-transition"
+      : "/api/shop/buy-road-transition";
+    const response = await fetch(endpoint, { method: "POST" });
+    const payload = (await response.json()) as ShopResponse;
+    applyState(payload);
+    if (payload.ok) {
+      const name = effect === "circle" ? shopStrings.transition_name : shopStrings.road_transition_name;
+      showShopToast(`${shopStrings.purchased} · ${name}`, "success");
+    } else {
+      showShopToast(payload.reason === "poor" ? shopStrings.not_enough : payload.message || shopStrings.failed, "warning");
+    }
+  } catch {
+    showShopToast(shopStrings.failed, "warning");
+  } finally {
+    refreshCards();
+  }
+}
+
 shopCards.forEach((card) => {
   const button = card.querySelector<HTMLButtonElement>("[data-buy]");
   if (!button) return;
@@ -134,5 +211,21 @@ shopCards.forEach((card) => {
   });
 });
 
+transitionShopCard?.querySelector<HTMLButtonElement>("[data-transition-buy]")?.addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  if (button instanceof HTMLButtonElement) void buyEntryEffect("circle", button);
+});
+roadTransitionShopCard?.querySelector<HTMLButtonElement>("[data-transition-buy]")?.addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  if (button instanceof HTMLButtonElement) void buyEntryEffect("road", button);
+});
+shopTabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const page = tab.dataset.shopTab;
+    if (page === "heroes" || page === "effects") showShopPage(page);
+  });
+});
+
 applyState({});
 refreshCards();
+showShopPage(window.location.hash === "#effects" ? "effects" : "heroes");

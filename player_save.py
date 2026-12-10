@@ -7,13 +7,17 @@
 
 存档结构：
     {
-      "version": 3,
+      "version": 5,
       "username": "",             # 玩家在本地与联机中使用的名称
       "coins": 0,                 # 当前金币
       "infinite_coins": false,    # 测试存档：金币无限，购买不扣钱
       "unlocked_heroes": [],      # 额外解锁的英雄（免费英雄恒解锁，不入档）
       "equipment_inventory": [],  # 已拥有的装备列表
       "equipment_loadout": {},    # 当前装配的装备 {slot: equipment_id}
+      "battle_entry_transition_unlocked": false, # 是否永久解锁战场圆形入场动画
+      "battle_entry_transition_enabled": false,  # 是否启用战场圆形入场动画
+      "battle_entry_road_unlocked": false, # 是否永久解锁道路追击入场动画
+      "battle_entry_selected_effect": "classic", # 当前入场动画
       "settled_runs": []          # 已结算的对局编号（同一局只发一次金币）
     }
 """
@@ -56,7 +60,9 @@ def current_scope() -> str:
     """当前生效的存档身份；空字符串表示本地单文件档。"""
     return _ACTIVE_SCOPE.get()
 
-SAVE_VERSION = 3
+SAVE_VERSION = 5
+BATTLE_ENTRY_TRANSITION_PRICE = 1500
+BATTLE_ENTRY_ROAD_PRICE = 1500
 # 结算公式：通过波次 × 10 + 击杀数 × 1，单局上限 500。
 COINS_PER_WAVE = 10
 COINS_PER_KILL = 1
@@ -189,6 +195,10 @@ def default_profile() -> dict:
         "unlocked_heroes": [],
         "equipment_inventory": [],
         "equipment_loadout": {slot: None for slot in EQUIPMENT_SLOTS},
+        "battle_entry_transition_unlocked": False,
+        "battle_entry_transition_enabled": False,
+        "battle_entry_road_unlocked": False,
+        "battle_entry_selected_effect": "classic",
         "settled_runs": [],
         "story": default_story_state(),
     }
@@ -227,6 +237,17 @@ def _normalized(raw) -> dict:
         coins = 0
     profile["coins"] = min(MAX_COINS, int(coins))
     profile["infinite_coins"] = infinite
+    profile["battle_entry_transition_unlocked"] = _truthy(raw.get("battle_entry_transition_unlocked"))
+    profile["battle_entry_road_unlocked"] = _truthy(raw.get("battle_entry_road_unlocked"))
+    selected_effect = raw.get("battle_entry_selected_effect")
+    if not isinstance(selected_effect, str) or selected_effect not in {"classic", "circle", "road"}:
+        selected_effect = "circle" if _truthy(raw.get("battle_entry_transition_enabled")) else "classic"
+    if selected_effect == "circle" and not profile["battle_entry_transition_unlocked"]:
+        selected_effect = "classic"
+    if selected_effect == "road" and not profile["battle_entry_road_unlocked"]:
+        selected_effect = "classic"
+    profile["battle_entry_selected_effect"] = selected_effect
+    profile["battle_entry_transition_enabled"] = selected_effect == "circle"
     unlocked = raw.get("unlocked_heroes")
     if isinstance(unlocked, list):
         seen = []
@@ -405,6 +426,63 @@ def purchase(hero_id: str, price: int) -> dict:
             "coins": profile["coins"],
             "infinite_coins": profile["infinite_coins"],
         }
+
+
+def purchase_battle_entry_transition() -> dict:
+    """购买一次性战场入场动画解锁。"""
+    return _purchase_battle_entry_effect("circle")
+
+
+def purchase_battle_entry_road() -> dict:
+    """购买一次性道路追击入场动画解锁。"""
+    return _purchase_battle_entry_effect("road")
+
+
+def _purchase_battle_entry_effect(effect: str) -> dict:
+    unlock_field = {
+        "circle": "battle_entry_transition_unlocked",
+        "road": "battle_entry_road_unlocked",
+    }.get(effect)
+    if unlock_field is None:
+        raise ValueError("未知的入场动画。")
+    price = BATTLE_ENTRY_TRANSITION_PRICE if effect == "circle" else BATTLE_ENTRY_ROAD_PRICE
+    with _LOCK:
+        profile = load()
+        if profile[unlock_field]:
+            return {"ok": True, "reason": "owned", "coins": profile["coins"],
+                    "infinite_coins": profile["infinite_coins"]}
+        if not profile["infinite_coins"] and profile["coins"] < price:
+            return {"ok": False, "reason": "poor", "coins": profile["coins"],
+                    "infinite_coins": profile["infinite_coins"]}
+        if not profile["infinite_coins"]:
+            profile["coins"] -= price
+        profile[unlock_field] = True
+        write(profile)
+        return {"ok": True, "reason": "", "coins": profile["coins"],
+                "infinite_coins": profile["infinite_coins"]}
+
+
+def set_battle_entry_effect(effect: str) -> dict:
+    """保存入场动画偏好；未购买的效果不能启用。"""
+    if not isinstance(effect, str) or effect not in {"classic", "circle", "road"}:
+        raise ValueError("入场动画选择无效。")
+    with _LOCK:
+        profile = load()
+        if effect == "circle" and not profile["battle_entry_transition_unlocked"]:
+            raise PermissionError("请先在商店解锁圆环入场动画。")
+        if effect == "road" and not profile["battle_entry_road_unlocked"]:
+            raise PermissionError("请先在商店解锁道路追击入场动画。")
+        profile["battle_entry_selected_effect"] = effect
+        profile["battle_entry_transition_enabled"] = effect == "circle"
+        write(profile)
+        return profile
+
+
+def set_battle_entry_transition_enabled(enabled: bool) -> dict:
+    """兼容旧版圆环布尔设置接口。"""
+    if not isinstance(enabled, bool):
+        raise ValueError("动画开关必须是布尔值。")
+    return set_battle_entry_effect("circle" if enabled else "classic")
 
 
 def reset() -> dict:

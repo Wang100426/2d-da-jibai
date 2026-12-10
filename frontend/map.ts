@@ -1437,6 +1437,7 @@ let skillExperienceLevel = 1;
 let skillExperienceThreshold = 60;
 let pendingSkillChoices = 0;
 let runEnded = false;
+let deathEffectStartedAt = 0;
 let duelRound = 1;
 let duelPlayerScore = 0;
 let duelBotScore = 0;
@@ -1646,13 +1647,20 @@ const pauseOverlay = document.querySelector<HTMLElement>("#pause-overlay");
 const pauseToggle = document.querySelector<HTMLButtonElement>("#pause-toggle");
 const pauseStats = document.querySelector<HTMLElement>("#pause-stats");
 const pauseUpgradeList = document.querySelector<HTMLElement>("#pause-upgrade-list");
+const pauseHeroUpgradeList = document.querySelector<HTMLElement>("#pause-hero-upgrade-list");
 const pauseUpgradeSection = document.querySelector<HTMLElement>("#pause-upgrade-section");
 const resumeRunButton = document.querySelector<HTMLButtonElement>("#resume-run");
 let pauseAnimationFrame = 0;
 const runLevelLabel = requireElement<HTMLElement>("#run-level");
 const runOverOverlay = requireElement<HTMLElement>("#run-over-overlay");
+const runOverTitle = requireElement<HTMLElement>("#run-over-title");
+const runOverDescription = requireElement<HTMLElement>("#run-over-description");
+const runDeathDescription = requireElement<HTMLElement>("#run-death-description");
+const runOverHome = requireElement<HTMLAnchorElement>("#run-over-home");
 const finalWaveLabel = requireElement<HTMLElement>("#final-wave");
 const runOverCoins = document.querySelector<HTMLElement>("#run-over-coins");
+const runKillStats = document.querySelector<HTMLElement>("#run-kill-stats");
+const runKillList = document.querySelector<HTMLUListElement>("#run-kill-list");
 const retryRunButton = requireElement<HTMLButtonElement>("#retry-run");
 const duelUpgradeOverlay = document.querySelector<HTMLElement>("#duel-upgrade-overlay");
 const duelUpgradeTitle = document.querySelector<HTMLElement>("#duel-upgrade-title");
@@ -2367,6 +2375,7 @@ const heroUpgradePool: Record<string, UpgradeChoice[]> = {
 
 /** 本局已选的专属卡（每张只能选一次）。 */
 const selectedUpgradeIds = new Set<string>();
+const selectedUpgradeCounts = new Map<string, number>();
 /** 血月死神卡牌驱动的技能覆写值。 */
 let bloodExecuteCostRatio: number | undefined;
 let bloodExecuteRatioScale = 1;
@@ -2552,6 +2561,7 @@ function getAvailableUpgrades(excludeCoolant = false): UpgradeChoice[] {
 
 function pickUpgrade(choice: UpgradeChoice): void {
   choice.apply();
+  selectedUpgradeCounts.set(choice.id, (selectedUpgradeCounts.get(choice.id) || 0) + 1);
   if (choice.once) selectedUpgradeIds.add(choice.id);
 }
 
@@ -2996,7 +3006,7 @@ function finishStoryBattle(result: "win" | "lose"): void {
   }, 260);
 }
 
-function finishRun(): void {
+function finishRun(deathCause?: string): void {
   // 死亡之歌：消耗一次充能后免死，最大生命值当前值与后续增长都永久翻倍。
   if (deathSongCharges > 0 && !runEnded) {
     deathSongCharges -= 1;
@@ -3028,8 +3038,19 @@ function finishRun(): void {
   runEnded = true;
   keys.clear();
   touchKeys.clear();
+  deathEffectStartedAt = performance.now();
   finalWaveLabel.textContent = String(wave);
   waveSubtitle.textContent = tx("探索者已被击败");
+  runOverTitle.textContent = locale.ui.RUN_ENDED || "游戏结束";
+  runOverDescription.hidden = true;
+  runDeathDescription.textContent = (locale.ui.RUN_DEATH_WAVE_REASON || "你在第{wave}波，{cause}")
+    .replace("{wave}", String(wave))
+    .replace("{cause}", deathCause || locale.ui.RUN_DEATH_MAP || "被场地效果击败了");
+  runDeathDescription.hidden = false;
+  renderRunKillBreakdown();
+  runOverHome.href = "/";
+  runOverHome.textContent = locale.ui.BACK_HOME || "返回首页";
+  runOverOverlay.classList.add("is-death-screen");
   runOverOverlay.hidden = false;
   settleRunCoins();
 }
@@ -3039,11 +3060,52 @@ function finishRun(): void {
 const runId = `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 /** 本局累计击杀数：金币 = 到达波次 × 10 + 击杀 × 1（上限由服务端限制）。 */
 let runKills = 0;
+type RunKillCategory = "grunt" | "runner" | "brute" | "doctor" | "anesthetist" | "gymRusher";
+const runKillBreakdown: Record<RunKillCategory, number> = {
+  grunt: 0,
+  runner: 0,
+  brute: 0,
+  doctor: 0,
+  anesthetist: 0,
+  gymRusher: 0,
+};
 let coinsSettled = false;
 
 /** 人机对抗、联机与剧情战斗都不结算肉鸽金币（剧情奖励走 /api/story/reward）。 */
 function coinSettlementEnabled(): boolean {
   return !config.duel && !config.multiplayer && !storyBattle;
+}
+
+function renderRunKillBreakdown(): void {
+  if (!runKillStats || !runKillList) return;
+  const labelKeys: Record<RunKillCategory, string> = {
+    grunt: "RUN_KILL_GRUNT",
+    runner: "RUN_KILL_RUNNER",
+    brute: "RUN_KILL_BRUTE",
+    doctor: "RUN_KILL_DOCTOR",
+    anesthetist: "RUN_KILL_ANESTHETIST",
+    gymRusher: "RUN_KILL_GYM_RUSHER",
+  };
+  runKillList.replaceChildren();
+  const entries = Object.entries(runKillBreakdown) as [RunKillCategory, number][];
+  const killed = entries.filter(([, count]) => count > 0);
+  if (!killed.length) {
+    const empty = document.createElement("li");
+    empty.className = "run-kill-empty";
+    empty.textContent = locale.ui.RUN_KILLS_EMPTY || "本局没有击杀怪物";
+    runKillList.append(empty);
+  } else {
+    killed.forEach(([category, count]) => {
+      const row = document.createElement("li");
+      const label = document.createElement("span");
+      const value = document.createElement("b");
+      label.textContent = locale.ui[labelKeys[category]] || category;
+      value.textContent = String(count);
+      row.append(label, value);
+      runKillList.append(row);
+    });
+  }
+  runKillStats.hidden = false;
 }
 
 function finishOnlineDuel(won: boolean): void {
@@ -3353,21 +3415,35 @@ function renderPauseStats(): void {
     }),
   );
   if (pauseUpgradeList) {
-    const picked = [...selectedUpgradeIds]
-      .map((id) => [...upgradePool, ...(heroUpgradePool[config.heroId] || [])].find((card) => card.id === id))
-      .filter((card): card is UpgradeChoice => !!card);
-    pauseUpgradeList.replaceChildren(
-      ...picked.map((card) => {
+    const allChoices = [...upgradePool, ...(heroUpgradePool[config.heroId] || [])];
+    const picked = [...selectedUpgradeCounts.entries()]
+      .map(([id, count]) => ({
+        card: allChoices.find((choice) => choice.id === id),
+        count,
+      }))
+      .filter((entry): entry is { card: UpgradeChoice; count: number } => !!entry.card);
+    const renderChoices = (
+      entries: typeof picked,
+      list: HTMLElement | null,
+    ): void => {
+      if (!list) return;
+      list.replaceChildren(...entries.map(({ card, count }) => {
         const item = document.createElement("div");
         item.className = "pause-upgrade-item";
         const name = document.createElement("b");
         name.textContent = card.name;
+        const countLabel = document.createElement("i");
+        countLabel.className = "pause-upgrade-count";
+        countLabel.textContent = `×${count}`;
+        name.append(countLabel);
         const desc = document.createElement("span");
         desc.textContent = card.description;
         item.append(name, desc);
         return item;
-      }),
-    );
+      }));
+    };
+    renderChoices(picked.filter(({ card }) => !card.heroId), pauseUpgradeList);
+    renderChoices(picked.filter(({ card }) => !!card.heroId), pauseHeroUpgradeList);
     if (pauseUpgradeSection) pauseUpgradeSection.hidden = picked.length === 0;
   }
 }
@@ -5460,7 +5536,7 @@ function updateStationTrains(dt: number): void {
     if (train.hitCooldown === 0 && circleHitsRect(player.x, player.y, player.radius, rect)) {
       train.hitCooldown = 1.2;
       const damage = 70 + Math.min(50, wave * 4);
-      if (applyPlayerDamage(damage)) {
+      if (applyPlayerDamage(damage, undefined, locale.ui.RUN_DEATH_TRAIN)) {
         knockPlayerFromTrain(train);
         addFloatingText(player.x, player.y - 54, t("event.train_damage", { damage }), "#ffd166");
         showToast(tx(t("event.train_hit", { damage })), "warning");
@@ -5613,7 +5689,7 @@ function finishTornadoLift(target: CombatTarget, tornadoX: number, tornadoY: num
     invulnerableTimer = 0;
     delete statusEffects["无敌"];
     delete statusEffects["眩晕"];
-    if (applyPlayerDamage(damage)) {
+    if (applyPlayerDamage(damage, undefined, locale.ui.RUN_DEATH_TORNADO)) {
       statusEffects["减速"] = Math.max(statusEffects["减速"] || 0, 1);
       addFloatingText(player.x, player.y - 52, t("event.tornado_throw", { damage }), "#d9f6ff");
       showToast(t("event.tornado_throw", { damage }), "warning");
@@ -5786,7 +5862,7 @@ function updateRandomMapEvents(dt: number): void {
     ) {
       car.hitTargets.add("player");
       const damage = 72 + Math.min(42, wave * 4);
-      if (applyPlayerDamage(damage)) {
+      if (applyPlayerDamage(damage, undefined, locale.ui.RUN_DEATH_CAR)) {
         statusEffects["眩晕"] = Math.max(statusEffects["眩晕"] || 0, 2.4);
         addFloatingText(player.x, player.y - 52, t("event.car_stun_label"), "#ffdc63");
         showToast(tx(t("event.car_hit", { damage })), "warning");
@@ -6758,6 +6834,15 @@ function addEnemyLoot(enemy: EnemyUnit, source: "player" | "minion" | "frenzy" =
   enemy.experienceAwarded = true;
   supplies.push({ x: enemy.x, y: enemy.y, type: "energy", collected: false });
   const experience = enemy.anesthetist ? 160 : enemy.kind === "brute" ? 30 : enemy.kind === "runner" ? 18 : 10;
+  if (coinSettlementEnabled()) {
+    runKills += 1;
+    const category: RunKillCategory = enemy.anesthetist
+      ? "anesthetist"
+      : enemy.gymRusher
+        ? "gymRusher"
+        : enemy.kind;
+    runKillBreakdown[category] += 1;
+  }
   registerKill(source === "frenzy" || (enemy.effects["狂舞"] || 0) > 0, source === "minion");
   grantSkillExperience(experience, enemy.x, enemy.y);
 }
@@ -6983,7 +7068,7 @@ function activeDamageMultiplier(): number {
   return Math.max(0.02, multiplier);
 }
 
-function applyPlayerDamage(damage: number, attacker?: EnemyUnit): boolean {
+function applyPlayerDamage(damage: number, attacker?: EnemyUnit, deathCause?: string): boolean {
   if (isGrappleHero() && grappleOnRooftop) return false;
   if (heroPassive.id === "star_energy" && (statusEffects["星环守护"] || 0) > 0 && starGuardCharges > 0) {
     starGuardCharges -= 1;
@@ -7081,7 +7166,7 @@ function applyPlayerDamage(damage: number, attacker?: EnemyUnit): boolean {
   }
   if (playerState.hp <= 0) {
     playerState.hp = 0;
-    finishRun();
+    finishRun(deathCause || (attacker ? locale.ui.RUN_DEATH_MONSTER : locale.ui.RUN_DEATH_MAP));
   } else {
     showToast(
       t("combat.player_damaged", {
@@ -9780,7 +9865,7 @@ function castBloodExecute(skill: SkillConfig): void {
   addFloatingText(player.x, player.y - 52, `-${cost}`, "#ff4d6d");
   if (playerState.hp <= 0) {
     playerState.hp = 0;
-    finishRun();
+    finishRun(locale.ui.RUN_DEATH_EXECUTE);
   }
   updateHud();
   showToast(t("skill.blood_execute", { cost, damage, hits, seconds: stun }), "warning");
@@ -12651,6 +12736,9 @@ function drawPlayer(): void {
   const speedRatio = Math.min(1, speed / Math.max(1, player.speed));
   const animationTime = performance.now() / 1000;
   const gait = animationTime * (5 + speedRatio * 9);
+  const deathProgress = deathEffectStartedAt > 0
+    ? Math.max(0, Math.min(1, (performance.now() - deathEffectStartedAt) / 1800))
+    : 0;
   const bob = speed > 16 ? Math.sin(gait) * 2.8 * speedRatio : Math.sin(animationTime * 2.2) * 0.7;
   const moveAngle = Math.atan2(movementVelocity.y, movementVelocity.x);
   const facingAngle = Math.atan2(facing.y, facing.x);
@@ -12674,6 +12762,19 @@ function drawPlayer(): void {
   context.restore();
   context.save();
   context.translate(player.x, player.y - lift + bob);
+  if (deathProgress > 0) {
+    context.globalAlpha = 1 - deathProgress;
+    context.rotate(deathProgress * 0.9);
+    context.scale(1 + deathProgress * 0.5, 1 + deathProgress * 0.5);
+    context.save();
+    context.globalAlpha = 0.5 * (1 - deathProgress);
+    context.strokeStyle = heroColors.light;
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(0, 0, player.radius + 10 + deathProgress * 50, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
   drawBastionFieldEffects();
   drawMovementWake();
   context.save();
@@ -12710,6 +12811,7 @@ function drawPlayer(): void {
   context.restore();
   context.save();
   context.fillStyle = "#f1f5f9";
+  context.globalAlpha = 1 - deathProgress;
   context.font = "12px sans-serif";
   context.textAlign = "center";
   context.textBaseline = "middle";
@@ -13394,15 +13496,24 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
       for (let level = 2; level <= tier; level += 1) applySkillTierEffect(skill, level as 2 | 3);
     },
     getMyriadActive(): boolean { return !!grappleMyriad; },
-    spawnEnemy(x: number, y: number, hp: number): void {
+    spawnEnemy(x: number, y: number, hp: number, special?: "anesthetist" | "gymRusher"): void {
       enemies.push({
         id: `test-enemy-${enemies.length}`,
         x, y, hp, maxHp: hp,
         attackTimer: 1, attack: 10, speed: 100,
-        kind: "grunt", weaponType: rollWeaponType(), poisonDamage: 0, poisonTimer: 0,
+        kind: special === "anesthetist" ? "doctor" : special === "gymRusher" ? "brute" : "grunt",
+        anesthetist: special === "anesthetist",
+        gymRusher: special === "gymRusher",
+        weaponType: rollWeaponType(), poisonDamage: 0, poisonTimer: 0,
         effects: {}, experienceAwarded: false,
       });
     },
+    damageEnemy(index: number, damage: number): boolean {
+      const enemy = enemies[index];
+      return enemy ? damageEnemyByNpc(enemy, damage) : false;
+    },
+    getRunKills(): number { return runKills; },
+    getRunKillBreakdown(): Record<RunKillCategory, number> { return { ...runKillBreakdown }; },
     getEnemyPosition(): { x: number; y: number } {
       const enemy = enemies[0];
       return enemy ? { x: enemy.x, y: enemy.y } : { x: 0, y: 0 };
@@ -13429,6 +13540,9 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
       return true;
     },
     getSelectedUpgradeIds(): string[] { return [...selectedUpgradeIds]; },
+    getSelectedUpgradeCounts(): Record<string, number> {
+      return Object.fromEntries(selectedUpgradeCounts.entries());
+    },
     getDeathSongCharges(): number { return deathSongCharges; },
     getMaxHpGrowthMultiplier(): number { return maxHpGrowthMultiplier; },
     getSoulReapedCount(): number { return enemies.filter((enemy) => enemy.soulReaped).length; },
@@ -13598,7 +13712,7 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
     getLastStandDamageTaken(): number { return lastStand?.damageTaken || 0; },
     getMagRailRemaining(): number { return magRailCharge?.remaining || 0; },
     getAllyReduction(): number { return allyDamageReduction; },
-    damagePlayer(damage: number): boolean { return applyPlayerDamage(damage); },
+    damagePlayer(damage: number, deathCause?: string): boolean { return applyPlayerDamage(damage, undefined, deathCause); },
     /* WB3:hook */
     damagePlayerFromEvent(damage: number): boolean {
       return applyEventDamage({ id: "test-player", x: player.x, y: player.y, player: true }, damage);
@@ -13677,6 +13791,7 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
       allyDamageReduction = 0;
       lifestealSuppressionTimer = 0;
       selectedUpgradeIds.clear();
+      selectedUpgradeCounts.clear();
       lifestealCapOverride = undefined;
       playerWeaponType = config.weaponType || rosterById.get(config.heroId)?.weaponType || "MS";
       weaponFxCooldown = 0;

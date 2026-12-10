@@ -19,6 +19,10 @@ class SettingsPageTests(unittest.TestCase):
                 self.assertIn(b'id="glass-mode-toggle"', response.data)
                 self.assertIn(b'id="volume-range"', response.data)
                 self.assertIn(b'id="language-select"', response.data)
+                self.assertIn(b'data-loading-choice="classic"', response.data)
+                self.assertIn(b'data-loading-choice="circle"', response.data)
+                self.assertIn(b'data-loading-choice="road"', response.data)
+                self.assertIn(b'game_loading_1.png', response.data)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
   <link rel="icon" href="{{ url_for('favicon', lang=lang) }}">
   <title>{{ tr("SETTINGS_TITLE") }} · {{ tr("PRODUCT_NAME") }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='settings.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='settings.css', v='3.1.1') }}">
 </head>
 <body class="settings-page">
   <div class="scanlines"></div>
@@ -56,6 +56,60 @@
             <option value="ja">日本語</option>
           </select>
         </label>
+      </div>
+
+      <div class="settings-section">
+        <p class="settings-kicker">04 / {{ tr("SETTINGS_LOADING_PAGE") }}</p>
+        <h2>{{ tr("SETTINGS_LOADING_PAGE") }}</h2>
+        <p class="loading-choice-hint">{{ tr("SETTINGS_LOADING_HINT") }}</p>
+        <div class="loading-choice-list" role="group" aria-label="{{ tr('SETTINGS_LOADING_PAGE') }}">
+          <button class="loading-choice{% if profile.battle_entry_selected_effect == 'classic' %} selected{% endif %}" type="button" data-loading-choice="classic"
+                  aria-pressed="{{ 'true' if profile.battle_entry_selected_effect == 'classic' else 'false' }}">
+            <span class="loading-choice-preview loading-preview-classic">
+              <img src="{{ url_for('static', filename='game_loading_1.png') }}" alt="" loading="lazy">
+              <i>{{ tr("SETTINGS_LOADING_CLASSIC") }}</i>
+            </span>
+            <b>{{ tr("SETTINGS_LOADING_CLASSIC") }}</b>
+            <small>{{ tr("SETTINGS_LOADING_CLASSIC_HINT") }}</small>
+          </button>
+          <button class="loading-choice{% if profile.battle_entry_selected_effect == 'circle' %} selected{% endif %}" type="button" data-loading-choice="circle"
+                  aria-pressed="{{ 'true' if profile.battle_entry_selected_effect == 'circle' else 'false' }}"
+                  {% if not profile.battle_entry_transition_unlocked %}disabled{% endif %}>
+            <span class="loading-choice-preview loading-preview-circle">
+              <img src="{{ url_for('static', filename='game_loading_1.png') }}" alt="" loading="lazy">
+              <i class="loading-preview-ring" aria-hidden="true"></i>
+              <i class="loading-preview-arc" aria-hidden="true"></i>
+              <i class="loading-preview-label">{{ tr("SETTINGS_LOADING_CIRCLE") }}</i>
+              {% if not profile.battle_entry_transition_unlocked %}
+              <i class="loading-choice-lock">{{ tr("SHOP_LOCKED") }}</i>
+              {% endif %}
+            </span>
+            <b>{{ tr("SETTINGS_LOADING_CIRCLE") }}</b>
+            <small>{{ tr("SETTINGS_LOADING_CIRCLE_HINT") }}</small>
+          </button>
+          <button class="loading-choice{% if profile.battle_entry_selected_effect == 'road' %} selected{% endif %}" type="button" data-loading-choice="road"
+                  aria-pressed="{{ 'true' if profile.battle_entry_selected_effect == 'road' else 'false' }}"
+                  {% if not profile.battle_entry_road_unlocked %}disabled{% endif %}>
+            <span class="loading-choice-preview loading-preview-road">
+              <img src="{{ url_for('static', filename='game_loading_1.png') }}" alt="" loading="lazy">
+              <i class="loading-preview-road-lane" aria-hidden="true"></i>
+              <i class="loading-preview-road-hero" aria-hidden="true">◆</i>
+              <i class="loading-preview-road-enemy" aria-hidden="true">✦</i>
+              <i class="loading-preview-label">{{ tr("SETTINGS_LOADING_ROAD") }}</i>
+              {% if not profile.battle_entry_road_unlocked %}
+              <i class="loading-choice-lock">{{ tr("SHOP_LOCKED") }}</i>
+              {% endif %}
+            </span>
+            <b>{{ tr("SETTINGS_LOADING_ROAD") }}</b>
+            <small>{{ tr("SETTINGS_LOADING_ROAD_HINT") }}</small>
+          </button>
+        </div>
+        <p class="loading-choice-status" id="loading-choice-status"
+           data-selected-hint="{{ tr('SETTINGS_LOADING_SELECTED') }}"
+           data-locked-hint="{{ tr('SETTINGS_LOADING_LOCKED') }}"
+           data-error-hint="{{ tr('SETTINGS_LOADING_ERROR') }}">{% if profile.battle_entry_transition_unlocked or profile.battle_entry_road_unlocked %}{{ tr("SETTINGS_LOADING_SELECTED") }}{% else %}{{ tr("SETTINGS_LOADING_LOCKED") }}{% endif %}</p>
+        <a class="settings-shop-link" id="loading-choice-shop-link" href="/shop#effects"
+           {% if profile.battle_entry_transition_unlocked or profile.battle_entry_road_unlocked %}hidden{% endif %}>{{ tr("SHOP_EFFECTS_TAB") }} ›</a>
       </div>
     </section>
   </main>
