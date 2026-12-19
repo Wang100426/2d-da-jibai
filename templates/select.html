@@ -127,6 +127,9 @@
         </div>
         <div class="detail-footer">
           <span><b id="selected-name">{{ default_hero.name }}</b><small>{{ tr("SELECTED") }}</small></span>
+          <button type="button" id="finisher-pick" class="finisher-pick" aria-haspopup="dialog" aria-expanded="false">
+            <small>{{ tr("FINISHER_TITLE") }}</small><b data-finisher-name>{{ tr("FINISHER_NONE") }}</b>
+          </button>
           <a href="/battle?hero={{ default_hero.id }}{% if game_mode == 'duel' %}&amp;mode=duel{% endif %}" id="enter-battle" class="enter-trapezoid">{{ tr("ENTER") }} <b>&gt;&gt;</b></a>
           <a href="/shop" id="enter-shop" class="enter-trapezoid shop-trapezoid" hidden>{{ tr("SHOP_GO") }} <b>◈</b></a>
         </div>
@@ -157,12 +160,41 @@
   </main>
 
   <footer><span>{{ tr("FOOTER") }}</span><span>{{ tr("SLOGAN") }}</span></footer>
+
+  <div class="finisher-modal" id="finisher-modal" role="dialog" aria-modal="true" aria-labelledby="finisher-modal-title" hidden>
+    <div class="finisher-modal-backdrop" data-finisher-close></div>
+    <div class="finisher-modal-panel">
+      <header>
+        <div><h2 id="finisher-modal-title">{{ tr("FINISHER_TITLE") }}</h2><small>{{ tr("FINISHER_SUBTITLE") }}</small></div>
+        <button type="button" class="finisher-modal-close" data-finisher-close aria-label="×">×</button>
+      </header>
+      <div class="finisher-modal-grid" id="finisher-modal-grid">
+        <button type="button" class="finisher-option" data-finisher-id="">
+          <kbd>{{ tr("FINISHER_NONE") }}</kbd>
+          <b>{{ tr("FINISHER_NONE") }}</b>
+          <small>{{ tr("FINISHER_NONE_DESC") }}</small>
+        </button>
+        {% for finisher in finishers %}
+        <button type="button" class="finisher-option" data-finisher-id="{{ finisher.id }}">
+          <kbd>Z</kbd>
+          <b>{{ finisher.name }}</b>
+          <small>{{ finisher.description }}</small>
+          <span>{{ tr("FINISHER_COOLDOWN", s=finisher.cooldown) }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
   <script>
     window.HERO_SELECTION = {{ heroes|tojson }};
     window.WEAPON_TYPES = {{ locale_pack.weapon_types|tojson }};
     window.WEAPON_RELATIONS = {{ weapon_relations|tojson }};
     window.GAME_MODE = {{ game_mode|tojson }};
     window.SELECT_TIER_LABELS = {{ {"2": tr("TIER_TAG", n=2), "3": tr("TIER_TAG", n=3)}|tojson }};
+    window.FINISHER_LIST = {{ finishers|tojson }};
+    window.FINISHER_COOLDOWN = {{ finisher_cooldown|tojson }};
+    window.FINISHER_LABELS = {{ finisher_labels|tojson }};
   </script>
   <script src="{{ url_for('static', filename='audio.js') }}"></script>
   <script src="{{ url_for('static', filename='select.js') }}"></script>

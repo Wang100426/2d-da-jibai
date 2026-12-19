@@ -1076,3 +1076,29 @@ body.leaving *{pointer-events:none}
   .select-page .weapon-guide-card dt{min-width:22px;font-size:8px}
   .select-page .weapon-guide-card dd{font-size:8px}
 }
+
+/* ===== 击败技：选人页弹窗 ===== */
+.finisher-pick{min-width:112px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 12px;background:#151b2b;border:1px solid #3a4260;color:#c7d0e4;cursor:pointer;transition:border-color .15s,background .15s}
+.finisher-pick:hover{border-color:#49e6e0;background:#1a2438}
+.finisher-pick.has-finisher{border-color:#ffd166;background:#241e10}
+.finisher-pick small{color:#7f88a1;font-size:9px}
+.finisher-pick b{font-size:12px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.finisher-pick.has-finisher b{color:#ffd166}
+.finisher-modal{position:fixed;z-index:30;inset:0;display:flex;align-items:center;justify-content:center}
+.finisher-modal[hidden]{display:none}
+.finisher-modal-backdrop{position:absolute;inset:0;background:rgba(4,7,14,.78);backdrop-filter:blur(3px)}
+.finisher-modal-panel{position:relative;width:min(720px,92vw);max-height:86vh;overflow-y:auto;padding:22px 24px;background:#0e1320;border:1px solid #3a4260;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+.finisher-modal-panel header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.finisher-modal-panel h2{margin:0;color:#49e6e0;font:700 18px 'Chakra Petch','Noto Sans SC',sans-serif;letter-spacing:2px}
+.finisher-modal-panel header small{display:block;margin-top:4px;color:#8b93a9;font-size:11px}
+.finisher-modal-close{flex:none;width:30px;height:30px;border:1px solid #3a4260;background:#151b2b;color:#c7d0e4;font-size:18px;line-height:1;cursor:pointer}
+.finisher-modal-close:hover{border-color:#ff6b7a;color:#ff6b7a}
+.finisher-modal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.finisher-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px;background:#131a28;border:1px solid #2f3b57;color:#c7d0e4;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}
+.finisher-option:hover{border-color:#49e6e0;transform:translateY(-2px)}
+.finisher-option.selected{border-color:#ffd166;background:#241e10;box-shadow:inset 0 0 0 1px #ffd166}
+.finisher-option kbd{position:absolute;top:10px;right:12px;padding:2px 7px;border:1px solid #ffd166;color:#ffd166;font:700 11px 'Chakra Petch'}
+.finisher-option b{font-size:14px;color:#fff;padding-right:30px}
+.finisher-option small{font-size:11px;line-height:1.5;color:#9aa4bb}
+.finisher-option span{font:10px 'Chakra Petch';color:#7f88a1}
+@media(max-width:720px){.finisher-modal-grid{grid-template-columns:1fr}.finisher-modal-panel{padding:16px}.finisher-pick{min-width:88px}.finisher-pick b{max-width:96px;font-size:11px}}

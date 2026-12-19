@@ -110,7 +110,7 @@ check("首次访问默认启用毛玻璃", html.classList.contains("glass-mode")
 check("全局毛玻璃样式在页面样式之后加载",
   documentStub.head.children[0].href === "/static/glass.css?v=3.1.0.1");
 check("设置样式缓存版本已更新",
-  documentStub.head.children[1].href === "/static/settings.css?v=3.1.1");
+  documentStub.head.children[1].href === "/static/settings.css?v=3.2.0-preview");
 const settingsCss = fs.readFileSync(path.join("static", "settings.css"), "utf8");
 check("加载卡选中态使用明确的边框与勾选标记",
   settingsCss.includes(".loading-choice.selected::after") && settingsCss.includes("border:2px solid var(--cyan)"));

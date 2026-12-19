@@ -693,6 +693,11 @@ let weaponFxCooldown = 0;
 /** 测试钩子：固定型号序列，避免随机断言偶发红。 */
 let weaponTypeSequence;
 let weaponTypeSequenceIndex = 0;
+/* 击败技运行时状态。 */
+const finisherConfig = config.finisherId ? config.finisher : undefined;
+let finisherCooldown = 0;
+let adrenalineRemaining = 0;
+let adrenalineBank = 0;
 function weaponRelationMap() {
     return config.weaponRelations || WEAPON_RELATIONS_FALLBACK;
 }
@@ -1253,7 +1258,7 @@ function mapThemeName() {
     return t(keys[mapTheme]);
 }
 function playerActionsLocked() {
-    return hasPlayerEffect("眩晕") || hasPlayerEffect("狂舞") || !!dualbladeCharge;
+    return hasPlayerEffect("眩晕") || hasPlayerEffect("狂舞") || !!dualbladeCharge || !!itDash;
 }
 function frenzyAttackSpeedMultiplier() {
     const bonus = config.skills.reduce((total, skill) => total + (skill.frenzy_attack_speed_bonus || 0), 0);
@@ -1804,6 +1809,43 @@ const heroUpgradePool = {
             },
         },
     ],
+    it_teacher: [
+        {
+            id: "it-fly-away",
+            name: locale.upgrades["it-fly-away"].name,
+            description: locale.upgrades["it-fly-away"].description,
+            once: true, heroId: "it_teacher",
+            apply: () => { itFlyAway = true; },
+        },
+        {
+            id: "it-taciturn",
+            name: locale.upgrades["it-taciturn"].name,
+            description: locale.upgrades["it-taciturn"].description,
+            once: true, heroId: "it_teacher",
+            apply: () => { itTaciturn = true; },
+        },
+        {
+            id: "it-tailwind",
+            name: locale.upgrades["it-tailwind"].name,
+            description: locale.upgrades["it-tailwind"].description,
+            once: true, heroId: "it_teacher",
+            apply: () => { itTailwind = true; },
+        },
+        {
+            id: "it-super-counter",
+            name: locale.upgrades["it-super-counter"].name,
+            description: locale.upgrades["it-super-counter"].description,
+            once: true, heroId: "it_teacher",
+            apply: () => { itSuperCounter = true; },
+        },
+        {
+            id: "it-gratitude",
+            name: locale.upgrades["it-gratitude"].name,
+            description: locale.upgrades["it-gratitude"].description,
+            once: true, heroId: "it_teacher",
+            apply: () => { itGratitude = true; },
+        },
+    ],
     dualblade: [
         {
             id: "dualblade-cyclone",
@@ -1902,6 +1944,23 @@ let dualbladeWound = false;
 let dualbladeBig = false;
 let dualbladeArrow = false;
 let dualbladeSoul = false;
+const paybackShards = [];
+let paybackShardTotal = 0;
+let superCounterStacks = 0;
+/** IT老师专属卡状态。 */
+let itFlyAway = false;
+let itTaciturn = false;
+let itStoredSkillDamage = 0;
+let itTaciturnBasicResolving = false;
+let itTailwind = false;
+let itTailwindKills = 0;
+let itTailwindFlights = 0;
+let itSuperCounter = false;
+let itGratitude = false;
+let itSkillCapture = false;
+let superThrow;
+let itDash;
+let itTakeoff;
 let ldLightCharge = 0;
 let ldDarkCharge = 0;
 let ldLightChargeTimer = 0;
@@ -2722,7 +2781,7 @@ function getAttackSpeedCap() {
 function getEffectiveAttackSpeed() {
     const haste = (statusEffects["加速"] || 0) > 0 || (statusEffects["攻速加成"] || 0) > 0;
     return Math.min(getAttackSpeedCap(), playerState.attackSpeed * (haste ? 1.3 : 1)) *
-        (schoolClassDuration > 0 ? 0.5 : 1);
+        adrenalineAttackSpeedMultiplier() * (schoolClassDuration > 0 ? 0.5 : 1);
 }
 function getBasicAttackCooldown() {
     if (heroPassive.id === "dualblade_fast" && dualbladeFastTimer > 0) {
@@ -3229,6 +3288,59 @@ function drawMap() {
 }
 function drawWorldEffects() {
     const animationTime = performance.now() / 1000;
+    if (heroPassive.id === "it_payback") {
+        // 碎片：金色菱形，快消失时闪烁
+        paybackShards.forEach((shard) => {
+            const fading = shard.remaining < 4 && Math.sin(animationTime * 14) < 0;
+            if (fading)
+                return;
+            context.save();
+            context.translate(shard.x, shard.y);
+            context.rotate(Math.PI / 4 + animationTime * 1.6);
+            context.fillStyle = "#f7b32b";
+            context.shadowColor = "#f7b32b";
+            context.shadowBlur = 10;
+            context.globalAlpha = 0.9;
+            context.fillRect(-6, -6, 12, 12);
+            context.restore();
+        });
+        if (superThrow) {
+            context.save();
+            context.globalAlpha = 0.5;
+            context.strokeStyle = "#ff8a3d";
+            context.shadowColor = "#ff8a3d";
+            context.shadowBlur = 16;
+            context.lineWidth = 4;
+            context.beginPath();
+            context.arc(player.x, player.y - 20, 46 + Math.sin(animationTime * 22) * 6, 0, Math.PI * 2);
+            context.stroke();
+            context.restore();
+        }
+        if (itDash) {
+            context.save();
+            context.globalAlpha = 0.7;
+            context.strokeStyle = "#f7b32b";
+            context.shadowColor = "#f7b32b";
+            context.shadowBlur = 20;
+            context.lineWidth = 5;
+            context.beginPath();
+            context.arc(player.x, player.y, 40 + Math.sin(animationTime * 26) * 5, 0, Math.PI * 2);
+            context.stroke();
+            context.restore();
+        }
+        if (itTakeoff) {
+            context.save();
+            context.globalAlpha = 0.45;
+            context.strokeStyle = "#f7b32b";
+            context.shadowColor = "#ff8a3d";
+            context.shadowBlur = 22;
+            context.lineWidth = 6;
+            context.beginPath();
+            context.arc(player.x, player.y, (itTakeoff.skill.radius || 170) * 0.9, 0, Math.PI * 2);
+            context.stroke();
+            context.restore();
+        }
+    }
     if (heroPassive.id === "dualblade_fast") {
         context.save();
         if (dualbladeCharge) {
@@ -6312,7 +6424,7 @@ function hitEnemy(enemy, damage, effect = "", effectTurns = 0, electrify = false
     if (weaponHit)
         showWeaponFx(weaponHit.relation, enemy.x, enemy.y - 58);
     damage = Math.max(1, Math.round(damage * (weaponHit?.multiplier || 1) * playerState.damageMultiplier * frenzyDamageScale(enemy)
-        * (1 - (enemy.defenseReduction || 0))));
+        * adrenalineDamageMultiplier() * (1 - (enemy.defenseReduction || 0))));
     const critChance = Math.min(1, playerState.critChance +
         (heroPassive.id === "dualblade_fast" && dualbladeFastTimer > 0
             ? heroPassive.fast_crit_bonus || 0.5
@@ -6328,6 +6440,10 @@ function hitEnemy(enemy, damage, effect = "", effectTurns = 0, electrify = false
         damage = Math.max(damage, enemy.hp);
     const actualDamage = Math.min(enemy.hp, damage);
     enemy.hp = Math.max(0, enemy.hp - actualDamage);
+    bankAdrenalineDamage(actualDamage);
+    if (itTaciturn && !itTaciturnBasicResolving && actualDamage > 0) {
+        itStoredSkillDamage += actualDamage;
+    }
     if (dualbladeWound && actualDamage > 0) {
         enemy.dualbladeWoundStacks = woundStacks + 1;
         if (enemy.hp > 0)
@@ -6494,6 +6610,10 @@ function applyPlayerDamage(damage, attacker, deathCause) {
     if (thornArmor && attacker) {
         hitEnemy(attacker, playerState.thornReturnDamage);
         addFloatingText(attacker.x, attacker.y - 38, `荆棘反伤 ${playerState.thornReturnDamage}`, "#b7ef55");
+    }
+    // IT老师·礼尚往来：活着才反击；反弹走 hitEnemy（技能伤害通道）。
+    if (heroPassive.id === "it_payback" && reducedDamage > 0 && playerState.hp > 0) {
+        triggerItPayback(reducedDamage, attacker);
     }
     if (playerState.hp <= 0) {
         playerState.hp = 0;
@@ -10501,6 +10621,419 @@ function advanceDualbladeEffects(dt) {
         }
     }
     advanceDualbladeCharge(dt);
+    advanceItDash(dt);
+    advanceSuperThrow(dt);
+    advanceItTakeoff(dt);
+    updatePaybackShards(dt);
+}
+// ==================== IT老师 ====================
+function itStackSkill() {
+    return config.skills.find((skill) => skill.action === "it_stack");
+}
+/** 超反击一次能抓几个：读二技能的 grab_max（2 阶 patch 到 3），被动字段兜底。 */
+function itGrabLimit() {
+    return (itStackSkill()?.grab_max || heroPassive.grab_max || 1) + (itSuperCounter ? 2 : 0);
+}
+/** 添加碎片：超上限淘汰最旧；累计每满 shards_per_stack 折 1 层超反击。 */
+function addPaybackShard(x, y) {
+    paybackShards.push({ x, y, remaining: heroPassive.shard_lifetime || 30 });
+    if (paybackShards.length > (heroPassive.shard_max || 24))
+        paybackShards.shift();
+    paybackShardTotal += 1;
+    const perStack = heroPassive.shards_per_stack || 5;
+    if (paybackShardTotal % perStack === 0)
+        addSuperCounterStack(1);
+}
+function addSuperCounterStack(count) {
+    const before = superCounterStacks;
+    superCounterStacks = Math.min(heroPassive.stack_max || 9, superCounterStacks + count);
+    if (superCounterStacks > before) {
+        addFloatingText(player.x, player.y - 46, t("float.it_stack_gain", { stacks: superCounterStacks }), "#f7b32b");
+    }
+}
+function updatePaybackShards(dt) {
+    for (let index = paybackShards.length - 1; index >= 0; index -= 1) {
+        paybackShards[index].remaining -= dt;
+        if (paybackShards[index].remaining <= 0)
+            paybackShards.splice(index, 1);
+    }
+}
+function farthestPaybackShard() {
+    return paybackShards
+        .slice()
+        .sort((left, right) => distanceTo(right.x, right.y) - distanceTo(left.x, left.y))[0];
+}
+/** 礼尚往来：反弹 200% + 原地碎片 + 触发超反击抓投。 */
+function triggerItPayback(reducedDamage, attacker) {
+    addPaybackShard(player.x, player.y);
+    let attackerKilled = false;
+    if (attacker && attacker.hp > 0) {
+        const returned = Math.max(1, Math.round(reducedDamage * (itGratitude ? 5 : (heroPassive.payback_ratio || 2))));
+        hitEnemy(attacker, returned);
+        addFloatingText(attacker.x, attacker.y - 40, t("float.it_payback", { damage: returned }), "#f7b32b");
+        attackerKilled = attacker.hp <= 0;
+    }
+    if (superCounterStacks > 0 && startSuperThrow()) {
+        // 反击直接把攻击者打死 = 这次报仇已经完成，不消耗层数。
+        if (!attackerKilled)
+            superCounterStacks -= 1;
+    }
+}
+/** 超反击：无敌跳起抓起最近敌人，1 秒后摔向地面。返回是否成功发起。 */
+function startSuperThrow() {
+    if (superThrow)
+        return false;
+    const grabbed = enemies
+        .filter((enemy) => enemy.hp > 0 && !enemy.friendlySummon)
+        .sort((left, right) => distanceTo(left.x, left.y) - distanceTo(right.x, right.y))
+        .slice(0, itGrabLimit());
+    if (!grabbed.length)
+        return false;
+    const lift = heroPassive.throw_lift || 1;
+    const fall = heroPassive.throw_fall || 0.45;
+    grabbed.forEach((enemy) => {
+        enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, lift + fall + 0.3);
+    });
+    superThrow = { grabbed, remaining: lift, fallRemaining: fall, killerRefunded: false };
+    invulnerableTimer = Math.max(invulnerableTimer, lift + fall + 0.25);
+    addFloatingText(player.x, player.y - 54, t("float.it_super_throw"), "#ff8a3d");
+    skillVisuals.push({
+        type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.5, color: "#ff8a3d", radius: 140,
+    });
+    return true;
+}
+function advanceSuperThrow(dt) {
+    const state = superThrow;
+    if (!state)
+        return;
+    invulnerableTimer = Math.max(invulnerableTimer, 0.1);
+    const grabbedAlive = state.grabbed.filter((enemy) => enemy.hp > 0);
+    if (state.remaining > 0) {
+        // 举起阶段：敌人悬在玩家头顶，方向键照常控制玩家 = 控制落点。
+        state.remaining = Math.max(0, state.remaining - dt);
+        grabbedAlive.forEach((enemy, index) => {
+            enemy.x = Math.max(24, Math.min(map.width - 24, player.x + Math.cos(index * 2.1 + performance.now() / 300) * 26));
+            enemy.y = Math.max(24, Math.min(map.height - 24, player.y - 58 + Math.sin(index * 2.1 + performance.now() / 300) * 8));
+        });
+        return;
+    }
+    state.fallRemaining -= dt;
+    grabbedAlive.forEach((enemy) => {
+        enemy.x = Math.max(24, Math.min(map.width - 24, player.x + (enemy.x - player.x) * 0.6));
+        enemy.y = Math.max(24, Math.min(map.height - 24, player.y + Math.max(0, enemy.y - player.y) + 240 * dt));
+    });
+    if (state.fallRemaining > 0)
+        return;
+    const skill = itStackSkill();
+    const areaRadius = (skill?.radius && skill.radius > 0 ? skill.radius : 0) || heroPassive.throw_area_radius || 180;
+    const areaDamage = (heroPassive.throw_area_damage || 12) * (itFlyAway ? 2 : 1);
+    const areaStun = heroPassive.throw_area_stun || 1.2;
+    const grabDamage = (heroPassive.throw_grab_damage || 42) * (itSuperCounter ? 2 : 1);
+    skillVisuals.push({
+        type: "impact", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.45, color: "#ff8a3d", radius: areaRadius,
+    });
+    skillVisuals.push({
+        type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.35, color: "#f7b32b", radius: areaRadius + 40,
+    });
+    enemies.forEach((enemy) => {
+        if (enemy.hp <= 0 || enemy.friendlySummon)
+            return;
+        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) > areaRadius)
+            return;
+        hitEnemy(enemy, areaDamage, "眩晕", areaStun);
+        if (itFlyAway && enemy.hp > 0)
+            knockbackEnemy(enemy, 150);
+    });
+    state.grabbed.forEach((enemy) => {
+        if (enemy.hp <= 0)
+            return;
+        hitEnemy(enemy, grabDamage, "眩晕", areaStun);
+        addFloatingText(enemy.x, enemy.y - 46, t("float.it_super_throw"), "#ff8a3d");
+    });
+    superThrow = undefined;
+    invulnerableTimer = Math.max(invulnerableTimer, 0.2);
+}
+/** 不可接触：无敌飞向最远碎片（无视建筑）。起飞时锁定并消耗那块碎片。 */
+function startItDash(skill) {
+    const shard = farthestPaybackShard();
+    if (!shard)
+        return false;
+    const index = paybackShards.indexOf(shard);
+    if (index >= 0)
+        paybackShards.splice(index, 1);
+    resetPlayerMotion();
+    itDash = {
+        skill,
+        originX: player.x,
+        originY: player.y,
+        shardX: shard.x,
+        shardY: shard.y,
+        targetX: shard.x,
+        targetY: shard.y,
+        leg: 0,
+        blastsLeft: skill.blast_count || 1,
+        flyTimer: 0,
+    };
+    invulnerableTimer = Math.max(invulnerableTimer, 0.3);
+    return true;
+}
+function advanceItDash(dt) {
+    const state = itDash;
+    if (!state)
+        return;
+    invulnerableTimer = Math.max(invulnerableTimer, dt + 0.08);
+    const speed = state.skill.fly_speed || 900;
+    const dx = state.targetX - player.x;
+    const dy = state.targetY - player.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const step = Math.min(speed * dt, length);
+    const oldX = player.x;
+    const oldY = player.y;
+    player.x = Math.max(player.radius + 2, Math.min(map.width - player.radius - 2, player.x + dx / length * step));
+    player.y = Math.max(player.radius + 2, Math.min(map.height - player.radius - 2, player.y + dy / length * step));
+    skillVisuals.push({
+        type: "trail", x: oldX, y: oldY, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.2, color: "#f7b32b", radius: 30,
+    });
+    // 2阶：飞行途中持续灼伤附近敌人。
+    const flyDamage = state.skill.fly_damage || 0;
+    if (flyDamage > 0) {
+        state.flyTimer -= dt;
+        if (state.flyTimer <= 0) {
+            state.flyTimer = state.skill.fly_interval || 0.25;
+            const burnRadius = (state.skill.radius || 170) * 0.8;
+            enemies.forEach((enemy) => {
+                if (enemy.hp > 0 && !enemy.friendlySummon && distanceTo(enemy.x, enemy.y) <= burnRadius) {
+                    hitEnemy(enemy, flyDamage);
+                }
+            });
+        }
+    }
+    if (length <= 1 || step >= length)
+        itDashExplode(state);
+}
+function itDashExplode(state) {
+    const skill = state.skill;
+    const radius = skill.radius || 170;
+    skillVisuals.push({
+        type: "impact", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.5, color: "#ff8a3d", radius: radius,
+    });
+    skillVisuals.push({
+        type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.4, color: "#f7b32b", radius: radius + 50,
+    });
+    enemies.forEach((enemy) => {
+        if (enemy.hp <= 0 || enemy.friendlySummon || distanceTo(enemy.x, enemy.y) > radius)
+            return;
+        hitEnemy(enemy, skill.damage);
+        if (skill.knockback)
+            knockbackEnemy(enemy, skill.knockback);
+    });
+    state.blastsLeft -= 1;
+    if (state.blastsLeft > 0) {
+        // 3阶往返：奇数次爆完飞回出发点，偶数次爆完飞回碎片位置。
+        const done = (skill.blast_count || 1) - state.blastsLeft;
+        if (done % 2 === 1) {
+            state.targetX = state.originX;
+            state.targetY = state.originY;
+        }
+        else {
+            state.targetX = state.shardX;
+            state.targetY = state.shardY;
+        }
+    }
+    else {
+        itDash = undefined;
+        resetPlayerMotion();
+        invulnerableTimer = Math.max(invulnerableTimer, 0.2);
+        // 飞行终点回血：一次施法只结算一次，三阶三爆不会变成三倍回血。
+        const healRatio = skill.heal_ratio || 0;
+        if (healRatio > 0 && playerState.hp < playerState.maxHp) {
+            healPlayer(playerState.maxHp * healRatio);
+        }
+    }
+}
+/** 起飞！：无敌悬空灼烧；3阶降落后随机空地落碎片。 */
+function startItTakeoff(skill) {
+    itTakeoff = { skill, remaining: skill.burn_duration || 5, tickTimer: 0 };
+    addFloatingText(player.x, player.y - 54, t("float.it_takeoff"), "#f7b32b");
+    addSkillVisual(skill);
+}
+function advanceItTakeoff(dt) {
+    const state = itTakeoff;
+    if (!state)
+        return;
+    invulnerableTimer = Math.max(invulnerableTimer, dt + 0.1);
+    state.remaining -= dt;
+    state.tickTimer -= dt;
+    if (state.tickTimer <= 0) {
+        state.tickTimer = state.skill.burn_interval || 0.5;
+        const radius = state.skill.radius || 170;
+        const damage = state.skill.damage || 16;
+        enemies.forEach((enemy) => {
+            if (enemy.hp > 0 && !enemy.friendlySummon && distanceTo(enemy.x, enemy.y) <= radius) {
+                const beforeHp = enemy.hp;
+                hitEnemy(enemy, damage);
+                if (itTailwind && beforeHp > 0 && enemy.hp <= 0)
+                    itTailwindKills += 1;
+            }
+        });
+        skillVisuals.push({
+            type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+            age: 0, duration: 0.3, color: "#f7b32b", radius: radius,
+        });
+    }
+    if (state.remaining <= 0) {
+        const landShards = state.skill.land_shards || 0;
+        const repeat = itTailwind && itTailwindKills > 3 && itTailwindFlights < 2;
+        itTakeoff = undefined;
+        invulnerableTimer = Math.max(invulnerableTimer, 0.2);
+        for (let index = 0; index < landShards; index += 1) {
+            const point = findRandomOpenPoint();
+            if (point)
+                addPaybackShard(point.x, point.y);
+        }
+        if (landShards > 0) {
+            showToast(t("skill.it_landing_shards", { count: landShards }));
+        }
+        if (repeat) {
+            itTailwindFlights += 1;
+            itTailwindKills = 0;
+            startItTakeoff(state.skill);
+        }
+        else {
+            itTailwindFlights = 0;
+            itTailwindKills = 0;
+        }
+    }
+}
+/** 随机找一块非建筑空地（大招 3 阶落碎片用）。 */
+function findRandomOpenPoint() {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+        const x = 60 + Math.random() * (map.width - 120);
+        const y = 60 + Math.random() * (map.height - 120);
+        if (!collides(x, y))
+            return { x, y };
+    }
+    return undefined;
+}
+/* ==================== 击败技 ==================== */
+function finisherHudElement() {
+    return document.getElementById("finisher-hud");
+}
+function refreshFinisherHud() {
+    const hud = finisherHudElement();
+    if (!hud)
+        return;
+    const label = hud.querySelector("[data-finisher-label]");
+    const cd = hud.querySelector(".finisher-hud-cd");
+    const labels = config.finisherLabels;
+    if (label)
+        label.textContent = finisherCooldown > 0
+            ? (labels?.cd || "击败技冷却 {s}s").replace("{s}", String(Math.ceil(finisherCooldown)))
+            : (labels?.ready || "击败技就绪 · 按 Z");
+    if (cd)
+        cd.style.setProperty("--cd", String(Math.min(1, finisherCooldown / (finisherConfig?.cooldown || 1))));
+    hud.classList.toggle("cooling", finisherCooldown > 0);
+    hud.hidden = false;
+}
+/** 击败技是否可用：携带了、没结束、没暂停、不在冷却。 */
+function finisherReady() {
+    return !!finisherConfig && !runEnded && !skillIsPaused() && finisherCooldown <= 0;
+}
+function triggerFinisher() {
+    if (!finisherConfig || runEnded || skillIsPaused())
+        return false;
+    if (finisherCooldown > 0) {
+        showToast((config.finisherLabels?.cd || "击败技冷却 {s}s").replace("{s}", String(Math.ceil(finisherCooldown))), "warning");
+        return false;
+    }
+    finisherCooldown = finisherConfig.cooldown;
+    const call = config.finisherLabels?.call || "";
+    addFloatingText(player.x, player.y - 70, call, "#ffd45c");
+    const id = config.finisherId || "";
+    if (id === "anesthetic") {
+        const stun = finisherConfig.stun || 5;
+        enemies.forEach((enemy) => {
+            if (enemy.hp > 0 && !enemy.friendlySummon) {
+                enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, stun);
+                skillVisuals.push({
+                    type: "ring", x: enemy.x, y: enemy.y, targetX: enemy.x, targetY: enemy.y,
+                    age: 0, duration: 0.5, color: "#8be9ff", radius: 46,
+                });
+            }
+        });
+    }
+    else if (id === "adrenaline") {
+        adrenalineRemaining = finisherConfig.duration || 5;
+        adrenalineBank = 0;
+    }
+    else if (id === "sweep") {
+        const radius = finisherConfig.radius || 460;
+        const ratio = finisherConfig.lost_hp_ratio || 0.2;
+        let killed = false;
+        skillVisuals.push({
+            type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+            age: 0, duration: 0.6, color: "#ff8a5b", radius,
+        });
+        enemies.slice().forEach((enemy) => {
+            if (enemy.hp <= 0 || enemy.tornadoInvulnerable || enemy.friendlySummon)
+                return;
+            if (Math.hypot(enemy.x - player.x, enemy.y - player.y) > radius)
+                return;
+            const lost = enemy.maxHp - enemy.hp;
+            if (lost <= 0)
+                return;
+            const before = enemy.hp;
+            damageEnemyByNpc(enemy, Math.max(1, Math.round(lost * ratio)), "npc");
+            if (enemy.hp <= 0 && before > 0)
+                killed = true;
+        });
+        if (killed && finisherConfig.reset_on_kill) {
+            finisherCooldown = 0;
+            addFloatingText(player.x, player.y - 90, t("float.finisher_reset"), "#7dff9b");
+        }
+    }
+    refreshFinisherHud();
+    return true;
+}
+/** 肾上腺素延迟结算：期间把玩家造成的伤害记账，结束时一次性打给全场。 */
+function bankAdrenalineDamage(damage) {
+    if (adrenalineRemaining > 0 && damage > 0)
+        adrenalineBank += damage;
+}
+function advanceFinisher(dt) {
+    if (finisherCooldown > 0)
+        finisherCooldown = Math.max(0, finisherCooldown - dt);
+    if (adrenalineRemaining > 0) {
+        adrenalineRemaining = Math.max(0, adrenalineRemaining - dt);
+        if (adrenalineRemaining <= 0 && adrenalineBank > 0) {
+            const burst = Math.max(1, Math.round(adrenalineBank * (finisherConfig?.settle_ratio ?? 1)));
+            adrenalineBank = 0;
+            skillVisuals.push({
+                type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+                age: 0, duration: 0.7, color: "#ffe066", radius: 320,
+            });
+            enemies.filter((enemy) => enemy.hp > 0 && !enemy.tornadoInvulnerable).forEach((enemy) => {
+                damageEnemyByNpc(enemy, burst, "npc");
+            });
+            addFloatingText(player.x, player.y - 80, t("float.finisher_settle", { damage: burst }), "#ffe066");
+        }
+    }
+    refreshFinisherHud();
+}
+function adrenalineDamageMultiplier() {
+    return adrenalineRemaining > 0 ? (finisherConfig?.damage_mult || 1) : 1;
+}
+function adrenalineAttackSpeedMultiplier() {
+    return adrenalineRemaining > 0 ? (finisherConfig?.attack_speed_mult || 1) : 1;
+}
+function adrenalineMoveSpeedMultiplier() {
+    return adrenalineRemaining > 0 ? (finisherConfig?.move_speed_mult || 1) : 1;
 }
 function castSkill(index) {
     if (skillIsPaused())
@@ -10519,6 +11052,14 @@ function castSkill(index) {
     }
     if (skaterFlight) {
         showToast("滑板能飞期间无法使用其他技能，按空格起跳砸地。", "warning");
+        return;
+    }
+    if (itDash) {
+        showToast(t("skill.it_dash_busy"), "warning");
+        return;
+    }
+    if (superThrow) {
+        showToast(t("skill.it_throw_busy"), "warning");
         return;
     }
     const skill = config.skills[index];
@@ -10548,6 +11089,10 @@ function castSkill(index) {
     }
     if (skill.action === "dualblade_ult" && !farthestDualbladeTarget(new Set())) {
         showToast(t("skill.dualblade_ult_miss", { name: skill.name }), "warning");
+        return;
+    }
+    if (skill.action === "it_dash" && !farthestPaybackShard()) {
+        showToast(t("skill.it_dash_miss", { name: skill.name }), "warning");
         return;
     }
     let target;
@@ -10649,6 +11194,22 @@ function castSkill(index) {
     }
     else if (skill.action === "dualblade_wind") {
         startDualbladeWind(skill);
+    }
+    else if (skill.action === "it_takeoff") {
+        if (itTailwind && itTailwindFlights === 0) {
+            itTailwindKills = 0;
+            itTailwindFlights = 0;
+        }
+        startItTakeoff(skill);
+    }
+    else if (skill.action === "it_dash") {
+        if (!startItDash(skill)) {
+            showToast(t("skill.it_dash_miss", { name: skill.name }), "warning");
+        }
+    }
+    else if (skill.action === "it_stack") {
+        addSuperCounterStack(skill.stack_gain || 3);
+        addSkillVisual(skill);
     }
     else if (skill.action === "volt2_empower") {
         empoweredAttack = true;
@@ -11072,7 +11633,22 @@ function basicAttack() {
     }
     // 电音人的强化普攻自带狂舞，并且 3 阶起计入被动层数
     const resonanceFrenzy = wasEmpowered && isResonanceEmpower ? empoweredFrenzyTurns : 0;
+    // 整个普攻结算（含引爆与强化溅射）都走 this-flag 保护：
+    // 否则引爆伤害会被 hitEnemy 再次计入累计，形成 2→4→8… 的指数套娃。
+    itTaciturnBasicResolving = true;
     const basicDealt = hitEnemy(target, damage, resonanceFrenzy > 0 ? "狂舞" : wasEmpowered ? "" : heroCombat.basic_effect, resonanceFrenzy > 0 ? resonanceFrenzy : wasEmpowered ? 0 : heroCombat.basic_effect_turns);
+    if (itTaciturn && itStoredSkillDamage > 0) {
+        const stored = itStoredSkillDamage;
+        itStoredSkillDamage = 0;
+        const burst = Math.round(stored * 2);
+        enemies.forEach((enemy) => {
+            if (enemy.hp > 0 && enemy !== target && distanceTo(enemy.x, enemy.y) <= 120)
+                hitEnemy(enemy, burst);
+        });
+        if (target.hp > 0)
+            hitEnemy(target, burst);
+        addFloatingText(target.x, target.y - 58, `+${burst}`, "#ffca3a");
+    }
     if (wasEmpowered && isResonanceEmpower) {
         if (empoweredCountsAsSkill)
             addResonanceStack(target, empoweredCastId);
@@ -11116,6 +11692,7 @@ function basicAttack() {
         : heroCombat.basic_hit_message.replace("{damage}", String(damage)));
     onPlayerBasicAttack();
     updateHud();
+    itTaciturnBasicResolving = false;
     return true;
 }
 /** 霓虹拳王被动：每普攻 1 次叠加攻速。 */
@@ -11313,6 +11890,7 @@ function updateCombat(dt) {
         if (afterimage.age >= afterimage.duration)
             afterimage = undefined;
     }
+    advanceFinisher(dt);
     advanceHologramDash(dt);
     advanceHologramVolley(dt);
     advanceDjPulses(dt);
@@ -12486,6 +13064,8 @@ function drawMinimap() {
     miniContext.lineWidth = 1;
     miniContext.strokeRect(camera.x * sx, camera.y * sy, window.innerWidth * sx, window.innerHeight * sy);
 }
+const battleAudio = window.GameAudio;
+const battleBgmSrc = "/static/music/battle-bgm.mp3";
 let lastFrameTime = 0;
 let frameRequest;
 function scheduleFrame() {
@@ -12518,6 +13098,7 @@ function drawFrame(timestamp) {
             facing.y = dy;
         }
         const movementSpeed = player.speed *
+            adrenalineMoveSpeedMultiplier() *
             terrainMovementMultiplier(player.x, player.y) *
             dualToneSpeedMultiplier() *
             ((statusEffects["加速"] || 0) > 0 ? 1.45 : 1) *
@@ -12561,8 +13142,13 @@ function drawFrame(timestamp) {
     scheduleFrame();
 }
 document.addEventListener("visibilitychange", () => {
-    if (document.hidden)
+    if (document.hidden) {
+        if (battleAudio)
+            battleAudio.pauseBgm();
         return;
+    }
+    if (battleAudio)
+        battleAudio.resumeBgm();
     lastFrameTime = performance.now();
     scheduleFrame();
 });
@@ -12603,6 +13189,10 @@ document.addEventListener("keydown", (event) => {
     const skillIndex = { q: 0, e: 1, r: 2 };
     if (skillIndex[key] !== undefined) {
         castSkill(skillIndex[key]);
+        return;
+    }
+    if (key === "z") {
+        triggerFinisher();
         return;
     }
     if (key === "f") {
@@ -12685,6 +13275,7 @@ pickupPrompt.addEventListener("click", () => {
         collectSupply();
 });
 basicAttackButton.addEventListener("click", basicAttack);
+finisherHudElement()?.addEventListener("click", () => triggerFinisher());
 // 按住普攻键（含触控模式）持续进攻
 basicAttackButton.addEventListener("pointerdown", (event) => {
     event.preventDefault();
@@ -12738,6 +13329,9 @@ else {
 }
 drawMap();
 scheduleFrame();
+if (battleAudio && typeof battleAudio.playBgm === "function") {
+    battleAudio.playBgm(battleBgmSrc);
+}
 /**
  * 测试钩子：只在页面显式设置 `window.__GRAPPLE_TEST_HOOK__ = true` 时挂载。
  *
@@ -12852,6 +13446,14 @@ if (window.__GRAPPLE_TEST_HOOK__) {
             return enemy ? { x: enemy.x, y: enemy.y } : { x: 0, y: 0 };
         },
         getEnemyHp(index = 0) { return enemies[index]?.hp ?? 0; },
+        setEnemyHpDirect(index, value) { if (enemies[index])
+            enemies[index].hp = value; },
+        getFinisherId() { return config.finisherId || ""; },
+        getFinisherCooldown() { return finisherCooldown; },
+        getAdrenalineRemaining() { return adrenalineRemaining; },
+        getAdrenalineBank() { return adrenalineBank; },
+        triggerFinisher() { return triggerFinisher(); },
+        setFinisherCooldown(value) { finisherCooldown = value; },
         getEnemyEffects(index = 0) {
             return { ...(enemies[index]?.effects || {}) };
         },
@@ -13035,6 +13637,23 @@ if (window.__GRAPPLE_TEST_HOOK__) {
         getLastStandDamageTaken() { return lastStand?.damageTaken || 0; },
         getMagRailRemaining() { return magRailCharge?.remaining || 0; },
         getAllyReduction() { return allyDamageReduction; },
+        getItTeacherState() {
+            return {
+                shards: paybackShards.length,
+                shardTotal: paybackShardTotal,
+                stacks: superCounterStacks,
+                dash: !!itDash,
+                throw: !!superThrow,
+                takeoff: !!itTakeoff,
+            };
+        },
+        forceItShard(x = 900, y = 500) { addPaybackShard(x, y); },
+        getItStoredDamage() { return itStoredSkillDamage; },
+        clearItShards() { paybackShards.length = 0; },
+        addItStacks(count = 1) { addSuperCounterStack(count); },
+        damagePlayerFromEnemy(damage, attackerIndex = 0) {
+            return applyPlayerDamage(damage, enemies[attackerIndex]);
+        },
         damagePlayer(damage, deathCause) { return applyPlayerDamage(damage, undefined, deathCause); },
         /* WB3:hook */
         damagePlayerFromEvent(damage) {
@@ -13078,6 +13697,17 @@ if (window.__GRAPPLE_TEST_HOOK__) {
             grapplePassiveState.groundGrace = 0;
             grapplePassiveState.onRooftop = false;
             grappleEnergyStacks = 0;
+            paybackShards.length = 0;
+            paybackShardTotal = 0;
+            superCounterStacks = 0;
+            itStoredSkillDamage = 0;
+            itTaciturnBasicResolving = false;
+            finisherCooldown = 0;
+            adrenalineRemaining = 0;
+            adrenalineBank = 0;
+            superThrow = undefined;
+            itDash = undefined;
+            itTakeoff = undefined;
             enemies.length = 0;
             keys.clear();
             skillCooldowns.clear();

@@ -107,7 +107,7 @@ document.head.append(glassStyles);
 
 const settingsStyles = document.createElement("link");
 settingsStyles.rel = "stylesheet";
-settingsStyles.href = "/static/settings.css?v=3.1.1";
+settingsStyles.href = "/static/settings.css?v=3.2.0-preview";
 document.head.append(settingsStyles);
 
 window.GameLanguage = { set: switchLanguage };

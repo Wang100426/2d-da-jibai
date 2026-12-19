@@ -145,5 +145,36 @@ const code = fs.readFileSync(path.join("static", "audio.js"), "utf8");
   check("音量上限限制为 100%", sandbox.GameAudio.setVolume(1.5) === 1);
   check("音量下限限制为 0%", sandbox.GameAudio.setVolume(-0.5) === 0);
 
+  // 背景音乐：独立通道，不与语音试听互相打断
+  sandbox.GameAudio.setVolume(0.8);
+  sandbox.GameAudio.setMuted(false);
+  const bgm = sandbox.GameAudio.playBgm("/static/music/song-electro-guitar.wav");
+  check("暴露 BGM 通道", typeof sandbox.GameAudio.playBgm === "function");
+  check("BGM 循环播放", bgm instanceof FakeAudio && bgm.loop === true);
+  check("BGM 音量按总音量缩放", Math.abs(bgm.volume - 0.36) < 1e-9, String(bgm.volume));
+  check("BGM 正在播放", sandbox.GameAudio.isBgmPlaying() === true);
+  check("重复 playBgm 不重建音频", sandbox.GameAudio.playBgm("/static/music/song-electro-guitar.wav") === bgm);
+
+  const voiceWhileBgm = sandbox.GameAudio.play("/static/voices/tech.mp3");
+  check("语音试听不打断 BGM", bgm.paused === false && voiceWhileBgm.paused === false);
+  sandbox.GameAudio.stop();
+  check("stop() 只停语音不停 BGM", bgm.paused === false);
+
+  sandbox.GameAudio.pauseBgm();
+  check("pauseBgm 暂停背景音乐", bgm.paused === true && sandbox.GameAudio.isBgmPlaying() === false);
+  sandbox.GameAudio.resumeBgm();
+  check("resumeBgm 恢复背景音乐", bgm.paused === false && sandbox.GameAudio.isBgmPlaying() === true);
+
+  clickHandler({ target: toggleButton, preventDefault() {} });
+  check("静音暂停 BGM", sandbox.GameAudio.isMuted() === true && bgm.paused === true);
+  clickHandler({ target: toggleButton, preventDefault() {} });
+  check("取消静音自动恢复 BGM", sandbox.GameAudio.isMuted() === false && bgm.paused === false);
+
+  sandbox.GameAudio.setVolume(0.5);
+  check("音量变化同步到 BGM", Math.abs(bgm.volume - 0.225) < 1e-9, String(bgm.volume));
+  sandbox.GameAudio.stopBgm();
+  check("stopBgm 停掉并清空进度", bgm.paused === true && bgm.currentTime === 0);
+  check("stopBgm 后不再播放", sandbox.GameAudio.isBgmPlaying() === false);
+
   console.log(`\n${passed} checks passed`);
 })();

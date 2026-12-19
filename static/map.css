@@ -208,3 +208,12 @@ body.map-page{height:100dvh;overflow:hidden;background:#101722}
 .run-kill-stats .run-kill-empty{color:#9ba7ba}
 @media(max-width:700px){.battle-entry-copy{width:min(240px,calc(100vw - 60px))}.battle-entry-copy p{font-size:9px;letter-spacing:2px}.battle-entry-copy h1{font-size:clamp(20px,6vw,30px)}.battle-entry-copy small{font-size:9px}.run-kill-stats{top:48%;right:10px;width:min(170px,43vw);padding:11px 10px}.run-kill-stats h3{font-size:9px}.run-kill-stats li{font-size:9px}.run-kill-stats li b{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.battle-entry-circle{animation-duration:.01ms}.battle-entry-ring{animation-duration:2.4s}.battle-entry-road-hero,.battle-entry-road-enemy,.battle-entry-road-impact,.battle-entry-road-track::after{animation-duration:.01ms}}
+
+/* 击败技 HUD：右上角，带冷却遮罩 */
+.finisher-hud{position:fixed;z-index:4;right:14px;top:112px;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#0b111deF;border:1px solid #ffd166;color:#fff4d2;cursor:pointer;font-size:11px;font-weight:700}
+.finisher-hud[hidden]{display:none}
+.finisher-hud kbd{padding:2px 6px;border:1px solid #ffd166;color:#ffd166;font:700 11px 'Chakra Petch'}
+.finisher-hud.cooling{border-color:#4a5268;color:#8791a6}
+.finisher-hud.cooling kbd{border-color:#4a5268;color:#8791a6}
+.finisher-hud-cd{position:absolute;left:0;bottom:0;height:2px;width:calc(var(--cd,0) * 100%);background:#ffd166;transition:width .1s linear}
+@media(max-width:700px){.finisher-hud{top:auto;bottom:230px;right:8px;padding:5px 8px;font-size:9px}}

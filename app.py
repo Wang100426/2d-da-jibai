@@ -253,6 +253,35 @@ WEAPON_RELATIONS = {
 }
 
 
+# 击败技：开局携带一个，战场 Z 键释放。数值只在这里定义，文案走三语 locale.ui。
+FINISHERS = {
+    "anesthetic": {"cooldown": 40, "stun": 5, "radius": 0},
+    "adrenaline": {
+        "cooldown": 45, "duration": 5,
+        "attack_speed_mult": 2.2, "move_speed_mult": 1.6, "damage_mult": 2,
+        "settle_ratio": 1,
+    },
+    "sweep": {"cooldown": 30, "radius": 460, "lost_hp_ratio": 0.2, "reset_on_kill": True},
+}
+FINISHER_IDS = tuple(FINISHERS)
+FINISHER_COOLDOWN = 40
+
+
+def localized_finishers(language):
+    """把击败技数值与当前语言文案合并，供选人页弹窗直接渲染。"""
+    ui = get_locale(language)["ui"]
+    result = []
+    for finisher_id, numbers in FINISHERS.items():
+        result.append({
+            "id": finisher_id,
+            "name": ui[f"FINISHER_{finisher_id.upper()}_NAME"],
+            "description": ui[f"FINISHER_{finisher_id.upper()}_DESC"],
+            "call": ui[f"FINISHER_{finisher_id.upper()}_CALL"],
+            **numbers,
+        })
+    return result
+
+
 HEROES = [
     {
         "id": "volt",
@@ -1408,6 +1437,114 @@ HEROES = [
             },
         ],
     },
+    {
+        "id": "it_teacher",
+        "weapon_type": "TC",
+        "name": "IT老师",
+        "class_name": "反制大师",
+        "tagline": "我绝对不会主动惹别人。但你要是敢惹我……",
+        "initial": "师",
+        "accent": "it_teacher",
+        "price": 3000,
+        "palette": {"main": "#f7b32b", "light": "#ffedbe", "dark": "#6b3f00"},
+        "stats": {"攻击": 78, "防御": 88, "机动": 70},
+        "combat": {
+            "speed": 228,
+            "basic_range": 350,
+            "basic_damage": 14,
+            "basic_effect": "",
+            "basic_effect_turns": 0,
+            "basic_beam": {"color": "#f7b32b", "duration": 0.2},
+            "basic_restore_label": "RANGED_RESTORE",
+            "bot_skill_effect": "眩晕",
+            "bot_skill_effect_turns": 0.8,
+            "bot_skill_damage_scale": 2,
+            "thorns_damage": 0,
+        },
+        "passive": {
+            "id": "it_payback",
+            "payback_ratio": 2.0,
+            "shard_lifetime": 30,
+            "shard_max": 24,
+            "shards_per_stack": 5,
+            "stack_max": 9,
+            "throw_lift": 1.0,
+            "throw_fall": 0.45,
+            "throw_area_damage": 12,
+            "throw_area_radius": 180,
+            "throw_area_stun": 1.2,
+            "throw_grab_damage": 42,
+            "grab_max": 1,
+        },
+        "rating": [78, 88, 70, 85, 72, 90],
+        "skills": [
+            {
+                "id": "it-ult",
+                "name": "起飞！",
+                "description": "无敌起飞，持续灼烧周围敌人，最多 5 秒",
+                "kind": "大招",
+                "target": "self",
+                "action": "it_takeoff",
+                "cost": 60,
+                "cooldown": 22,
+                "damage": 16,
+                "radius": 170,
+                "effect": "",
+                "effect_turns": 0,
+                "burn_interval": 0.5,
+                "burn_duration": 5,
+                "land_shards": 0,
+                "tier_effects": {
+                    2: {"label": "0.25 秒一烧 · 最长 7 秒", "patch": {"burn_interval": {"set": 0.25}, "burn_duration": {"set": 7}}},
+                    3: {"label": "降落后随机位置落下 5 块碎片", "patch": {"land_shards": {"set": 5}}},
+                },
+            },
+            {
+                "id": "it-e1",
+                "name": "不可接触",
+                "description": "无敌冲向最远的碎片并爆炸击退，飞行终点回血，场上有碎片即可用，无冷却",
+                "kind": "小技能",
+                "target": "self",
+                "action": "it_dash",
+                "cost": 20,
+                "cooldown": 1,
+                "damage": 30,
+                "radius": 170,
+                "knockback": 200,
+                "effect": "",
+                "effect_turns": 0,
+                "fly_speed": 900,
+                "fly_damage": 0,
+                "fly_interval": 0.25,
+                "heal_ratio": 0.15,
+                "blast_count": 1,
+                "tier_effects": {
+                    2: {"label": "飞行途中持续灼伤附近敌人", "patch": {"fly_damage": {"set": 8}}},
+                    3: {"label": "炸完飞回来再炸、再飞回去再炸，共三爆", "patch": {"blast_count": {"set": 3}}},
+                },
+            },
+            {
+                "id": "it-e2",
+                "name": "你敢打我？",
+                "description": "立即获得 3 层【超反击】",
+                "kind": "小技能",
+                "target": "self",
+                "action": "it_stack",
+                "cost": 25,
+                "cooldown": 8,
+                "damage": 0,
+                "radius": 0,
+                "effect": "",
+                "effect_turns": 0,
+                "stack_gain": 3,
+                "grab_max": 1,
+                "tier_effects": {
+                    2: {"label": "超反击一次最多抓起 3 个敌人", "patch": {"grab_max": {"set": 3}}},
+                    3: {"label": "获得层数 3 → 5", "patch": {"stack_gain": {"set": 5}}},
+                },
+            },
+        ],
+    },
 ]
 
 
@@ -1677,6 +1814,18 @@ def select_hero():
         game_mode=game_mode,
         profile=profile_snapshot(),
         weapon_relations=WEAPON_RELATIONS,
+        finishers=localized_finishers(request.args.get("lang", request.cookies.get("lang", "zh"))),
+        finisher_labels={
+            "title": get_locale(request.args.get("lang", request.cookies.get("lang", "zh")))["ui"]["FINISHER_TITLE"],
+            "none": get_locale(request.args.get("lang", request.cookies.get("lang", "zh")))["ui"]["FINISHER_NONE"],
+            "ready": get_locale(request.args.get("lang", request.cookies.get("lang", "zh")))["ui"]["FINISHER_READY"],
+            "cd": get_locale(request.args.get("lang", request.cookies.get("lang", "zh")))["ui"]["FINISHER_CD"],
+            "calls": {
+                fid: get_locale(request.args.get("lang", request.cookies.get("lang", "zh")))["ui"][f"FINISHER_{fid.upper()}_CALL"]
+                for fid in FINISHER_IDS
+            },
+        },
+        finisher_cooldown=FINISHER_COOLDOWN,
     )
 
 
@@ -3097,6 +3246,9 @@ def battle():
     player_id = request.args.get("pid", "").strip()
     multiplayer_config = None
     game_mode = "duel" if request.args.get("mode") == "duel" else "rogue"
+    # 击败技：只认白名单里的 id，非法值当空处理。
+    requested_finisher = request.args.get("finisher", "").strip()
+    finisher_id = requested_finisher if requested_finisher in FINISHERS else ""
     if room_id and player_id:
         with ROOMS_LOCK:
             preflight_room, preflight_player = find_room_player(room_id, player_id)
@@ -3187,6 +3339,8 @@ def battle():
         weapon_type=player["weapon_type"],
         weapon_types=list(WEAPON_TYPES),
         weapon_relations=WEAPON_RELATIONS,
+        finisher_id=finisher_id,
+        finisher=FINISHERS.get(finisher_id) or {},
         battle_entry_selected_effect=profile["battle_entry_selected_effect"],
         battle_entry_transition_enabled=profile["battle_entry_selected_effect"] == "circle",
         player_username=profile["username"] if game_mode == "rogue" and not multiplayer_config else "",

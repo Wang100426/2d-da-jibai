@@ -343,6 +343,22 @@
     "WEAPON_GUIDE_BEATS": "Beats",
     "WEAPON_GUIDE_RESISTED": "Weak to",
     "WEAPON_GUIDE_GENERATES": "Generates",
+    "FINISHER_TITLE": "Finisher",
+    "FINISHER_SUBTITLE": "Bring one into battle - press Z to trigger",
+    "FINISHER_NONE": "None",
+    "FINISHER_NONE_DESC": "Go in empty-handed. All skill, no crutches.",
+    "FINISHER_COOLDOWN": "{s}s cooldown",
+    "FINISHER_READY": "Finisher ready - press Z",
+    "FINISHER_CD": "Finisher cooldown {s}s",
+    "FINISHER_ANESTHETIC_NAME": "Emergency Sedative",
+    "FINISHER_ANESTHETIC_DESC": "Instantly stun every enemy on the map for 5 seconds!",
+    "FINISHER_ANESTHETIC_CALL": "Everybody down!",
+    "FINISHER_ADRENALINE_NAME": "Rampage Adrenaline",
+    "FINISHER_ADRENALINE_DESC": "Enter a rampage for 5 seconds: massive attack speed, move speed and power. Damage dealt is settled in one delayed burst when it ends.",
+    "FINISHER_ADRENALINE_CALL": "Adrenaline! Let them have it!",
+    "FINISHER_SWEEP_NAME": "Swift Sweep",
+    "FINISHER_SWEEP_DESC": "Nearby enemies lose HP equal to 20% of the HP they have already lost. Each kill resets the cooldown instantly.",
+    "FINISHER_SWEEP_CALL": "Sweep them all!",
     "EQUIPMENT_SLOT_HELMET": "Helmet",
     "EQUIPMENT_SLOT_ARMOR": "Armor",
     "EQUIPMENT_SLOT_BOOTS": "Boots",
@@ -1086,6 +1102,23 @@
         "name": "Absolute Armor",
         "description": "Each hit grants 1 armor charge, reducing incoming damage by 1% per stack up to 10. At full stacks the next hit consumes all charges and grants a shield equal to 15% of max HP for 5 seconds."
       }
+    },
+    "it_teacher": {
+      "name": "Mr. IT",
+      "class_name": "Retaliation Master",
+      "tagline": "I never start fights. But if you dare touch me...",
+      "initial": "T",
+      "stats": ["Attack", "Defense", "Mobility"],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "skills": {
+        "it-ult": {"name": "Liftoff!", "description": "Invincible flight · burns nearby enemies · up to 5s", "detail_description": "Take off immediately and scorch nearby enemies every 0.5 seconds for moderate damage while invincible, for up to 5 seconds. Tier 2 burns every 0.25 seconds for up to 7 seconds; tier 3 drops 5 shards onto random open ground after landing.", "kind": "Ultimate"},
+        "it-e1": {"name": "Do Not Touch", "description": "Invincible dash to the farthest shard · blast knockback · heals on landing · no cooldown", "detail_description": "Usable whenever a shard exists, with no cooldown: dash invincibly through buildings to the farthest shard and detonate a large blast that damages and knocks back nearby enemies. Cannot be reused mid-flight. Landing at the end of the dash restores 15% of max HP (only once per dash). Tier 2 scorches nearby enemies during flight; tier 3 flies back for a second blast, then returns to the shard for a third.", "kind": "Skill"},
+        "it-e2": {"name": "You Dare Hit Me?", "description": "Instantly gain 3 stacks of Counterstrike", "detail_description": "Instantly stock 3 stacks of Counterstrike. Tier 2 upgrades Counterstrike to grab up to 3 enemies at once; tier 3 raises the gain to 5 stacks.", "kind": "Skill"}
+      },
+      "passive": {
+        "name": "Courtesy of Payback",
+        "description": "Every time you take damage, return 200% of it to the attacker and leave a shard where you stand; every 5 shards grant 1 stack of Counterstrike. When hurt, spend 1 stack: leap up invincibly, grab the nearest enemy, and slam them down after 1 second, dealing wide-area damage and stun — grabbed enemies take heavy damage. Steer the landing with the arrow keys; skills are locked during the throw. If the attacker dies to the counter, no stack is consumed."
+      }
     }
 },
   "upgrades": {
@@ -1158,7 +1191,12 @@
     "dualblade-wound": {"name": "Cut to the Bone", "description": "Each hit makes the target take 20% more damage from your next hit. Stacks without limit."},
     "dualblade-big": {"name": "Big Blade!", "description": "Double all basic and skill cooldowns, but increase all damage dealt by 200%."},
     "dualblade-arrow": {"name": "Blades as Arrows", "description": "Each skill cast fires 2 extra knives at each of the 3 nearest enemies."},
-    "dualblade-soul": {"name": "Soul Blades", "description": "Each kill grants a spinning soul blade, up to 50. Blades damage enemies that approach."}
+    "dualblade-soul": {"name": "Soul Blades", "description": "Each kill grants a spinning soul blade, up to 50. Blades damage enemies that approach."},
+    "it-fly-away": {"name": "Because You Will Fly!", "description": "Super Counter landing damage is doubled and gains extra knockback."},
+    "it-taciturn": {"name": "Not Good With Words", "description": "Skill damage accumulates; your next basic attack detonates it and deals bonus damage equal to 200% of the stored amount."},
+    "it-tailwind": {"name": "Lucky Tailwind", "description": "If one ultimate flight kills more than 3 enemies, take off again, up to 3 consecutive flights."},
+    "it-super-counter": {"name": "Super Super Super Counter!", "description": "Super Counter damage is doubled and it can grab 2 additional enemies."},
+    "it-gratitude": {"name": "A Drop Returned as a Spring", "description": "Payback retaliation increases from 200% to 500%."}
 
   },
   "battle": {
@@ -1946,6 +1984,16 @@
       "float.shield_absorb": "-{amount} shield",
       "float.skill_exp": "+{amount} skill exp",
       "float.meteor_extra": "Extra meteor",
+    "float.finisher_reset": "Kill reset!",
+    "float.finisher_settle": "Delayed settlement {damage}",
+      "float.it_payback": "Payback {damage}",
+      "float.it_stack_gain": "Counterstrike ×{stacks}",
+      "float.it_super_throw": "Counterstrike!",
+      "float.it_takeoff": "Liftoff!",
+      "skill.it_dash_miss": "{name} needs a shard on the field",
+      "skill.it_dash_busy": "Do Not Touch is mid-flight and cannot be reused.",
+      "skill.it_throw_busy": "Skills are locked during Counterstrike.",
+      "skill.it_landing_shards": "Landing: {count} shards drop onto the field!",
       "basic.energy_gain": "+{amount} energy",
       "skill.empowered_hit": "Empowered hit for {damage} damage, knocking the enemy back!",
       "hud.traits": "Speed {speed}/sec · Defense {defense}% · Lifesteal {lifesteal}% · Dodge {dodge}%",

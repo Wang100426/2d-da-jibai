@@ -1,6 +1,7 @@
 /**
  * 全局音频开关（2.3.2）：
  * - 统一管理「同一时间只播一条」的短音频（目前是英雄展示语音）
+ * - 页面背景音乐走独立通道（loop + 低音量），不会被语音试听打断
  * - 静音状态存在 localStorage，跨页面/刷新保持
  * - 所有带 data-audio-toggle 的按钮自动绑定，aria-pressed 与图标状态自动同步
  * - 外部停止（或切到静音）会派发 gameaudio:stop 事件，让各页面复位自己的播放态
@@ -19,6 +20,10 @@
   var muted = false;
   var current = null;
   var volume = DEFAULT_VOLUME;
+  var BGM_VOLUME_SCALE = 0.45;
+  var bgmAudio = null;
+  var bgmSrc = '';
+  var bgmWanted = false;
 
   try {
     muted = localStorage.getItem(STORAGE_KEY) === '1';
@@ -82,7 +87,12 @@
     }
     muted = value;
     persist();
-    if (muted) stop();
+    if (muted) {
+      stop();
+      if (bgmAudio) bgmAudio.pause();
+    } else {
+      startBgm();
+    }
     syncToggles();
   }
 
@@ -96,7 +106,64 @@
       console.warn('Could not save the audio volume preference.', error);
     }
     if (current) current.volume = volume;
+    if (bgmAudio) bgmAudio.volume = bgmVolume();
     return volume;
+  }
+
+  function bgmVolume() {
+    return Math.max(0, Math.min(1, volume * BGM_VOLUME_SCALE));
+  }
+
+  function startBgm() {
+    if (!bgmAudio || muted || !bgmWanted) return;
+    var started = bgmAudio.play();
+    if (started && typeof started.catch === 'function') {
+      // 浏览器拒绝自动播放时留着元素，等首次用户手势再 resumeBgm()。
+      started.catch(function () { /* 静默等待用户交互 */ });
+    }
+  }
+
+  /** 循环背景音乐：与短音频互不打断，音量按总音量的 45% 缩放。 */
+  function playBgm(src) {
+    if (!src) return null;
+    bgmWanted = true;
+    if (!bgmAudio || bgmSrc !== src) {
+      if (bgmAudio) {
+        try { bgmAudio.pause(); } catch (error) { /* 忽略未加载完成的异常 */ }
+      }
+      bgmSrc = src;
+      bgmAudio = new Audio(src);
+      bgmAudio.loop = true;
+    }
+    bgmAudio.volume = bgmVolume();
+    startBgm();
+    return bgmAudio;
+  }
+
+  function pauseBgm() {
+    bgmWanted = false;
+    if (bgmAudio) bgmAudio.pause();
+  }
+
+  function resumeBgm() {
+    bgmWanted = true;
+    startBgm();
+  }
+
+  function stopBgm() {
+    bgmWanted = false;
+    if (bgmAudio) {
+      try {
+        bgmAudio.pause();
+        bgmAudio.currentTime = 0;
+      } catch (error) { /* 忽略未加载完成的异常 */ }
+    }
+    bgmAudio = null;
+    bgmSrc = '';
+  }
+
+  function isBgmPlaying() {
+    return !!(bgmAudio && !bgmAudio.paused && !muted);
   }
 
   function play(src) {
@@ -142,6 +209,11 @@
   window.GameAudio = {
     play: play,
     stop: stop,
+    playBgm: playBgm,
+    pauseBgm: pauseBgm,
+    resumeBgm: resumeBgm,
+    stopBgm: stopBgm,
+    isBgmPlaying: isBgmPlaying,
     setMuted: setMuted,
     getVolume: function () { return volume; },
     setVolume: setVolume,

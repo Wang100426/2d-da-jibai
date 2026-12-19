@@ -36,6 +36,7 @@ const voiceLabel = requireSelectionElement("voice-label");
 const voicePlayLabel = voiceButton.dataset.playLabel || "试听语音";
 const voiceStopLabel = voiceButton.dataset.stopLabel || "停止播放";
 const gameAudio = window.GameAudio;
+const selectBgmSrc = "/static/music/song-electro-guitar.wav";
 /** 当前正在播放的语音；同一时间只允许一条。 */
 let voiceAudio = null;
 let voiceHeroId = "";
@@ -159,6 +160,81 @@ function applyPalette(element, palette) {
     element.style.setProperty("--hero-light", palette.light);
     element.style.setProperty("--hero-dark", palette.dark);
 }
+const finisherOptions = window.FINISHER_LIST || [];
+const finisherLabels = window.FINISHER_LABELS ||
+    { title: "", none: "", ready: "", cd: "", calls: {} };
+const finisherPick = document.getElementById("finisher-pick");
+const finisherModal = document.getElementById("finisher-modal");
+const finisherModalGrid = document.getElementById("finisher-modal-grid");
+const finisherName = finisherPick?.querySelector("[data-finisher-name]") || null;
+const FINISHER_STORAGE_KEY = "dajibai_finisher";
+let selectedFinisher = "";
+function loadSelectedFinisher() {
+    let stored = "";
+    try {
+        stored = localStorage.getItem(FINISHER_STORAGE_KEY) || "";
+    }
+    catch { /* 隐私模式 */ }
+    selectedFinisher = finisherOptions.some((item) => item.id === stored) ? stored : "";
+}
+function persistSelectedFinisher() {
+    try {
+        localStorage.setItem(FINISHER_STORAGE_KEY, selectedFinisher);
+    }
+    catch { /* 隐私模式 */ }
+}
+function refreshFinisherButton() {
+    if (!finisherName)
+        return;
+    const chosen = finisherOptions.find((item) => item.id === selectedFinisher);
+    finisherName.textContent = chosen ? chosen.name : finisherLabels.none;
+    finisherPick?.classList.toggle("has-finisher", !!chosen);
+    finisherModalGrid?.querySelectorAll(".finisher-option").forEach((option) => {
+        option.classList.toggle("selected", option.dataset.finisherId === selectedFinisher);
+    });
+}
+function openFinisherModal(open) {
+    if (!finisherModal || !finisherPick)
+        return;
+    finisherModal.hidden = !open;
+    finisherPick.setAttribute("aria-expanded", String(open));
+    if (open)
+        refreshFinisherButton();
+}
+function bindFinisher() {
+    if (!finisherPick || !finisherModal)
+        return;
+    loadSelectedFinisher();
+    refreshFinisherButton();
+    finisherPick.addEventListener("click", () => openFinisherModal(finisherModal.hidden));
+    finisherModal.querySelectorAll("[data-finisher-close]").forEach((node) => {
+        node.addEventListener("click", () => openFinisherModal(false));
+    });
+    finisherModalGrid?.querySelectorAll(".finisher-option").forEach((option) => {
+        option.addEventListener("click", () => {
+            selectedFinisher = option.dataset.finisherId || "";
+            persistSelectedFinisher();
+            refreshFinisherButton();
+            updateEnterUrl(activeHeroId);
+            openFinisherModal(false);
+        });
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !finisherModal.hidden)
+            openFinisherModal(false);
+    });
+}
+function updateEnterUrl(heroId) {
+    const hero = heroes.find((item) => item.id === heroId);
+    if (!hero || !enterBattle)
+        return;
+    const parts = [`hero=${encodeURIComponent(hero.id)}`];
+    if (gameMode === "duel")
+        parts.push("mode=duel");
+    if (selectedFinisher)
+        parts.push(`finisher=${encodeURIComponent(selectedFinisher)}`);
+    enterBattle.href = `/battle?${parts.join("&")}`;
+}
 function selectHero(heroId, autoPlayVoice = false) {
     const index = heroes.findIndex((hero) => hero.id === heroId);
     const hero = heroes[index];
@@ -195,7 +271,7 @@ function selectHero(heroId, autoPlayVoice = false) {
     tagline.textContent = hero.tagline;
     indexLabel.textContent = `${String(index + 1).padStart(2, "0")} / ${String(heroes.length).padStart(2, "0")}`;
     selectedName.textContent = hero.name;
-    enterBattle.href = `/battle?hero=${encodeURIComponent(hero.id)}${gameMode === "duel" ? "&mode=duel" : ""}`;
+    updateEnterUrl(hero.id);
     // 未解锁的英雄：详情照常能看，但入场按钮换成「前往商店」。
     const locked = hero.locked === true;
     lockedBanner.hidden = !locked;
@@ -222,8 +298,14 @@ voiceButton.addEventListener("click", () => {
 });
 // 页面切到后台时停掉，别在别的标签页里继续放
 document.addEventListener("visibilitychange", () => {
-    if (document.hidden)
+    if (document.hidden) {
         stopVoice();
+        if (gameAudio)
+            gameAudio.pauseBgm();
+    }
+    else if (gameAudio) {
+        gameAudio.resumeBgm();
+    }
 });
 // 全局静音（或别处主动停播）时，把试听按钮一起复位
 document.addEventListener("gameaudio:stop", () => {
@@ -231,4 +313,20 @@ document.addEventListener("gameaudio:stop", () => {
     voiceHeroId = "";
     resetVoiceButton();
 });
+bindFinisher();
 selectHero(choices.find((choice) => choice.classList.contains("selected"))?.dataset.heroId || heroes[0].id);
+// 背景音乐走独立通道，试听语音不会把它顶掉；静音/音量仍由右上角总开关统一控制。
+if (gameAudio) {
+    gameAudio.playBgm(selectBgmSrc);
+    // 浏览器可能拒绝无手势自动播放，首次交互时补启动一次。
+    const unlockBgm = () => {
+        if (!gameAudio.isBgmPlaying())
+            gameAudio.resumeBgm();
+        document.removeEventListener("pointerdown", unlockBgm);
+        document.removeEventListener("keydown", unlockBgm);
+        document.removeEventListener("click", unlockBgm);
+    };
+    document.addEventListener("pointerdown", unlockBgm);
+    document.addEventListener("keydown", unlockBgm);
+    document.addEventListener("click", unlockBgm);
+}

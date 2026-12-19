@@ -343,6 +343,22 @@
     "WEAPON_GUIDE_BEATS": "克",
     "WEAPON_GUIDE_RESISTED": "被克",
     "WEAPON_GUIDE_GENERATES": "相生",
+    "FINISHER_TITLE": "击败技",
+    "FINISHER_SUBTITLE": "开局携带一个 · 战场按 Z 释放",
+    "FINISHER_NONE": "不携带",
+    "FINISHER_NONE_DESC": "空手上阵，把位置留给操作。",
+    "FINISHER_COOLDOWN": "冷却 {s} 秒",
+    "FINISHER_READY": "击败技就绪 · 按 Z",
+    "FINISHER_CD": "击败技冷却 {s}s",
+    "FINISHER_ANESTHETIC_NAME": "紧急麻醉药",
+    "FINISHER_ANESTHETIC_DESC": "全图所有敌人立刻被眩晕 5 秒！",
+    "FINISHER_ANESTHETIC_CALL": "全场麻醉！所有人给我趴下！",
+    "FINISHER_ADRENALINE_NAME": "狂暴肾上腺素",
+    "FINISHER_ADRENALINE_DESC": "立即进入狂暴：攻速、移速、攻击力大爆发，持续 5 秒。期间造成的伤害会在结束时一次性延迟结算。",
+    "FINISHER_ADRENALINE_CALL": "肾上腺素！打爆他们！",
+    "FINISHER_SWEEP_NAME": "快速扫荡",
+    "FINISHER_SWEEP_DESC": "周围敌人按各自已损失血量的 20% 额外扣血。若本次扫荡击杀敌人，冷却立即清零。",
+    "FINISHER_SWEEP_CALL": "扫荡开始！一个都别想跑！",
     "EQUIPMENT_SLOT_HELMET": "头盔",
     "EQUIPMENT_SLOT_ARMOR": "护甲",
     "EQUIPMENT_SLOT_BOOTS": "靴子",
@@ -1086,6 +1102,23 @@
         "name": "绝对装甲",
         "description": "每受到一次攻击获得 1 层装甲充能，每层减伤 1%，最多 10 层。满层后下一次受击消耗全部层数，获得相当于最大生命值 15% 的护盾，持续 5 秒。"
       }
+    },
+    "it_teacher": {
+      "name": "IT老师",
+      "class_name": "反制大师",
+      "tagline": "我绝对不会主动惹别人。但你要是敢惹我……",
+      "initial": "师",
+      "stats": ["攻击", "防御", "机动"],
+      "rating": ["攻击", "防御", "牵制", "控制", "前期", "后期"],
+      "skills": {
+        "it-ult": {"name": "起飞！", "description": "无敌起飞 · 持续灼烧周围敌人 · 最多 5 秒", "detail_description": "立即起飞，持续灼烧身边的敌人，每 0.5 秒造成中等伤害，期间无敌，最多持续 5 秒。二阶改为每 0.25 秒一烧且最长 7 秒；三阶降落后，场上随机空地会落下 5 块碎片。", "kind": "大招"},
+        "it-e1": {"name": "不可接触", "description": "无敌冲向最远碎片 · 爆炸击退 · 终点回血 · 无冷却", "detail_description": "只要场上有碎片即可使用，无冷却：无敌并忽视建筑，冲向距离自己最远的碎片，落地引发大爆炸，伤害并击退附近敌人，一次飞行途中不能再次使用。飞行终点落地时恢复最大生命值的 15%（一次飞行只回一次）。二阶飞行途中持续灼伤附近敌人；三阶炸完飞回出发点再炸一次，再飞回碎片位置引爆第三次。", "kind": "小技能"},
+        "it-e2": {"name": "你敢打我？", "description": "立即获得 3 层【超反击】", "detail_description": "立刻攒出 3 层【超反击】。二阶强化超反击：一次最多抓起 3 个敌人；三阶获得层数提升至 5 层。", "kind": "小技能"}
+      },
+      "passive": {
+        "name": "礼尚往来",
+        "description": "每次受到伤害，把伤害量的 200% 回敬给攻击者，并在原地留下一块碎片；每留下 5 块碎片获得 1 层【超反击】。受伤时消耗 1 层：无敌跳起并抓起最近的敌人，1 秒后摔向地面，造成大范围伤害与眩晕，被抓的敌人受到大量伤害；跳起期间可用方向键控制落点，不能使用技能。若攻击者被反击打死，这次不消耗层数。"
+      }
     }
 },
   "upgrades": {
@@ -1158,7 +1191,12 @@
     "dualblade-wound": {"name": "刀刀入肉", "description": "每次命中使目标下次受到你的伤害额外提高 20%，效果可无限叠加。"},
     "dualblade-big": {"name": "大刀！", "description": "所有普攻与技能冷却时间翻倍，但造成的伤害提高 200%。"},
     "dualblade-arrow": {"name": "刀当箭使", "description": "每次释放技能，额外向最近的 3 名敌人各发射 2 把小刀。"},
-    "dualblade-soul": {"name": "魂为刀", "description": "每击杀一名敌人获得 1 把环身魂刀，最多 50 把；敌人靠近时魂刀造成伤害。"}
+    "dualblade-soul": {"name": "魂为刀", "description": "每击杀一名敌人获得 1 把环身魂刀，最多 50 把；敌人靠近时魂刀造成伤害。"},
+    "it-fly-away": {"name": "因为你会飞出去！", "description": "超反击落地的范围伤害提高 100%，并额外击退范围内敌人。"},
+    "it-taciturn": {"name": "不善言辞", "description": "技能伤害会累积；下一次普攻引爆累积伤害，并造成累积伤害 200% 的额外范围伤害。"},
+    "it-tailwind": {"name": "这把顺风局", "description": "一次大招期间击杀超过 3 个敌人，就再起飞一次；最多连续飞行 3 次。"},
+    "it-super-counter": {"name": "超超超超反击！", "description": "超反击伤害翻倍，一次最多抓取的敌人数量 +2。"},
+    "it-gratitude": {"name": "滴水之恩涌泉相报", "description": "礼尚往来的反击倍率从 200% 提升至 500%。"}
 
   },
   "battle": {
@@ -1565,6 +1603,16 @@
       "float.shield_absorb": "-{amount} 护盾",
       "float.skill_exp": "+{amount} 技能经验",
       "float.meteor_extra": "额外陨石",
+    "float.finisher_reset": "击杀重置！",
+    "float.finisher_settle": "延迟结算 {damage}",
+      "float.it_payback": "礼尚往来 {damage}",
+      "float.it_stack_gain": "超反击 ×{stacks}",
+      "float.it_super_throw": "超反击！",
+      "float.it_takeoff": "起飞！",
+      "skill.it_dash_miss": "{name} 需要场上有碎片",
+      "skill.it_dash_busy": "不可接触飞行途中，无法再次使用。",
+      "skill.it_throw_busy": "超反击抓投期间无法使用技能。",
+      "skill.it_landing_shards": "降落：场上有 {count} 块碎片落下！",
       "basic.energy_gain": "+{amount} 能量",
       "skill.empowered_hit": "强化普攻命中，造成 {damage} 点伤害并击退敌人！",
       "hud.traits": "攻速 {speed}/秒 · 防御 {defense}% · 吸血 {lifesteal}% · 闪避 {dodge}%",

@@ -343,6 +343,22 @@
     "WEAPON_GUIDE_BEATS": "有利",
     "WEAPON_GUIDE_RESISTED": "不利",
     "WEAPON_GUIDE_GENERATES": "相生",
+    "FINISHER_TITLE": "フィニッシャー",
+    "FINISHER_SUBTITLE": "戦闘前に1つ装備・戦場ではZキーで発動",
+    "FINISHER_NONE": "装備なし",
+    "FINISHER_NONE_DESC": "素手で挑む。腕前だけが頼り。",
+    "FINISHER_COOLDOWN": "クールダウン {s}秒",
+    "FINISHER_READY": "フィニッシャー準備完了・Zキー",
+    "FINISHER_CD": "フィニッシャー CT {s}秒",
+    "FINISHER_ANESTHETIC_NAME": "緊急麻酔薬",
+    "FINISHER_ANESTHETIC_DESC": "場中の全敵を即座に5秒間スタンさせる！",
+    "FINISHER_ANESTHETIC_CALL": "全員伏せろ！",
+    "FINISHER_ADRENALINE_NAME": "狂暴アドレナリン",
+    "FINISHER_ADRENALINE_DESC": "5秒間狂暴化：攻撃速度・移動速度・攻撃力が大幅アップ。与えたダメージは終了時に一括で遅延決算される。",
+    "FINISHER_ADRENALINE_CALL": "アドレナリン！叩き潰せ！",
+    "FINISHER_SWEEP_NAME": "高速スイープ",
+    "FINISHER_SWEEP_DESC": "周囲の敵から、既に失ったHPの20%に相当するダメージを与える。キルした場合クールダウンが即時リセット。",
+    "FINISHER_SWEEP_CALL": "スイープだ！逃がすな！",
     "EQUIPMENT_SLOT_HELMET": "ヘルム",
     "EQUIPMENT_SLOT_ARMOR": "アーマー",
     "EQUIPMENT_SLOT_BOOTS": "ブーツ",
@@ -1086,6 +1102,23 @@
         "name": "絶対装甲",
         "description": "攻撃を受けるごとに装甲チャージが1つ溜まり、1スタックごとに被ダメージ1%軽減（最大10）。満層時の次の攻撃で全スタックを消費し、最大生命値の15%に相当するシールドを5秒間獲得する。"
       }
+    },
+    "it_teacher": {
+      "name": "IT先生",
+      "class_name": "反撃の達人",
+      "tagline": "自分から喧嘩を売ることは絶対にない。だが、手を出したら……",
+      "initial": "師",
+      "stats": ["攻撃", "防御", "機動"],
+      "rating": ["攻撃", "防御", "牽制", "制御", "序盤", "終盤"],
+      "skills": {
+        "it-ult": {"name": "飛べ！", "description": "無敵で飛び立ち · 周囲の敵を焼き続ける · 最大5秒", "detail_description": "即座に飛び立ち、周囲の敵を0.5秒ごとに中ダメージで焼き続けます。飛行中は無敵、最長5秒。2階級で0.25秒ごとの灼熱かつ最長7秒に強化、3階級では着地後にランダムな空き地へ破片が5つ落ちます。", "kind": "アルティメット"},
+        "it-e1": {"name": "接触禁止", "description": "最遠の破片へ無敵突撃 · 爆発ノックバック · 着地回復 · クールダウンなし", "detail_description": "破片が場にあればいつでも使用可能、クールダウンなし：無敵かつ建物を無視して最も遠い破片へ突撃し、着地で大爆発を起こし周囲の敵にダメージとノックバック。飛行中は再使用できません。飛行終了時の着地で最大HPの15%を回復（1回の飛行につき1回のみ）。2階級は飛行中も周囲の敵を焼き、3階級は爆発後出発点へ戻って再び爆発、さらに破片の位置へ戻って3回目を炸裂させます。", "kind": "スキル"},
+        "it-e2": {"name": "殴る気か？", "description": "【超反撃】を即座に3スタック獲得", "detail_description": "【超反撃】を即座に3スタック溜めます。2階級は超反撃が強化され一度に最大3体を掴め、3階級の獲得数は5に増加します。", "kind": "スキル"}
+      },
+      "passive": {
+        "name": "礼儀返し",
+        "description": "ダメージを受けるたびに、その200%を攻撃者へ返し、その場に破片を1つ残します。破片が5つ溜まるごとに【超反撃】1スタックを獲得。被弾時に1スタック消費：無敵で跳び上がり最も近い敵を掴み、1秒後に地面へ叩きつけ、広範囲のダメージとスタンを与えます。掴まれた敵は大ダメージ。跳躍中は方向キーで落下位置を操作でき、スキルは使用できません。反撃で攻撃者が倒れた場合、スタックは消費されません。"
+      }
     }
 },
   "upgrades": {
@@ -1158,7 +1191,12 @@
     "dualblade-wound": {"name": "骨まで斬る", "description": "命中するたび、次に自身が与えるダメージが20%増加。上限なしで累積。"},
     "dualblade-big": {"name": "大刀！", "description": "通常攻撃とスキルのクールダウンが2倍になる代わりに、与えるダメージが200%増加。"},
     "dualblade-arrow": {"name": "刀を矢に", "description": "スキルを使うたび、最も近い敵3体へ小刀を2本ずつ追加で投げる。"},
-    "dualblade-soul": {"name": "魂の刃", "description": "敵を倒すたびに回転する魂の刃を1本獲得。最大50本。接近した敵にダメージ。"}
+    "dualblade-soul": {"name": "魂の刃", "description": "敵を倒すたびに回転する魂の刃を1本獲得。最大50本。接近した敵にダメージ。"},
+    "it-fly-away": {"name": "君は吹き飛ぶ！", "description": "超反撃の着地範囲ダメージが2倍になり、追加ノックバックを与える。"},
+    "it-taciturn": {"name": "口下手", "description": "スキルダメージを蓄積し、次の通常攻撃で起爆。蓄積量の200%を追加ダメージとして与える。"},
+    "it-tailwind": {"name": "追い風の勝負", "description": "1回の必殺技中に3体以上倒すと、再び飛び立つ。最大3連続飛行。"},
+    "it-super-counter": {"name": "超超超超反撃！", "description": "超反撃のダメージが2倍になり、つかめる敵がさらに2体増える。"},
+    "it-gratitude": {"name": "滴水の恩、泉で返す", "description": "礼尚往来の反撃倍率を200%から500%に上げる。"}
 
   },
   "battle": {
@@ -1946,6 +1984,16 @@
       "float.shield_absorb": "-{amount} シールド",
       "float.skill_exp": "+{amount} スキル経験値",
       "float.meteor_extra": "追加隕石",
+    "float.finisher_reset": "キルでリセット！",
+    "float.finisher_settle": "遅延決算 {damage}",
+      "float.it_payback": "仕返し {damage}",
+      "float.it_stack_gain": "超反撃 ×{stacks}",
+      "float.it_super_throw": "超反撃！",
+      "float.it_takeoff": "飛べ！",
+      "skill.it_dash_miss": "{name} にはフィールド上の破片が必要です",
+      "skill.it_dash_busy": "接触禁止の飛行中は再使用できません。",
+      "skill.it_throw_busy": "超反撃の投擲中はスキルを使用できません。",
+      "skill.it_landing_shards": "着地：フィールドに {count} 個の破片が落ちた！",
       "basic.energy_gain": "+{amount} エネルギー",
       "skill.empowered_hit": "強化攻撃が命中、{damage} ダメージを与え敵をノックバック！",
       "hud.traits": "速度 {speed}/秒 · 防御 {defense}% · 吸血 {lifesteal}% · 回避 {dodge}%",

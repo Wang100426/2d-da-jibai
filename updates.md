@@ -1,5 +1,31 @@
 # 更新日志 / Updates
 
+## 3.2.0-preview
+
+### 中文
+
+- **新英雄「IT老师」**：TC 武器系。被动「礼尚往来」反弹 200% 伤害并留下碎片，蓄满触发超反击抓投；一技能飞向最远碎片爆炸，飞行终点回复 15% 最大生命；二技能叠层强化，大招起飞持续灼烧。配套五张专属强化卡。
+- **新机制「击败技」**：选人页进入按钮左侧三选一携带，战斗中按 Z 或点击 HUD 触发，冷却较长。首批包含麻醉（长时间眩晕）、肾上腺素（短时攻速 / 移速 / 伤害全面提升）、快速扫荡（按已损失生命造成范围伤害，击杀重置）。
+- **背景音乐**：选人页与战斗页分别加入循环 BGM，统一受静音与音量控制；切换标签页时自动暂停 / 恢复。
+- **武器六系与雷达评分**：上线六系相克相生规则并在选人页提供速查卡；全部英雄重新评定攻击 / 防御 / 牵制 / 控制 / 前期 / 后期六维雷达。
+- **卡池与体验修复**：每英雄每波加入暴击卡、专属卡（每张一次）与暂停页查看；修复血月吸血上限、吸魂永动机、连环夺魂仅触发一次、三阶二技能三发、幻影特效缺失、忏悔真自伤失效、技能面板遮挡且无法滚动，以及「不善言辞」无限叠加技能伤害的问题。
+
+### English
+
+- **New hero — IT Teacher:** a TC-type fighter. The "Reciprocity" passive reflects 200% of incoming damage and leaves shards, charging a super counter grab; Skill 1 flies to the farthest shard and detonates, restoring 15% of max HP at the end of flight; Skill 2 stacks upgrades; the ultimate lifts off and burns nearby enemies. Comes with five exclusive upgrades.
+- **New Finisher system:** pick one of three on the hero-select screen next to the Enter button, then trigger it in battle with Z or the HUD button on a long cooldown. The first batch includes Anesthetic (extended stun), Adrenaline (temporary attack-speed / move-speed / damage boost), and Quick Sweep (area damage based on missing HP, reset on kill).
+- **Background music:** looping BGM on both the hero-select and battle screens, tied to global mute and volume, with automatic pause / resume on tab visibility changes.
+- **Weapon types and radar ratings:** six weapon types with counter and generation rules plus a quick-reference card on the select screen; every hero now has a six-axis radar covering attack, defense, disruption, control, early game, and late game.
+- **Card pool and fixes:** adds crit cards, one-use exclusive cards, and pause-screen card viewing per hero per wave; fixes the Blood Moon lifesteal cap, Soul Siphon infinite loop, Chain Soul Drain firing only once, third-tier Skill 2 triple-cast, missing Phantom visuals, broken Repentance self-damage, blocked and non-scrollable skill panel, and infinite skill-damage stacking from Taciturn.
+
+### 日本語
+
+- **新ヒーロー「IT先生」**：TC 武器タイプ。パッシブ「礼尚往来」は受けたダメージの 200% を反射して破片を残し、溜めると超カウンターの掴みを発動。1 スキルは最遠の破片へ飛んで爆発し、飛行終了時に最大 HP の 15% を回復。2 スキルは段階的に強化され、必殺技は飛び上がって周囲を燃やします。専用強化カード 5 枚も追加。
+- **新システム「フィニッシャー」**：ヒーロー選択画面の入場ボタン左で 3 種から 1 つを装備し、戦闘中は Z キーまたは HUD ボタンで発動。長いクールダウンがあります。初回は麻酔（長時間スタン）、アドレナリン（短時間の攻速・移動速度・ダメージ上昇）、クイックスイープ（失った HP に応じた範囲攻撃、撃破でリセット）。
+- **BGM**：ヒーロー選択画面と戦闘画面にループ再生の BGM を追加。ミュートと音量は共通設定に連動し、タブの非表示時には自動で一時停止 / 再開します。
+- **武器六系統とレーダー評価**：6 系統の相性・相生ルールと選択画面の早見表を追加。全ヒーローの攻撃 / 防御 / 牽制 / 制御 / 序盤 / 終盤の 6 軸レーダーを再評価しました。
+- **カードプールと不具合修正**：ヒーローごとのウェーブにクリティカルカードと専用カード（各 1 回）を追加し、ポーズ画面から確認可能に。血月の吸血上限、吸魂の永久機関、連環奪魂の 1 回のみ発動、3 段目 2 スキルの 3 連投、幻影エフェクトの欠落、懺悔の自傷無効、スキルパネルの遮蔽とスクロール不能、「無口」によるスキルダメージの無限スタックを修正しました。
+
 ## 3.1.1
 
 ### 中文

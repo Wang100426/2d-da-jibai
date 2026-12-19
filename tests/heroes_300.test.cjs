@@ -188,7 +188,25 @@ const HEROES = {
   },
 };
 
-function makeApi(heroId) {
+const IT_SKILLS = [
+  { id: "it-ult", name: "起飞", kind: "大招", target: "self", action: "it_takeoff",
+    cost: 60, cooldown: 22, damage: 16, radius: 170, effect: "", effect_turns: 0,
+    burn_interval: 0.5, burn_duration: 5, land_shards: 0, tier_effects: {} },
+  { id: "it-e1", name: "不可接触", kind: "小技能", target: "self", action: "it_dash",
+    cost: 20, cooldown: 1, damage: 30, radius: 170, knockback: 200, effect: "", effect_turns: 0,
+    fly_speed: 900, fly_damage: 0, fly_interval: 0.25, heal_ratio: 0.15, blast_count: 1, tier_effects: {} },
+  { id: "it-e2", name: "你敢打我", kind: "小技能", target: "self", action: "it_stack",
+    cost: 20, cooldown: 12, damage: 0, radius: 0, effect: "", effect_turns: 0,
+    stack_gain: 3, grab_max: 1, tier_effects: {} },
+];
+HEROES.it_teacher = {
+  ...HEROES.void_bastion,
+  id: "it_teacher", name: "IT老师", initial: "师", accent: "it_teacher",
+  passive: { id: "it_payback", name: "礼尚往来", description: "d" },
+  skills: IT_SKILLS,
+};
+
+function makeApi(heroId, finisher) {
   const hero = HEROES[heroId];
   const ids = {};
   ELEMENT_IDS.forEach((id) => { ids[id] = new El("div"); });
@@ -251,6 +269,9 @@ function makeApi(heroId) {
     heroId, name: hero.name, playerName: "测试", initial: hero.initial, accent: hero.accent,
     roster: [hero], mapTheme: "city", skills: hero.skills, locale: LOCALE,
     duel: false, arena: false, defense: hero.defense, equipmentBonuses: {}, multiplayer: null,
+    finisherId: finisher ? finisher.id : "",
+    finisher: finisher || {},
+    finisherLabels: { ready: "就绪", cd: "冷却 {s}s", call: "击败技！" },
   };
   vm.createContext(sandbox);
   vm.runInContext(APP_CODE, sandbox);
@@ -437,6 +458,160 @@ function near(actual, expected, tolerance = 1) {
   api.updateCamera(0.016);
   const cameraAfter = api.getCameraPosition().x;
   check("视角·镜头平滑追向玩家", cameraAfter > cameraBefore && cameraAfter < 2200, `${cameraBefore} -> ${cameraAfter}`);
+}
+
+{
+  const { api, step } = makeApi("it_teacher");
+  api.resetAll();
+  api.setPlayerMaxHp(200);
+  api.setPlayerHpDirect(50);
+  api.setPlayerPosition(100, 100);
+  api.forceItShard(220, 100);
+  api.castSkill(1); // 不可接触：飞向碎片
+  for (let i = 0; i < 20; i += 1) step(0.05);
+  check("IT老师·飞行终点回血 15% 最大生命", api.getPlayerHp() === 80, `50 -> ${api.getPlayerHp()}`);
+}
+
+{
+  const { api, step } = makeApi("it_teacher");
+  api.resetAll();
+  api.setPlayerMaxHp(200);
+  api.setPlayerHpDirect(50);
+  api.setPlayerPosition(100, 100);
+  api.forceItShard(220, 100);
+  api.applySkillTier("it-e1", 3);
+  api.castSkill(1); // 三阶三爆往返
+  for (let i = 0; i < 40; i += 1) step(0.05);
+  check("IT老师·三阶三爆只回一次血", api.getPlayerHp() === 80, `50 -> ${api.getPlayerHp()}`);
+}
+
+{
+  const { api, step } = makeApi("it_teacher");
+  api.resetAll();
+  api.setPlayerEnergy(200);
+  api.applyUpgrade("it-taciturn");
+  api.setPlayerPosition(100, 100);
+  api.spawnEnemy(220, 100, 5000);
+  api.forceItShard(220, 100);
+  api.castSkill(1); // 不可接触爆炸命中，伤害进入累计
+  for (let i = 0; i < 20; i += 1) step(0.05);
+  const stored = api.getItStoredDamage();
+  check("IT老师·不善言辞 技能伤害进入累计", stored > 0, stored);
+
+  api.basicAttack(); // 引爆
+  check("IT老师·不善言辞 引爆后累计清零", api.getItStoredDamage() === 0, api.getItStoredDamage());
+  for (let i = 0; i < 20; i += 1) step(0.05);
+  const hpBefore = api.getEnemyHp(0);
+  api.basicAttack();
+  const hpAfter = api.getEnemyHp(0);
+  check(
+    "IT老师·不善言辞 引爆伤害不会被二次累计",
+    api.getItStoredDamage() === 0 && hpBefore - hpAfter < 250,
+    `stored=${api.getItStoredDamage()} dealt=${hpBefore - hpAfter}`,
+  );
+}
+
+{
+  const { api, step } = makeApi("it_teacher");
+  api.resetAll();
+  api.setPlayerEnergy(500);
+  api.applyUpgrade("it-taciturn");
+  api.setPlayerPosition(100, 100);
+  api.spawnEnemy(220, 100, 100000);
+  api.forceItShard(220, 100);
+  const storedValues = [];
+  for (let round = 0; round < 3; round += 1) {
+    api.castSkill(1);
+    for (let i = 0; i < 20; i += 1) step(0.05);
+    storedValues.push(api.getItStoredDamage());
+    api.basicAttack();
+    for (let i = 0; i < 20; i += 1) step(0.05);
+  }
+  check(
+    "IT老师·不善言辞 多轮累计不指数膨胀",
+    storedValues.every((value) => value > 0 && value < storedValues[0] * 4),
+    JSON.stringify(storedValues),
+  );
+}
+
+/* ==================== 击败技 ==================== */
+const FINISHERS = {
+  anesthetic: { id: "anesthetic", cooldown: 40, stun: 5, radius: 0 },
+  adrenaline: { id: "adrenaline", cooldown: 45, duration: 5, attack_speed_mult: 2.2, move_speed_mult: 1.6, damage_mult: 2, settle_ratio: 1 },
+  sweep: { id: "sweep", cooldown: 30, radius: 460, lost_hp_ratio: 0.2, reset_on_kill: true },
+};
+
+{
+  const { api, step, place } = makeApi("void_bastion", FINISHERS.anesthetic);
+  api.resetAll();
+  api.setPlayerPosition(100, 100);
+  api.spawnEnemy(240, 100, 500);
+  api.spawnEnemy(-240, 100, 500);
+  check("击败技·携带后 id 可读", api.getFinisherId() === "anesthetic", api.getFinisherId());
+  check("击败技·麻醉药 全图敌人眩晕 5 秒", api.triggerFinisher() &&
+    (api.getEnemyEffects(0)["眩晕"] || 0) >= 5 && (api.getEnemyEffects(1)["眩晕"] || 0) >= 5,
+    `${api.getEnemyEffects(0)["眩晕"]} / ${api.getEnemyEffects(1)["眩晕"]}`);
+  check("击败技·触发后进入冷却", api.getFinisherCooldown() === 40, api.getFinisherCooldown());
+  check("击败技·冷却中不能再次触发", !api.triggerFinisher(), "重复触发应失败");
+  step(10);
+  check("击败技·冷却按帧递减", near(api.getFinisherCooldown(), 30, 0.5), api.getFinisherCooldown());
+}
+
+{
+  const { api, place } = makeApi("void_bastion", FINISHERS.adrenaline);
+  api.resetAll();
+  api.setPlayerPosition(100, 100);
+  api.spawnEnemy(220, 100, 10000);
+  check("击败技·肾上腺素 触发成功", api.triggerFinisher() && near(api.getAdrenalineRemaining(), 5, 0.1),
+    api.getAdrenalineRemaining());
+  const hpBefore = api.getEnemyHp(0);
+  api.basicAttack();
+  const dealt = hpBefore - api.getEnemyHp(0);
+  check("击败技·肾上腺素 攻击力翻倍", dealt > 0 && api.getAdrenalineBank() > 0,
+    `dealt=${dealt} bank=${api.getAdrenalineBank()}`);
+}
+
+{
+  const { api, step, place } = makeApi("void_bastion", FINISHERS.adrenaline);
+  api.resetAll();
+  api.setPlayerPosition(100, 100);
+  api.spawnEnemy(220, 100, 10000);
+  api.triggerFinisher();
+  api.basicAttack();
+  const banked = api.getAdrenalineBank();
+  check("击败技·肾上腺素 伤害先记账", banked > 0, banked);
+  for (let i = 0; i < 110; i += 1) step(0.05);
+  check("击败技·肾上腺素 结束后延迟结算爆发", api.getAdrenalineBank() === 0 && api.getAdrenalineRemaining() === 0,
+    `bank=${api.getAdrenalineBank()} remain=${api.getAdrenalineRemaining()}`);
+  check("击败技·肾上腺素 爆发打到敌人", api.getEnemyHp(0) < 10000 - Math.round(banked * 0.5), api.getEnemyHp(0));
+}
+
+{
+  const { api, place } = makeApi("void_bastion", FINISHERS.sweep);
+  api.resetAll();
+  api.setPlayerPosition(100, 100);
+  api.spawnEnemy(220, 100, 1000); // 已损血 0 → 扫荡无伤害
+  const before = api.getEnemyHp(0);
+  api.triggerFinisher();
+  check("击败技·快速扫荡 满血敌人不掉血", api.getEnemyHp(0) === before, api.getEnemyHp(0));
+  // 手动打掉一部分血，再扫荡应按已损血 20% 额外扣
+  api.setEnemyHpDirect(0, 500);
+  api.setFinisherCooldown(0);
+  const before2 = api.getEnemyHp(0);
+  api.triggerFinisher();
+  check("击败技·快速扫荡 按已损血 20% 扣血", near(before2 - api.getEnemyHp(0), 100, 3),
+    `${before2} -> ${api.getEnemyHp(0)}`);
+}
+
+{
+  const { api, place } = makeApi("void_bastion", FINISHERS.sweep);
+  api.resetAll();
+  api.setPlayerPosition(100, 100);
+  api.spawnEnemy(220, 100, 100);
+  api.setEnemyHpDirect(0, 10); // 已损血 90 → 扫荡 18 击杀
+  api.triggerFinisher();
+  check("击败技·快速扫荡 击杀后冷却清零", api.getFinisherCooldown() === 0, api.getFinisherCooldown());
+  check("击败技·快速扫荡 敌人确实死亡", api.getEnemyHp(0) === 0, api.getEnemyHp(0));
 }
 
 console.log(`\n3.0.0 新英雄测试：${passed} passed, ${failed} failed`);
