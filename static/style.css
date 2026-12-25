@@ -1077,6 +1077,221 @@ body.leaving *{pointer-events:none}
   .select-page .weapon-guide-card dd{font-size:8px}
 }
 
+  /* Animated hero roster */
+  .select-page .hero-roster{
+    display:flex;
+    flex-direction:column;
+    align-content:stretch;
+    gap:7px;
+    padding:9px;
+    border:1px solid #ffffff0d;
+    border-radius:14px;
+    background:linear-gradient(155deg,#111725c9,#0a0d16d9);
+    box-shadow:inset 0 1px #ffffff08,0 16px 36px #0003;
+    scrollbar-color:#53617c #0b0e17;
+  }
+  .select-page .hero-roster .roster-choice{
+    position:relative;
+    isolation:isolate;
+    flex:none;
+    display:flex;
+    flex-direction:row;
+    justify-content:flex-start;
+    align-items:center;
+    gap:11px;
+    min-height:66px;
+    padding:9px 34px 9px 12px;
+    overflow:hidden;
+    border:1px solid #ffffff12;
+    border-left:2px solid color-mix(in srgb,var(--hero-main) 52%,#20273a);
+    border-radius:10px;
+    background:linear-gradient(110deg,color-mix(in srgb,var(--hero-dark) 36%,#121725),#10131e 72%);
+    text-align:left;
+    box-shadow:inset 0 1px #ffffff08,0 3px 9px #0002;
+    transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+  }
+  .select-page .hero-roster .roster-choice:hover{
+    transform:translateX(2px);
+    border-color:color-mix(in srgb,var(--hero-main) 65%,#667086);
+    background:linear-gradient(110deg,color-mix(in srgb,var(--hero-dark) 48%,#172030),#111622 72%);
+  }
+  .select-page .hero-roster .roster-choice::before{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    inset:10px auto 10px 0;
+    width:3px;
+    border-radius:0 4px 4px 0;
+    background:var(--hero-main);
+    box-shadow:0 0 14px var(--hero-main);
+    opacity:0;
+    transform:scaleY(.35);
+    transition:opacity .2s ease,transform .28s cubic-bezier(.2,.8,.2,1);
+  }
+  .select-page .hero-roster .roster-choice.selected{
+    border:1px solid color-mix(in srgb,var(--hero-main) 78%,#ffffff);
+    border-left-width:3px;
+    background:linear-gradient(105deg,color-mix(in srgb,var(--hero-dark) 55%,#172130),#121725 76%);
+    box-shadow:inset 0 0 24px color-mix(in srgb,var(--hero-main) 10%,transparent),0 0 18px color-mix(in srgb,var(--hero-main) 20%,transparent);
+  }
+  .select-page .hero-roster .roster-choice.selected::before{opacity:1;transform:scaleY(1)}
+  .select-page .hero-roster .roster-avatar{
+    width:42px;
+    height:42px;
+    font-size:21px;
+    filter:drop-shadow(0 3px 7px color-mix(in srgb,var(--hero-main) 28%,transparent));
+    transition:transform .2s ease,filter .2s ease;
+  }
+  .select-page .hero-roster .roster-choice:hover .roster-avatar,
+  .select-page .hero-roster .roster-choice.selected .roster-avatar{
+    transform:scale(1.06);
+    filter:drop-shadow(0 0 10px color-mix(in srgb,var(--hero-main) 52%,transparent));
+  }
+  .select-page .hero-roster .roster-identity{
+    flex:1;
+    text-align:left;
+  }
+  .select-page .hero-roster .roster-identity small{
+    margin-bottom:4px;
+    color:#aab4c8;
+    font:9px 'Chakra Petch','Noto Sans SC',sans-serif;
+    letter-spacing:.08em;
+  }
+  .select-page .hero-roster .roster-identity b{
+    color:#f2f5ff;
+    font-size:14px;
+    letter-spacing:.02em;
+    transition:color .18s ease;
+  }
+  .select-page .hero-roster .roster-choice.selected .roster-identity b{color:var(--hero-light)}
+  .select-page .hero-roster .roster-weapon{
+    top:auto;
+    right:29px;
+    bottom:7px;
+    padding:2px 6px;
+    font-size:8px;
+    opacity:.78;
+  }
+  .select-page .hero-roster .roster-lock{
+    top:7px;
+    right:8px;
+  }
+  .select-page .hero-roster .roster-arrow{
+    position:absolute;
+    right:9px;
+    top:50%;
+    display:grid;
+    place-items:center;
+    width:19px;
+    height:24px;
+    color:var(--hero-light);
+    font:22px 'Chakra Petch',sans-serif;
+    opacity:0;
+    transform:translate(-4px,-50%);
+    transition:opacity .18s ease,transform .18s ease;
+  }
+  .select-page .hero-roster .roster-choice.selected .roster-arrow,
+  .select-page .hero-roster .roster-choice:hover .roster-arrow{opacity:.9;transform:translate(0,-50%)}
+  .select-page .hero-roster .roster-choice:focus-visible{
+    outline:2px solid var(--hero-main);
+    outline-offset:2px;
+  }
+  @media(max-width:760px){
+    .select-page .hero-roster{
+      flex:none;
+      height:min(30svh,240px);
+      min-height:126px;
+      grid-template-columns:none;
+      gap:6px;
+      padding:7px;
+      border-radius:12px;
+    }
+    .select-page .hero-roster .roster-choice{min-height:58px;padding:7px 32px 7px 10px}
+    .select-page .hero-roster .roster-avatar{width:38px;height:38px;font-size:19px}
+  }
+
+  /* Paired hero-select actions: animated star trail and matching slanted silhouettes. */
+  @property --picker-star-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+  @keyframes picker-star-orbit{to{--picker-star-angle:1turn}}
+  .select-page .detail-footer{gap:14px}
+  .select-page .detail-footer>span{flex:1;min-width:0}
+  .select-page .detail-footer>span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .select-page .detail-footer-actions{display:flex;flex:none;align-items:stretch;gap:16px}
+  .select-page .detail-footer .select-cta{
+    --picker-star-color:#49e6e0;
+    position:relative;
+    isolation:isolate;
+    overflow:hidden;
+    clip-path:none;
+    transform:skewX(-10deg);
+    transition:filter .18s ease,transform .18s ease,box-shadow .18s ease;
+  }
+  .select-page .detail-footer .select-cta::before{
+    content:"";
+    position:absolute;
+    z-index:0;
+    inset:0;
+    padding:2px;
+    background:conic-gradient(from var(--picker-star-angle),transparent 0 78%,#ffffff 81%,var(--picker-star-color) 85%,#ffffff 87%,transparent 91% 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    pointer-events:none;
+    animation:picker-star-orbit 3.6s linear infinite;
+  }
+  .select-page .detail-footer .select-cta>*{position:relative;z-index:1;transform:skewX(10deg)}
+  .select-page .detail-footer .select-cta:hover{filter:brightness(1.16);transform:skewX(-10deg) translateY(-2px);box-shadow:0 8px 26px color-mix(in srgb,var(--picker-star-color) 28%,transparent)}
+  .select-page .detail-footer .select-cta:active{transform:skewX(-10deg) scale(.98)}
+  .select-page .detail-footer .select-cta:focus-visible{outline:2px solid var(--picker-star-color);outline-offset:3px}
+  .select-page .detail-footer .enter-trapezoid.select-cta{
+    width:148px;
+    min-height:48px;
+    padding:0 15px 0 23px;
+    background:linear-gradient(105deg,#49e6e0,#a2fff7);
+    color:#071318;
+    box-shadow:0 8px 26px #49e6e02b;
+  }
+  .select-page .detail-footer .enter-trapezoid.select-cta b{font-size:17px}
+  .select-page .detail-footer .finisher-pick.select-cta{
+    --picker-star-color:#a98dff;
+    width:140px;
+    min-width:140px;
+    min-height:48px;
+    gap:2px;
+    padding:4px 15px 4px 20px;
+    background:linear-gradient(110deg,#252044,#151827);
+    border:1px solid #554b7d;
+    color:#eeeaff;
+    box-shadow:0 6px 20px #8d78ff1a;
+  }
+  .select-page .detail-footer .finisher-pick.select-cta small{color:#b4a8e9;font-size:9px;letter-spacing:.08em}
+  .select-page .detail-footer .finisher-pick.select-cta b{max-width:112px;color:#f1edff;font-size:12px}
+  .select-page .detail-footer .finisher-pick.select-cta.has-finisher{
+    --picker-star-color:#ffd166;
+    border-color:#a17a2b;
+    background:linear-gradient(110deg,#3b2c14,#1e1a15);
+    box-shadow:0 6px 22px #ffd16622;
+  }
+  .select-page .detail-footer .finisher-pick.select-cta.has-finisher small,
+  .select-page .detail-footer .finisher-pick.select-cta.has-finisher b{color:#ffe19a}
+  .select-page .detail-footer .shop-trapezoid.select-cta{
+    --picker-star-color:#ffd166;
+    background:linear-gradient(100deg,#ffd98e,#ffb347);
+    color:#2a1c05;
+  }
+  @media(max-height:650px) and (min-width:761px){
+    .select-page .detail-footer .enter-trapezoid.select-cta,
+    .select-page .detail-footer .finisher-pick.select-cta{min-height:40px}
+  }
+  @media(max-width:430px){
+    .select-page .detail-footer{flex-wrap:wrap;gap:7px}
+    .select-page .detail-footer>span{flex:1 1 100%}
+    .select-page .detail-footer-actions{width:100%;gap:6px}
+    .select-page .detail-footer .finisher-pick.select-cta{flex:1;min-width:0;width:auto}
+    .select-page .detail-footer .enter-trapezoid.select-cta{flex:1;width:auto}
+  }
+
 /* ===== 击败技：选人页弹窗 ===== */
 .finisher-pick{min-width:112px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 12px;background:#151b2b;border:1px solid #3a4260;color:#c7d0e4;cursor:pointer;transition:border-color .15s,background .15s}
 .finisher-pick:hover{border-color:#49e6e0;background:#1a2438}

@@ -17,17 +17,6 @@
       <b data-coin-balance>{{ "∞" if profile.infinite_coins else "{:,}".format(profile.coins) }}</b>
       <small>{{ tr("SHOP") }}</small>
     </a>
-    <button class="audio-toggle" type="button" data-audio-toggle
-            data-label-audible="{{ tr('AUDIO_ON') }}" data-label-muted="{{ tr('AUDIO_OFF') }}"
-            aria-pressed="false" aria-label="{{ tr('AUDIO_ON') }}" title="{{ tr('AUDIO_ON') }}">
-      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false">
-        <path class="audio-speaker" d="M3.5 9.5h3.2L12 5.2v13.6L6.7 14.5H3.5z"/>
-        <path class="audio-wave audio-wave-near" d="M15.4 9a4.2 4.2 0 0 1 0 6"/>
-        <path class="audio-wave audio-wave-far" d="M18 6.6a7.6 7.6 0 0 1 0 10.8"/>
-        <path class="audio-slash" d="M4.6 4.6l14.8 14.8"/>
-      </svg>
-      <span class="audio-toggle-text">{{ tr("AUDIO_ON") }}</span>
-    </button>
     <div class="language-switch" data-language-switch></div>
   </div>
 
@@ -41,7 +30,7 @@
     </section>
 
     <section class="selection-layout" aria-label="{{ tr('SELECT_HERO') }}">
-      <div class="hero-roster" role="list" aria-label="{{ tr('HEROES') }}">
+      <div class="hero-roster" role="group" aria-label="{{ tr('HEROES') }}">
         {% for hero in heroes %}
         {% set is_default = hero.id == default_hero.id %}
         <button
@@ -51,6 +40,7 @@
           data-locked="{{ 'true' if hero.locked else 'false' }}"
           data-price="{{ hero.price }}"
           aria-pressed="{{ 'true' if is_default else 'false' }}"
+          tabindex="{{ '0' if is_default else '-1' }}"
           style="--hero-main:{{ hero.palette.main }};--hero-light:{{ hero.palette.light }};--hero-dark:{{ hero.palette.dark }}"
         >
           <span class="weapon-badge roster-weapon" style="--weapon-color:{{ locale_pack.weapon_types[hero.weapon_type].color }}">{{ hero.weapon_type }}</span>
@@ -127,11 +117,13 @@
         </div>
         <div class="detail-footer">
           <span><b id="selected-name">{{ default_hero.name }}</b><small>{{ tr("SELECTED") }}</small></span>
-          <button type="button" id="finisher-pick" class="finisher-pick" aria-haspopup="dialog" aria-expanded="false">
-            <small>{{ tr("FINISHER_TITLE") }}</small><b data-finisher-name>{{ tr("FINISHER_NONE") }}</b>
-          </button>
-          <a href="/battle?hero={{ default_hero.id }}{% if game_mode == 'duel' %}&amp;mode=duel{% endif %}" id="enter-battle" class="enter-trapezoid">{{ tr("ENTER") }} <b>&gt;&gt;</b></a>
-          <a href="/shop" id="enter-shop" class="enter-trapezoid shop-trapezoid" hidden>{{ tr("SHOP_GO") }} <b>◈</b></a>
+          <div class="detail-footer-actions">
+            <button type="button" id="finisher-pick" class="finisher-pick select-cta" aria-haspopup="dialog" aria-expanded="false">
+              <small>{{ tr("FINISHER_TITLE") }}</small><b data-finisher-name>{{ tr("FINISHER_NONE") }}</b>
+            </button>
+            <a href="/battle?hero={{ default_hero.id }}{% if game_mode == 'duel' %}&amp;mode=duel{% endif %}" id="enter-battle" class="enter-trapezoid select-cta"><span>{{ tr("ENTER") }}</span> <b>&gt;&gt;</b></a>
+            <a href="/shop" id="enter-shop" class="enter-trapezoid shop-trapezoid select-cta" hidden><span>{{ tr("SHOP_GO") }}</span> <b>◈</b></a>
+          </div>
         </div>
       </section>
     </section>

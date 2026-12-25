@@ -59,20 +59,21 @@
     </div>
     {% endif %}
   </section>
+  <div class="battle-call-chip" id="battle-call-chip" role="status" aria-live="polite" aria-busy="true" data-status="running" hidden>
+    <span class="battle-call-chip-icon" aria-hidden="true">
+      <svg class="call-chip-glyph call-chip-tool" viewBox="0 0 24 24"><path d="M4 17.5 9.5 12 4 6.5M12 18h8"/></svg>
+      <svg class="call-chip-glyph call-chip-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>
+      <svg class="call-chip-glyph call-chip-error" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.6-2L20 12M4 12l2.9 5a7 7 0 0 0 11.6-2"/></svg>
+    </span>
+    <span class="call-chip-name" id="battle-call-name"></span>
+    <span class="call-chip-argument" id="battle-call-argument"></span>
+    <span class="call-chip-timer" id="battle-call-timer">0 ms</span>
+    <span class="call-chip-fill" id="battle-call-fill" aria-hidden="true"></span>
+    <button class="call-chip-retry" id="battle-call-retry" type="button" aria-label="Retry" hidden></button>
+  </div>
   <div class="map-page-actions">
     <span id="map-mode" hidden>{{ tr("BATTLE_TITLE_DUEL" if game_mode == "duel" else "BATTLE_TITLE_ROGUE") }}</span>
     <button class="touch-mode-toggle" id="touch-mode-toggle" type="button" aria-pressed="false">{{ tr("TOUCH_MODE") }}</button>
-    <button class="audio-toggle" type="button" data-audio-toggle
-            data-label-audible="{{ tr('AUDIO_ON') }}" data-label-muted="{{ tr('AUDIO_OFF') }}"
-            aria-pressed="false" aria-label="{{ tr('AUDIO_ON') }}" title="{{ tr('AUDIO_ON') }}">
-      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false">
-        <path class="audio-speaker" d="M3.5 9.5h3.2L12 5.2v13.6L6.7 14.5H3.5z"/>
-        <path class="audio-wave audio-wave-near" d="M15.4 9a4.2 4.2 0 0 1 0 6"/>
-        <path class="audio-wave audio-wave-far" d="M18 6.6a7.6 7.6 0 0 1 0 10.8"/>
-        <path class="audio-slash" d="M4.6 4.6l14.8 14.8"/>
-      </svg>
-      <span class="audio-toggle-text">{{ tr("AUDIO_ON") }}</span>
-    </button>
     <div class="language-switch" data-language-switch></div>
     {% if not multiplayer and game_mode != "duel" %}
     <button class="pause-toggle" id="pause-toggle" type="button" aria-label="{{ tr('PAUSE') }}" aria-pressed="false">{{ tr("PAUSE") }}</button>

@@ -112,6 +112,7 @@ const code = fs.readFileSync(path.join("static", "audio.js"), "utf8");
   check("静音时按钮 aria-pressed=true", toggleButton.getAttribute("aria-pressed") === "true");
   check("静音时按钮加 muted 类", toggleButton.classList.contains("muted"));
   check("静音时按钮标题变「已静音」", toggleButton.getAttribute("title") === "已静音");
+  check("静音状态在设置中显示为 0%", sandbox.GameAudio.getVolume() === 0);
   check("静音会立刻停掉正在播的", second.paused === true);
 
   // 静音期间 play 应该被拦
@@ -172,6 +173,13 @@ const code = fs.readFileSync(path.join("static", "audio.js"), "utf8");
 
   sandbox.GameAudio.setVolume(0.5);
   check("音量变化同步到 BGM", Math.abs(bgm.volume - 0.225) < 1e-9, String(bgm.volume));
+  sandbox.GameAudio.setVolume(0);
+  check("设置音量为 0 时进入静音并暂停 BGM",
+    sandbox.GameAudio.isMuted() === true && sandbox.GameAudio.getVolume() === 0 && bgm.paused === true);
+  sandbox.GameAudio.setVolume(0.3);
+  check("提高设置音量后自动取消静音并恢复 BGM",
+    sandbox.GameAudio.isMuted() === false && sandbox.GameAudio.getVolume() === 0.3 && bgm.paused === false);
+  check("恢复后的 BGM 按新音量播放", Math.abs(bgm.volume - 0.135) < 1e-9, String(bgm.volume));
   sandbox.GameAudio.stopBgm();
   check("stopBgm 停掉并清空进度", bgm.paused === true && bgm.currentTime === 0);
   check("stopBgm 后不再播放", sandbox.GameAudio.isBgmPlaying() === false);

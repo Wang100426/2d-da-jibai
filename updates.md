@@ -1,5 +1,19 @@
 # 更新日志 / Updates
 
+## 3.2.1-preview
+
+### 中文
+
+- **新英雄「糖果女孩」**：PL 武器系，标语「棉花糖……甜甜的……好吃……」，普攻距离 250。被动「爱吃糖」每击杀 10 个敌人随机把场上一个敌人标记为【糖果】（场上没怪就标记下一个出现的），攻击命中它就会把它当糖果吃掉——直接秒杀并回复生命。一技能「糖糖炸弹」向最近的敌人投掷糖弹，爆炸造成范围伤害并在地面留下持续减速的糖霜，二阶伤害与范围翻倍、减速延长到 5 秒，三阶一次投出 3 枚糖弹，被至少 2 枚同时波及的敌人会被完全禁锢。二技能「巨大棒棒糖」举起棒棒糖绕身旋转，击退普攻范围内敌人并造成中等伤害，二阶每 0.5 秒转一圈、持续 3 秒，三阶旋转期间使用一技能会持续朝周围环身发射糖弹。大招「吃糖吗」撒出带毒的糖果吸引敌人，吃到糖果的敌人受伤、被标记为【糖果】并获得 5 秒【狂舞】，二阶中毒的敌人持续灼烧身边敌人，三阶糖果增至 10 个、狂舞延长到 7 秒。配套五张专属强化卡。
+
+### English
+
+- **New hero — Candy Girl:** a PL-type fighter with the tagline "Marshmallow… so sweet… so good…" and a 250 attack range. The "Sweet Tooth" passive marks one random remaining enemy as "Candy" every 10 kills (or the next enemy to appear if the field is empty); hitting a marked enemy eats it as candy, instantly killing it and restoring health. Skill 1 "Candy Bomb" lobs a sugar bomb at the nearest enemy for area damage and leaves a slowing frost patch that lasts 3 seconds — second tier doubles damage and radius and extends the slow to 5 seconds, third tier throws 3 bombs at once and fully roots anyone caught by two or more. Skill 2 "Giant Lollipop" spins a huge lollipop around the hero, knocking back enemies in basic-attack range for moderate damage; second tier spins once every 0.5 seconds for 3 seconds, third tier keeps firing bombs all around while the spin lasts. The ultimate "Want Some Candy?" scatters poisoned candies that lure enemies in; those who eat one take damage, are marked as "Candy" and gain 5 seconds of Frenzy — second tier makes poisoned enemies scorch nearby foes, third tier raises the candy count to 10 and Frenzy to 7 seconds. Comes with five exclusive upgrades.
+
+### 日本語
+
+- **新ヒーロー「キャンディガール」**：PL 武器タイプ。キャッチフレーズは「マシュマロ……甘い……おいしい……」、基本攻撃距離 250。パッシブ「甘党」は 10 体撃破ごとに生存敵からランダムに一体へ【キャンディ】を付与（場に敵が居ない場合は次に出現した敵を対象）。攻撃が対象に当たるとキャンディとして食べる扱いとなり、即時討伐と HP 回復を行います。1 スキル「キャンディボム」は最寄りへ爆弾を投擲し、範囲ダメージと地面の減速ハイドを残します。2 段でダメージと範囲が倍増し減速も 5 秒へ、3 段で一度に 3 発を投擲し 2 発以上同時に被弾した敵は完全拘束されます。2 スキル「ジャイアントロリポップ」は巨大なロリポップを持ち上げて自分の周囲を回し、攻撃範囲の敵をノックバックして中ダメージを与えます。2 段は 0.5 秒ごとに 1 回転して 3 秒間、3 段は回転中に 1 スキルを使うと周囲へ継続してキャンディ爆弾を放ちます。必殺技「キャンディ食べる？」は毒付きキャンディを撒き敵を引き寄せます。食べた敵はダメージを受け、【キャンディ】とマークされて 5 秒の狂乱となります。2 段では毒の敵が周囲の敵を持続して燃やします。3 段ではキャンディ 10 個、狂乱 7 秒。専用強化カード 5 枚も追加。
+
 ## 3.2.0-preview
 
 ### 中文

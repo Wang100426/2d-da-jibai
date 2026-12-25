@@ -1119,6 +1119,23 @@
         "name": "礼尚往来",
         "description": "每次受到伤害，把伤害量的 200% 回敬给攻击者，并在原地留下一块碎片；每留下 5 块碎片获得 1 层【超反击】。受伤时消耗 1 层：无敌跳起并抓起最近的敌人，1 秒后摔向地面，造成大范围伤害与眩晕，被抓的敌人受到大量伤害；跳起期间可用方向键控制落点，不能使用技能。若攻击者被反击打死，这次不消耗层数。"
       }
+    },
+    "candy_girl": {
+      "name": "糖果女孩",
+      "class_name": "甜食猎手",
+      "tagline": "棉花糖……甜甜的……好吃……",
+      "initial": "糖",
+      "stats": ["攻击", "防御", "机动"],
+      "rating": ["攻击", "防御", "牵制", "控制", "前期", "后期"],
+      "skills": {
+        "candy-ult": {"name": "吃糖吗", "description": "撒出 5 个带毒糖果 · 吸引敌人 · 狂舞 5 秒", "detail_description": "在场上撒出 5 个带毒的糖果，范围内的敌人会被吸引过来。吃到糖果的敌人受到伤害、被标记为【糖果】并陷入狂舞 5 秒——狂舞的敌人会转过身互相攻击。二阶起，中毒的敌人会持续灼烧身边的敌人；三阶糖果数量提升到 10 个，狂舞延长至 7 秒。", "kind": "大招"},
+        "candy-bomb": {"name": "糖糖炸弹", "description": "投掷糖弹 · 范围伤害 · 留下减速糖霜", "detail_description": "向最近的敌人投掷一枚糖弹，爆炸造成范围伤害，并在地面留下一片持续减速的糖霜。二阶伤害与糖霜范围翻倍、减速延长到 5 秒；三阶一次投出 3 枚糖弹，被至少 2 枚糖弹同时波及的敌人会被完全禁锢，直到糖霜消失。", "kind": "小技能"},
+        "candy-lollipop": {"name": "巨大棒棒糖", "description": "举起棒棒糖绕身旋转 · 击退并造成中等伤害", "detail_description": "举起一根巨大的棒棒糖绕着自己旋转，击退普攻范围内的敌人并造成中等伤害。二阶每 0.5 秒转一圈、持续 3 秒；三阶在旋转期间使用糖糖炸弹会持续朝周围环身发射糖弹。", "kind": "小技能"}
+      },
+      "passive": {
+        "name": "爱吃糖",
+        "description": "每击杀 10 个敌人，随机把场上一个敌人标记为【糖果】（场上没有敌人时，标记下一个出现的敌人）。攻击命中被标记的敌人时，会把它当作糖果吃掉——直接秒杀，并回复生命。"
+      }
     }
 },
   "upgrades": {
@@ -1196,7 +1213,12 @@
     "it-taciturn": {"name": "不善言辞", "description": "技能伤害会累积；下一次普攻引爆累积伤害，并造成累积伤害 200% 的额外范围伤害。"},
     "it-tailwind": {"name": "这把顺风局", "description": "一次大招期间击杀超过 3 个敌人，就再起飞一次；最多连续飞行 3 次。"},
     "it-super-counter": {"name": "超超超超反击！", "description": "超反击伤害翻倍，一次最多抓取的敌人数量 +2。"},
-    "it-gratitude": {"name": "滴水之恩涌泉相报", "description": "礼尚往来的反击倍率从 200% 提升至 500%。"}
+    "it-gratitude": {"name": "滴水之恩涌泉相报", "description": "礼尚往来的反击倍率从 200% 提升至 500%。"},
+    "candy-super-sugar": {"name": "超级爱吃糖", "description": "被动每次标记【糖果】的敌人数量从 1 个提升到 3 个。"},
+    "candy-candy-candy": {"name": "糖糖糖糖糖", "description": "大招改为持续发射带毒的糖果并命中敌人，发射速度基于攻速。按住 Q 键持续发射，最多持续 5 秒，冷却按实际发射时长计算；没有敌人时自动进入冷却。"},
+    "candy-bomb-surprise": {"name": "炸弹大惊喜", "description": "糖糖炸弹爆炸的位置会额外出现带毒的糖果，数量随技能等阶增加。"},
+    "candy-super-lollipop": {"name": "超大棒棒糖", "description": "巨大棒棒糖的击退范围大幅提升。"},
+    "candy-marshmallow": {"name": "爱吃棉花糖", "description": "敌人死亡时在原地出现一片棉花糖，持续对经过的敌人造成伤害并减速。"}
 
   },
   "battle": {
@@ -1227,6 +1249,7 @@
       "攻速加成": "攻速加成",
       "荆棘护甲": "荆棘护甲",
       "中毒": "中毒",
+      "糖果": "糖果",
       "月影护盾": "月影护盾",
       "无敌闪避": "无敌闪避",
       "闪避": "闪避",
@@ -1469,7 +1492,8 @@
       "中毒": "中毒",
       "月影护盾": "月影护盾",
       "引燃": "引燃",
-      "御剑飞行": "御剑飞行"
+      "御剑飞行": "御剑飞行",
+      "糖果": "糖果"
     ,
     "比例减速20": "减速 20%",
     "比例减速33": "减速 33%",
@@ -1609,6 +1633,20 @@
       "float.it_stack_gain": "超反击 ×{stacks}",
       "float.it_super_throw": "超反击！",
       "float.it_takeoff": "起飞！",
+      "float.candy_mark": "糖果！",
+      "float.candy_eat": "吃掉糖果！回复 {amount}",
+      "float.candy_bomb": "糖糖炸弹！",
+      "float.candy_spin": "棒棒糖旋转",
+      "float.candy_lure": "吃糖吗～",
+      "float.candy_root": "被糖弹禁锢！",
+      "float.candy_burn": "毒糖灼烧",
+      "skill.candy_bomb_cast": "投出 {count} 枚糖弹，糖霜持续 {seconds} 秒。",
+      "skill.candy_lollipop_cast": "巨大棒棒糖开始旋转：{seconds} 秒。",
+      "skill.candy_ult_cast": "撒出 {count} 个带毒的糖果。",
+      "skill.candy_ult_miss": "场上没有敌人，毒糖果撒空了。",
+      "skill.candy_rapid_ready": "按住 Q 持续发射毒糖果。",
+      "skill.candy_rapid_stop": "停止发射：本次持续 {seconds} 秒。",
+      "skill.candy_bomb_spin": "棒棒糖旋转中：改为持续朝四周发射糖弹。",
       "skill.it_dash_miss": "{name} 需要场上有碎片",
       "skill.it_dash_busy": "不可接触飞行途中，无法再次使用。",
       "skill.it_throw_busy": "超反击抓投期间无法使用技能。",

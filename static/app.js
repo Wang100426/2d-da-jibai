@@ -1138,12 +1138,120 @@ const mapTransitionStartedAt = performance.now();
 let mapTransitionComplete = !mapTransition;
 let mapTransitionLeaving = false;
 let mapTransitionFallbackTimer = 0;
+const battleCallChip = document.getElementById("battle-call-chip");
+const battleCallName = document.getElementById("battle-call-name");
+const battleCallArgument = document.getElementById("battle-call-argument");
+const battleCallTimer = document.getElementById("battle-call-timer");
+const battleCallFill = document.getElementById("battle-call-fill");
+const battleCallRetry = document.getElementById("battle-call-retry");
+const pageLanguage = document.documentElement?.lang || "";
+const battleCallCopy = pageLanguage.startsWith("en")
+    ? { arena: "arena", server: "server", rendering: "Rendering arena", connecting: "Connecting to arena", ready: "Arena ready", failed: "Failed", retry: "Retry" }
+    : pageLanguage.startsWith("ja")
+        ? { arena: "戦場", server: "接続", rendering: "戦場を描画中", connecting: "戦場に接続中", ready: "戦場の準備完了", failed: "失敗", retry: "再試行" }
+        : { arena: "战场", server: "连接", rendering: "正在渲染战场", connecting: "正在连接战场", ready: "战场已就绪", failed: "失败", retry: "重试" };
+let battleCallRetryAction = null;
+let battleCallStartedAt = 0;
+let battleCallTimerInterval = 0;
+let battleCallHideTimer = 0;
+function formatCallDuration(milliseconds) {
+    return milliseconds < 10000
+        ? `${Math.round(milliseconds)} ms`
+        : `${(milliseconds / 1000).toFixed(1)} s`;
+}
+function updateBattleCallChip(status, argument, retry) {
+    if (!battleCallChip)
+        return;
+    window.clearTimeout(battleCallHideTimer);
+    battleCallChip.hidden = false;
+    battleCallChip.dataset.status = status;
+    battleCallChip.setAttribute("aria-busy", String(status === "running"));
+    if (battleCallName)
+        battleCallName.textContent = config.multiplayer ? battleCallCopy.server : battleCallCopy.arena;
+    if (battleCallArgument) {
+        battleCallArgument.textContent = argument;
+        battleCallArgument.setAttribute("title", argument);
+    }
+    if (battleCallRetry) {
+        battleCallRetry.hidden = status !== "error";
+        battleCallRetry.setAttribute("aria-label", battleCallCopy.retry);
+    }
+    battleCallRetryAction = retry || null;
+    if (status === "running") {
+        battleCallStartedAt = performance.now();
+        window.clearInterval(battleCallTimerInterval);
+        if (battleCallTimer)
+            battleCallTimer.textContent = "0 ms";
+        if (battleCallFill) {
+            battleCallFill.style.transition = "none";
+            battleCallFill.style.transform = "scaleX(0)";
+            void battleCallFill.getBoundingClientRect();
+            const expected = config.multiplayer ? 2500 : Math.max(500, 5070 - (performance.now() - mapTransitionStartedAt));
+            battleCallChip.style.setProperty("--cc-expected", `${expected}ms`);
+            window.requestAnimationFrame(() => {
+                if (battleCallChip.dataset.status !== "running" || !battleCallFill)
+                    return;
+                battleCallFill.style.transition = `transform ${expected}ms linear`;
+                battleCallFill.style.transform = "scaleX(.9)";
+            });
+        }
+        battleCallTimerInterval = window.setInterval(() => {
+            if (battleCallTimer)
+                battleCallTimer.textContent = formatCallDuration(performance.now() - battleCallStartedAt);
+        }, 100);
+        return;
+    }
+    window.clearInterval(battleCallTimerInterval);
+    if (battleCallTimer && battleCallStartedAt) {
+        battleCallTimer.textContent = formatCallDuration(performance.now() - battleCallStartedAt);
+    }
+    if (status === "done") {
+        if (battleCallFill)
+            battleCallFill.style.transform = "scaleX(1)";
+        if (mapTransitionComplete) {
+            battleCallHideTimer = window.setTimeout(() => {
+                if (battleCallChip?.dataset.status === "done")
+                    battleCallChip.hidden = true;
+            }, 1100);
+        }
+    }
+}
+function showBattleCallError(message, retry) {
+    updateBattleCallChip("error", `${battleCallCopy.failed}: ${message}`, retry);
+}
+battleCallRetry?.addEventListener("click", () => battleCallRetryAction?.());
+window.addEventListener("error", (event) => {
+    const message = event.message || "JavaScript error";
+    showBattleCallError(message, () => window.location.reload());
+});
+window.addEventListener("unhandledrejection", (event) => {
+    const message = event.reason instanceof Error ? event.reason.message : String(event.reason || "Promise rejected");
+    showBattleCallError(message, () => window.location.reload());
+});
+if (config.multiplayer) {
+    updateBattleCallChip("running", battleCallCopy.connecting);
+}
+else {
+    updateBattleCallChip("running", battleCallCopy.rendering);
+}
+if (!config.multiplayer && mapTransitionComplete) {
+    updateBattleCallChip("done", battleCallCopy.ready);
+}
 function finishMapTransition() {
     if (mapTransitionComplete || !mapTransition)
         return;
     window.clearTimeout(mapTransitionFallbackTimer);
     mapTransition.hidden = true;
     mapTransitionComplete = true;
+    if (!config.multiplayer && battleCallChip?.dataset.status === "running") {
+        updateBattleCallChip("done", battleCallCopy.ready);
+    }
+    else if (battleCallChip?.dataset.status === "done") {
+        battleCallHideTimer = window.setTimeout(() => {
+            if (battleCallChip?.dataset.status === "done")
+                battleCallChip.hidden = true;
+        }, 1100);
+    }
 }
 mapTransition?.addEventListener("animationend", (event) => {
     if (event.target === mapTransition && event.animationName === "map-transition-out") {
@@ -1846,6 +1954,44 @@ const heroUpgradePool = {
             apply: () => { itGratitude = true; },
         },
     ],
+    /** 糖果女孩专属卡：超级爱吃糖 / 糖糖糖糖糖 / 炸弹大惊喜 / 超大棒棒糖 / 爱吃棉花糖。 */
+    candy_girl: [
+        {
+            id: "candy-super-sugar",
+            name: locale.upgrades["candy-super-sugar"].name,
+            description: locale.upgrades["candy-super-sugar"].description,
+            once: true, heroId: "candy_girl",
+            apply: () => { candySuperSugar = true; },
+        },
+        {
+            id: "candy-candy-candy",
+            name: locale.upgrades["candy-candy-candy"].name,
+            description: locale.upgrades["candy-candy-candy"].description,
+            once: true, heroId: "candy_girl",
+            apply: () => { candyRapidFire = true; },
+        },
+        {
+            id: "candy-bomb-surprise",
+            name: locale.upgrades["candy-bomb-surprise"].name,
+            description: locale.upgrades["candy-bomb-surprise"].description,
+            once: true, heroId: "candy_girl",
+            apply: () => { candyBombSurprise = true; },
+        },
+        {
+            id: "candy-super-lollipop",
+            name: locale.upgrades["candy-super-lollipop"].name,
+            description: locale.upgrades["candy-super-lollipop"].description,
+            once: true, heroId: "candy_girl",
+            apply: () => { candySuperLollipop = true; },
+        },
+        {
+            id: "candy-marshmallow",
+            name: locale.upgrades["candy-marshmallow"].name,
+            description: locale.upgrades["candy-marshmallow"].description,
+            once: true, heroId: "candy_girl",
+            apply: () => { candyMarshmallowCard = true; },
+        },
+    ],
     dualblade: [
         {
             id: "dualblade-cyclone",
@@ -1975,6 +2121,30 @@ let ldFateActive = false;
 let ldFateMultiplier = 1;
 let ldEffectTimer = 0;
 const starDreams = [];
+/* ---------- 糖果女孩 ---------- */
+/** 糖果女孩的糖弹、糖果等场上状态。 */
+const candyBombs = [];
+const candyFrosts = [];
+const candyLures = [];
+const candyMarshmallows = [];
+/** 同一次施法的糖弹落点：用于判断某个敌人被几枚糖弹同时波及。 */
+const candyBombCasts = new Map();
+let candySpin;
+/** 场上没有敌人时，被动改为标记下一个出现的敌人。 */
+let candyPendingMark = false;
+/** 糖糖糖糖糖：按住 Q 持续发射毒糖果。 */
+let candyRapidFire = false;
+let candyRapidActive = false;
+let candyRapidTimer = 0;
+let candyRapidElapsed = 0;
+/** 超级爱吃糖：每次标记 3 个敌人。 */
+let candySuperSugar = false;
+/** 炸弹大惊喜：糖弹爆炸处额外留下带毒的糖果。 */
+let candyBombSurprise = false;
+/** 超大棒棒糖：旋转击退范围大幅提升。 */
+let candySuperLollipop = false;
+/** 爱吃棉花糖：敌人死亡后留下棉花糖区域。 */
+let candyMarshmallowCard = false;
 let nightPrince;
 let ldUltimate;
 let hologramDash;
@@ -3286,23 +3456,80 @@ function drawMap() {
     pipaMinions.forEach(drawPipaMinion);
     drawFloatingTexts();
 }
+function drawWrappedCandy(x, y, size, rotation, alpha = 1) {
+    context.save();
+    context.translate(x, y);
+    context.rotate(rotation);
+    context.globalAlpha = alpha;
+    context.shadowColor = "#ff75b7";
+    context.shadowBlur = size * 0.8;
+    context.fillStyle = "#ff72b5";
+    context.beginPath();
+    context.moveTo(-size * 0.48, -size * 0.3);
+    context.lineTo(-size, -size * 0.58);
+    context.lineTo(-size * 0.86, 0);
+    context.lineTo(-size, size * 0.58);
+    context.lineTo(-size * 0.48, size * 0.3);
+    context.closePath();
+    context.fill();
+    context.beginPath();
+    context.moveTo(size * 0.48, -size * 0.3);
+    context.lineTo(size, -size * 0.58);
+    context.lineTo(size * 0.86, 0);
+    context.lineTo(size, size * 0.58);
+    context.lineTo(size * 0.48, size * 0.3);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#ffd6ec";
+    context.beginPath();
+    context.ellipse(0, 0, size * 0.62, size * 0.42, 0, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#ff8fc7";
+    context.lineWidth = Math.max(1, size * 0.12);
+    context.beginPath();
+    context.moveTo(-size * 0.28, -size * 0.3);
+    context.lineTo(-size * 0.08, size * 0.3);
+    context.moveTo(size * 0.1, -size * 0.3);
+    context.lineTo(size * 0.3, size * 0.3);
+    context.stroke();
+    context.restore();
+}
+function drawPaybackShard(x, y, size, rotation, alpha = 1) {
+    context.save();
+    context.translate(x, y);
+    context.rotate(rotation);
+    context.globalAlpha = alpha;
+    context.shadowColor = "#ffb52e";
+    context.shadowBlur = 12;
+    context.fillStyle = "#f7b32b";
+    context.beginPath();
+    context.moveTo(0, -size);
+    context.lineTo(size * 0.72, 0);
+    context.lineTo(0, size);
+    context.lineTo(-size * 0.72, 0);
+    context.closePath();
+    context.fill();
+    context.shadowBlur = 0;
+    context.strokeStyle = "#fff2c7";
+    context.lineWidth = 1.4;
+    context.beginPath();
+    context.moveTo(0, -size * 0.58);
+    context.lineTo(0, size * 0.58);
+    context.moveTo(-size * 0.38, 0);
+    context.lineTo(size * 0.38, 0);
+    context.stroke();
+    context.restore();
+}
 function drawWorldEffects() {
     const animationTime = performance.now() / 1000;
     if (heroPassive.id === "it_payback") {
-        // 碎片：金色菱形，快消失时闪烁
+        // 碎片：切面晶体，临近消失时闪烁。
         paybackShards.forEach((shard) => {
             const fading = shard.remaining < 4 && Math.sin(animationTime * 14) < 0;
             if (fading)
                 return;
-            context.save();
-            context.translate(shard.x, shard.y);
-            context.rotate(Math.PI / 4 + animationTime * 1.6);
-            context.fillStyle = "#f7b32b";
-            context.shadowColor = "#f7b32b";
-            context.shadowBlur = 10;
-            context.globalAlpha = 0.9;
-            context.fillRect(-6, -6, 12, 12);
-            context.restore();
+            const shimmer = 0.72 + Math.sin(animationTime * 5 + shard.x * 0.03) * 0.18;
+            drawPaybackShard(shard.x, shard.y, 8, Math.PI / 4 + animationTime * 1.6, shimmer);
         });
         if (superThrow) {
             context.save();
@@ -3329,8 +3556,14 @@ function drawWorldEffects() {
             context.restore();
         }
         if (itTakeoff) {
+            const pulse = 0.5 + Math.sin(animationTime * 9) * 0.5;
             context.save();
-            context.globalAlpha = 0.45;
+            context.globalAlpha = 0.16 + pulse * 0.12;
+            context.fillStyle = "#ffb52e";
+            context.beginPath();
+            context.arc(player.x, player.y, 40 + pulse * 7, 0, Math.PI * 2);
+            context.fill();
+            context.globalAlpha = 0.45 + pulse * 0.2;
             context.strokeStyle = "#f7b32b";
             context.shadowColor = "#ff8a3d";
             context.shadowBlur = 22;
@@ -3338,6 +3571,16 @@ function drawWorldEffects() {
             context.beginPath();
             context.arc(player.x, player.y, (itTakeoff.skill.radius || 170) * 0.9, 0, Math.PI * 2);
             context.stroke();
+            context.globalAlpha = 0.62;
+            context.lineWidth = 2;
+            for (let ray = 0; ray < 8; ray += 1) {
+                const angle = animationTime * 0.8 + ray * Math.PI / 4;
+                const inner = 28 + pulse * 10;
+                context.beginPath();
+                context.moveTo(player.x + Math.cos(angle) * inner, player.y + Math.sin(angle) * inner);
+                context.lineTo(player.x + Math.cos(angle) * (inner + 12), player.y + Math.sin(angle) * (inner + 12));
+                context.stroke();
+            }
             context.restore();
         }
     }
@@ -3685,6 +3928,134 @@ function drawWorldEffects() {
         }
         context.restore();
     });
+    // 糖果女孩：糖弹飞行、糖霜、诱饵糖果、被标记的敌人与棒棒糖旋转。
+    candyBombs.forEach((bomb) => {
+        const progress = Math.max(0, Math.min(1, bomb.timer / Math.max(0.01, bomb.delay)));
+        const arc = Math.sin(progress * Math.PI) * Math.min(90, Math.hypot(bomb.targetX - bomb.x, bomb.targetY - bomb.y) * 0.2);
+        const x = bomb.x + (bomb.targetX - bomb.x) * progress;
+        const y = bomb.y + (bomb.targetY - bomb.y) * progress - arc;
+        context.save();
+        context.globalAlpha = 0.2 + progress * 0.35;
+        context.strokeStyle = "#ffd6ec";
+        context.shadowColor = "#ff75b7";
+        context.shadowBlur = 12;
+        context.lineWidth = 2 + progress * 2;
+        context.beginPath();
+        context.moveTo(bomb.x, bomb.y);
+        context.quadraticCurveTo((bomb.x + x) / 2, (bomb.y + y) / 2 - 12, x, y);
+        context.stroke();
+        context.restore();
+        drawWrappedCandy(x, y, 10 + Math.sin(progress * Math.PI) * 3, progress * Math.PI * 5);
+        context.save();
+        context.globalAlpha = 0.3 * (1 - progress);
+        context.fillStyle = "#ff9ecb";
+        context.beginPath();
+        context.ellipse(x, y + arc + 12, 9 + progress * 3, 3, 0, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+    });
+    candyFrosts.forEach((frost) => {
+        const pulse = 0.5 + 0.5 * Math.sin(animationTime * 3);
+        context.save();
+        context.globalAlpha = 0.1 + pulse * 0.05;
+        context.fillStyle = "#ffd6ec";
+        context.beginPath();
+        context.arc(frost.x, frost.y, frost.radius, 0, Math.PI * 2);
+        context.fill();
+        context.globalAlpha = 0.4 + pulse * 0.2;
+        context.strokeStyle = "#ff9ecb";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(frost.x, frost.y, frost.radius * 0.95, 0, Math.PI * 2);
+        context.stroke();
+        context.globalAlpha = 0.36 + pulse * 0.2;
+        context.fillStyle = "#fff4fb";
+        for (let flake = 0; flake < 8; flake += 1) {
+            const angle = animationTime * 0.18 + flake * Math.PI / 4;
+            const radius = frost.radius * (0.32 + (flake % 3) * 0.2);
+            const x = frost.x + Math.cos(angle) * radius;
+            const y = frost.y + Math.sin(angle) * radius * 0.72;
+            context.beginPath();
+            context.arc(x, y, 1.5 + pulse, 0, Math.PI * 2);
+            context.fill();
+        }
+        context.restore();
+    });
+    candyLures.forEach((lure) => {
+        const pulse = 0.5 + 0.5 * Math.sin(animationTime * 5 + lure.x);
+        const bob = Math.sin(animationTime * 3 + lure.y) * 4;
+        drawWrappedCandy(lure.x, lure.y - 7 + bob, 11 + pulse * 2, animationTime * 0.7);
+        context.save();
+        context.globalAlpha = 0.32 + pulse * 0.12;
+        context.strokeStyle = "#ffd6ec";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(lure.x, lure.y, lure.radius * 0.9, animationTime * 0.4, animationTime * 0.4 + Math.PI * 1.4);
+        context.stroke();
+        context.globalAlpha = 0.65;
+        context.strokeStyle = "#ff9ecb";
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.arc(lure.x, lure.y - 7 + bob, 18 + pulse * 3, -animationTime, -animationTime + Math.PI * 1.1);
+        context.stroke();
+        context.restore();
+    });
+    candyMarshmallows.forEach((patch) => {
+        context.save();
+        context.globalAlpha = 0.2;
+        context.fillStyle = "#ffffff";
+        context.beginPath();
+        context.arc(patch.x, patch.y, patch.radius, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+    });
+    enemies.forEach((enemy) => {
+        if (enemy.hp <= 0 || !enemy.candyMarked)
+            return;
+        const pulse = 0.5 + 0.5 * Math.sin(animationTime * 6);
+        drawWrappedCandy(enemy.x, enemy.y - 30 - pulse * 2, 8 + pulse, animationTime * 0.8, 0.85 + pulse * 0.15);
+        context.save();
+        context.globalAlpha = 0.5;
+        context.strokeStyle = "#ffd6ec";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(enemy.x, enemy.y - 30 - pulse * 2, 15 + pulse * 2, 0, Math.PI * 2);
+        context.stroke();
+        context.restore();
+    });
+    if (candySpin) {
+        const spin = candySpin;
+        context.save();
+        context.translate(player.x, player.y);
+        context.rotate(spin.angle);
+        context.globalAlpha = 0.85;
+        context.strokeStyle = "#ffd6ec";
+        context.lineWidth = 5;
+        context.beginPath();
+        context.moveTo(0, 0);
+        context.lineTo(spin.radius * 0.72, 0);
+        context.stroke();
+        context.globalAlpha = 0.28;
+        context.lineWidth = 3;
+        context.beginPath();
+        context.arc(0, 0, spin.radius * 0.72, -0.5, 0.55);
+        context.stroke();
+        context.globalAlpha = 0.9;
+        context.fillStyle = "#ff7ab8";
+        context.beginPath();
+        context.arc(spin.radius * 0.72, 0, 17, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#ffd6ec";
+        context.beginPath();
+        context.arc(spin.radius * 0.72, 0, 12, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = "#ff7ab8";
+        context.lineWidth = 2.5;
+        context.beginPath();
+        context.arc(spin.radius * 0.72, 0, 7, animationTime * 3, animationTime * 3 + Math.PI * 1.3);
+        context.stroke();
+        context.restore();
+    }
     enemies.forEach((enemy) => {
         if (enemy.hp <= 0 || (enemy.effects["忏悔"] || 0) <= 0)
             return;
@@ -6182,6 +6553,11 @@ function registerKill(viaFrenzy, viaMinion) {
         dualbladeSoulBlades += 1;
         addFloatingText(player.x, player.y - 48, t("float.dualblade_soul"), "#d8fff8");
     }
+    // 爱吃糖：每击杀 10 个敌人，标记场上一个敌人为【糖果】（场上没敌人就等下一个）。
+    if (heroPassive.id === "candy_girl_sugar" && heroPassive.every_kills &&
+        passiveState.kills % heroPassive.every_kills === 0) {
+        markCandyTargets(candySuperSugar ? 3 : (heroPassive.candy_mark_count || 1));
+    }
     // 弦音不绝：狂舞击杀或小兵击杀累计到阈值 → 之后每次十面埋伏多召唤 1 名小兵（可叠加层数）
     if (heroPassive.threshold_effect !== "extra_minion")
         return;
@@ -6272,6 +6648,13 @@ function addEnemyLoot(enemy, source = "player") {
         runKillBreakdown[category] += 1;
     }
     registerKill(source === "frenzy" || (enemy.effects["狂舞"] || 0) > 0, source === "minion");
+    // 爱吃棉花糖：敌人死亡后原地留下一片棉花糖，持续伤害并减速经过的敌人。
+    if (candyMarshmallowCard && heroPassive.id === "candy_girl_sugar") {
+        candyMarshmallows.push({
+            x: enemy.x, y: enemy.y, radius: 120, remaining: 5,
+            damage: Math.max(4, Math.round(4 + wave * 1.5)), tickTimer: 0.5,
+        });
+    }
     grantSkillExperience(experience, enemy.x, enemy.y);
 }
 function damageEnemyByNpc(enemy, damage, source = "npc") {
@@ -6415,6 +6798,11 @@ function triggerTechElectrocute(source) {
 function hitEnemy(enemy, damage, effect = "", effectTurns = 0, electrify = false) {
     if (enemy.hp <= 0 || enemy.tornadoInvulnerable)
         return 0;
+    // 爱吃糖：命中被标记的敌人就把它当成糖果吃掉（秒杀）并回血。
+    if (enemy.candyMarked && heroPassive.id === "candy_girl_sugar") {
+        eatCandyTarget(enemy);
+        return 0;
+    }
     const woundStacks = dualbladeWound ? enemy.dualbladeWoundStacks || 0 : 0;
     if (woundStacks > 0)
         damage *= 1 + woundStacks * 0.2;
@@ -9920,6 +10308,412 @@ function advanceStarDreams(dt) {
             starDreams.splice(index, 1);
     }
 }
+/* ---------- 糖果女孩 ---------- */
+/** 爱吃糖：随机把场上若干敌人标记为【糖果】；场上没有敌人时改为标记下一个出现的。 */
+function markCandyTargets(count) {
+    if (!enemies.some((enemy) => enemy.hp > 0)) {
+        candyPendingMark = true;
+        return;
+    }
+    for (let index = 0; index < count; index += 1) {
+        const pool = enemies.filter((enemy) => enemy.hp > 0 && !enemy.candyMarked);
+        if (!pool.length)
+            break;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        picked.candyMarked = true;
+        addFloatingText(picked.x, picked.y - 58, t("float.candy_mark"), "#ff9ecb");
+        skillVisuals.push({
+            type: "aura", x: picked.x, y: picked.y, targetX: picked.x, targetY: picked.y,
+            age: 0, duration: 0.6, color: "#ff9ecb", radius: 34,
+        });
+    }
+}
+/** 被动等待标记：场上没有敌人时挂起，出现敌人后立刻标记。 */
+function applyPendingCandyMark() {
+    if (!candyPendingMark)
+        return;
+    if (!enemies.some((enemy) => enemy.hp > 0))
+        return;
+    candyPendingMark = false;
+    markCandyTargets(candySuperSugar ? 3 : (heroPassive.candy_mark_count || 1));
+}
+/** 命中被标记的敌人：当成糖果吃掉（秒杀）并回血。 */
+function eatCandyTarget(enemy) {
+    enemy.candyMarked = false;
+    enemy.hp = 0;
+    const healed = healPlayer((heroPassive.candy_heal || 14) + (heroPassive.candy_heal_per_wave || 0) * wave);
+    addFloatingText(enemy.x, enemy.y - 62, t("float.candy_eat", { amount: healed }), "#ffd6ec");
+    skillVisuals.push({
+        type: "aura", x: enemy.x, y: enemy.y, targetX: enemy.x, targetY: enemy.y,
+        age: 0, duration: 0.5, color: "#ffd6ec", radius: 40,
+    });
+    addEnemyLoot(enemy);
+}
+/** 糖糖炸弹：向最近的敌人投掷糖弹，爆炸留下糖霜。 */
+function castCandyBomb(skill) {
+    // 3 阶：棒棒糖旋转期间用一技能，改为持续朝四周环身发射糖弹。
+    if (candySpin && candySpin.spinBomb) {
+        candySpin.rapidBombs = true;
+        candySpin.bombTimer = 0;
+        showToast(t("skill.candy_bomb_spin"));
+        return;
+    }
+    const count = skill.bomb_count || 1;
+    const candidates = enemies
+        .filter((enemy) => enemy.hp > 0)
+        .sort((left, right) => distanceTo(left.x, left.y) - distanceTo(right.x, right.y));
+    if (!candidates.length) {
+        showToast(t("skill.candy_ult_miss"), "warning");
+        return;
+    }
+    const castId = ++attackSequence;
+    const radius = skill.radius || 150;
+    const points = [];
+    const tier = skillProgress.get(skill.id)?.tier || 1;
+    for (let index = 0; index < count; index += 1) {
+        // 敌人不够就循环取：2 个敌人时第三颗回到第一个，1 个敌人时三颗全砸它。
+        const picked = candidates[index % candidates.length];
+        points.push({ x: picked.x, y: picked.y, radius });
+        candyBombs.push({
+            castId,
+            x: player.x, y: player.y, targetX: picked.x, targetY: picked.y,
+            timer: 0, delay: 0.32 + index * 0.12,
+            damage: skill.damage || 26,
+            radius,
+            slowDuration: skill.effect_turns || 3,
+            root: (skill.bomb_root || 0) > 0,
+            surprise: candyBombSurprise,
+            tier,
+        });
+    }
+    candyBombCasts.set(castId, points);
+    skillVisuals.push({
+        type: "impact", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.25, color: "#ff9ecb",
+    });
+    showToast(t("skill.candy_bomb_cast", { count, seconds: skill.effect_turns || 3 }));
+}
+/** 糖弹飞行与爆炸。 */
+function advanceCandyBombs(dt) {
+    for (let index = candyBombs.length - 1; index >= 0; index -= 1) {
+        const bomb = candyBombs[index];
+        bomb.timer += dt;
+        if (bomb.timer < bomb.delay)
+            continue;
+        const castPoints = candyBombCasts.get(bomb.castId) || [];
+        const victims = enemies.filter((enemy) => enemy.hp > 0 && Math.hypot(enemy.x - bomb.targetX, enemy.y - bomb.targetY) <= bomb.radius);
+        victims.forEach((enemy) => hitEnemy(enemy, bomb.damage));
+        // 3 阶：被同一次施法里两枚以上糖弹同时波及的敌人，禁锢到糖霜消失。
+        const rooted = new Set();
+        if (bomb.root) {
+            victims.forEach((enemy) => {
+                const covered = castPoints.filter((point) => Math.hypot(enemy.x - point.x, enemy.y - point.y) <= point.radius).length;
+                if (covered >= 2)
+                    rooted.add(enemy);
+            });
+        }
+        candyFrosts.push({
+            x: bomb.targetX, y: bomb.targetY, radius: bomb.radius,
+            remaining: bomb.slowDuration, rootEnemies: rooted,
+        });
+        rooted.forEach((enemy) => {
+            if (enemy.hp > 0)
+                addFloatingText(enemy.x, enemy.y - 58, t("float.candy_root"), "#ff9ecb");
+        });
+        // 炸弹大惊喜：爆炸处额外留下带毒的糖果。
+        if (bomb.surprise) {
+            const count = Math.max(1, bomb.tier);
+            for (let piece = 0; piece < count; piece += 1) {
+                const angle = (Math.PI * 2 * piece) / count + Math.random() * 0.5;
+                candyLures.push({
+                    x: bomb.targetX + Math.cos(angle) * bomb.radius * 0.5,
+                    y: bomb.targetY + Math.sin(angle) * bomb.radius * 0.5,
+                    radius: 150,
+                    remaining: 5,
+                    damage: Math.max(6, Math.round(bomb.damage * 0.5)),
+                    interval: 0.5, tickTimer: 0.5,
+                    frenzyTurns: 0,
+                });
+            }
+        }
+        skillVisuals.push({
+            type: "ring", x: bomb.targetX, y: bomb.targetY, targetX: bomb.targetX, targetY: bomb.targetY,
+            age: 0, duration: 0.4, color: "#ffd6ec", radius: bomb.radius,
+        });
+        candyBombs.splice(index, 1);
+        if (!candyBombs.some((item) => item.castId === bomb.castId))
+            candyBombCasts.delete(bomb.castId);
+    }
+}
+/** 糖霜：地面持续减速区域，被双重波及的敌人一直被禁锢。 */
+function advanceCandyFrosts(dt) {
+    for (let index = candyFrosts.length - 1; index >= 0; index -= 1) {
+        const frost = candyFrosts[index];
+        frost.remaining -= dt;
+        enemies.forEach((enemy) => {
+            if (enemy.hp <= 0)
+                return;
+            if (Math.hypot(enemy.x - frost.x, enemy.y - frost.y) > frost.radius)
+                return;
+            enemy.effects["减速"] = Math.max(enemy.effects["减速"] || 0, 0.3);
+            if (frost.rootEnemies.has(enemy)) {
+                enemy.effects["禁锢"] = Math.max(enemy.effects["禁锢"] || 0, 0.3);
+            }
+        });
+        if (frost.remaining <= 0)
+            candyFrosts.splice(index, 1);
+    }
+}
+/** 巨大棒棒糖：举起棒棒糖绕身旋转，击退并造成中等伤害。 */
+function castCandyLollipop(skill) {
+    const baseRadius = skill.radius || 250;
+    const radius = candySuperLollipop ? Math.round(baseRadius * 1.6) : baseRadius;
+    candySpin = {
+        remaining: skill.spin_duration || 1.5,
+        timer: 0,
+        interval: skill.spin_interval || 0.5,
+        damage: skill.damage || 18,
+        radius,
+        knockback: skill.spin_knockback || 150,
+        angle: 0,
+        spinBomb: (skill.spin_bomb || 0) > 0,
+        rapidBombs: false,
+        bombTimer: 0,
+        bombInterval: 0.28,
+        skill,
+    };
+    showToast(t("skill.candy_lollipop_cast", { seconds: skill.spin_duration || 1.5 }));
+}
+function advanceCandySpin(dt) {
+    const spin = candySpin;
+    if (!spin)
+        return;
+    spin.remaining -= dt;
+    spin.angle += (dt / Math.max(0.1, spin.interval)) * Math.PI * 2;
+    spin.timer -= dt;
+    if (spin.timer <= 0) {
+        spin.timer += spin.interval;
+        const victims = enemies.filter((enemy) => enemy.hp > 0 && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= spin.radius);
+        victims.forEach((enemy) => {
+            hitEnemy(enemy, spin.damage);
+            if (enemy.hp > 0)
+                knockbackEnemy(enemy, spin.knockback);
+        });
+        skillVisuals.push({
+            type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+            age: 0, duration: 0.45, color: "#ff9ecb", radius: spin.radius,
+        });
+        addFloatingText(player.x, player.y - 54, t("float.candy_spin"), "#ff9ecb");
+    }
+    // 3 阶：旋转期间用过一技能后，持续朝四周发射糖弹。
+    if (spin.spinBomb && spin.rapidBombs) {
+        spin.bombTimer -= dt;
+        if (spin.bombTimer <= 0) {
+            spin.bombTimer += spin.bombInterval;
+            const angle = Math.random() * Math.PI * 2;
+            const targetX = player.x + Math.cos(angle) * spin.radius * 0.8;
+            const targetY = player.y + Math.sin(angle) * spin.radius * 0.8;
+            const skill = spin.skill;
+            const castId = ++attackSequence;
+            const radius = skill.radius || 150;
+            candyBombs.push({
+                castId, x: player.x, y: player.y, targetX, targetY,
+                timer: 0, delay: 0.05,
+                damage: skill.damage || 26,
+                radius,
+                slowDuration: skill.effect_turns || 3,
+                root: false,
+                surprise: candyBombSurprise,
+                tier: skillProgress.get(skill.id)?.tier || 1,
+            });
+            candyBombCasts.set(castId, [{ x: targetX, y: targetY, radius }]);
+        }
+    }
+    if (spin.remaining <= 0)
+        candySpin = undefined;
+}
+/** 吃糖吗：撒出带毒的糖果吸引敌人，被吃到的敌人受伤并狂舞。 */
+function castCandyUlt(skill) {
+    const candidates = enemies.filter((enemy) => enemy.hp > 0);
+    if (!candidates.length) {
+        showToast(t("skill.candy_ult_miss"), "warning");
+        return;
+    }
+    const count = skill.candy_count || 5;
+    const radius = skill.radius || 210;
+    for (let index = 0; index < count; index += 1) {
+        const picked = candidates[index % candidates.length];
+        candyLures.push({
+            x: picked.x + (Math.random() - 0.5) * 70,
+            y: picked.y + (Math.random() - 0.5) * 70,
+            radius,
+            remaining: skill.candy_duration || 6,
+            damage: skill.damage || 20,
+            interval: skill.candy_interval || 0.5,
+            tickTimer: skill.candy_interval || 0.5,
+            frenzyTurns: skill.effect_turns || 5,
+        });
+        skillVisuals.push({
+            type: "star", x: picked.x, y: picked.y, targetX: picked.x, targetY: picked.y,
+            age: 0, duration: 0.5, color: "#ffd6ec", radius,
+        });
+    }
+    showToast(t("skill.candy_ult_cast", { count }));
+}
+function advanceCandyLures(dt) {
+    applyPendingCandyMark();
+    for (let index = candyLures.length - 1; index >= 0; index -= 1) {
+        const lure = candyLures[index];
+        lure.remaining -= dt;
+        lure.tickTimer -= dt;
+        if (lure.tickTimer <= 0) {
+            lure.tickTimer += lure.interval;
+            enemies.forEach((enemy) => {
+                if (enemy.hp <= 0)
+                    return;
+                if (Math.hypot(enemy.x - lure.x, enemy.y - lure.y) > lure.radius)
+                    return;
+                hitEnemy(enemy, Math.max(1, Math.round(lure.damage * 0.3)), "中毒", 3);
+            });
+        }
+        const eater = enemies.find((enemy) => enemy.hp > 0 && Math.hypot(enemy.x - lure.x, enemy.y - lure.y) <= 28);
+        if (eater) {
+            hitEnemy(eater, lure.damage);
+            if (eater.hp > 0) {
+                if (lure.frenzyTurns > 0) {
+                    eater.effects["狂舞"] = Math.max(eater.effects["狂舞"] || 0, lure.frenzyTurns);
+                }
+                eater.candyMarked = true;
+                addFloatingText(eater.x, eater.y - 60, t("float.candy_lure"), "#ff9ecb");
+            }
+            candyLures.splice(index, 1);
+            continue;
+        }
+        if (lure.remaining <= 0)
+            candyLures.splice(index, 1);
+    }
+    // 2 阶：中毒的敌人持续灼烧身边的敌人。
+    const ultSkill = config.skills.find((item) => item.action === "candy_ult");
+    if ((ultSkill?.candy_burn || 0) > 0) {
+        enemies.forEach((enemy) => {
+            if (enemy.hp <= 0 || !(enemy.effects["中毒"] > 0))
+                return;
+            enemy.candyBurnTimer = (enemy.candyBurnTimer || 0) - dt;
+            if (enemy.candyBurnTimer > 0)
+                return;
+            enemy.candyBurnTimer = 0.5;
+            const burn = Math.max(2, Math.round((enemy.poisonDamage || 6) * 0.5));
+            enemies.forEach((other) => {
+                if (other === enemy || other.hp <= 0)
+                    return;
+                if (Math.hypot(other.x - enemy.x, other.y - enemy.y) > 140)
+                    return;
+                hitEnemy(other, burn, "中毒", 3);
+                addFloatingText(other.x, other.y - 44, t("float.candy_burn"), "#c8ff6b");
+            });
+        });
+    }
+}
+/** 敌人被毒糖果吸引时的移动目标。 */
+function candyLureTargetFor(enemy) {
+    let best;
+    for (const lure of candyLures) {
+        if (Math.hypot(enemy.x - lure.x, enemy.y - lure.y) > lure.radius)
+            continue;
+        if (!best || Math.hypot(enemy.x - lure.x, enemy.y - lure.y) <
+            Math.hypot(enemy.x - best.x, enemy.y - best.y))
+            best = lure;
+    }
+    return best;
+}
+/** 爱吃棉花糖：敌人死亡后留下棉花糖，持续伤害并减速经过的敌人。 */
+function advanceCandyMarshmallows(dt) {
+    for (let index = candyMarshmallows.length - 1; index >= 0; index -= 1) {
+        const patch = candyMarshmallows[index];
+        patch.remaining -= dt;
+        patch.tickTimer -= dt;
+        if (patch.tickTimer <= 0) {
+            patch.tickTimer = 0.5;
+            enemies.forEach((enemy) => {
+                if (enemy.hp <= 0)
+                    return;
+                if (Math.hypot(enemy.x - patch.x, enemy.y - patch.y) > patch.radius)
+                    return;
+                hitEnemy(enemy, patch.damage);
+                enemy.effects["减速"] = Math.max(enemy.effects["减速"] || 0, 0.5);
+            });
+        }
+        if (patch.remaining <= 0)
+            candyMarshmallows.splice(index, 1);
+    }
+}
+/* ---------- 糖糖糖糖糖：按住 Q 持续发射 ---------- */
+function startCandyRapidFire() {
+    const skill = config.skills.find((item) => item.action === "candy_ult");
+    if (!skill)
+        return;
+    if (playerState.energy < skill.cost) {
+        showToast(t("skill.no_energy", { name: skill.name, cost: skill.cost }), "warning");
+        return;
+    }
+    if (!enemies.some((enemy) => enemy.hp > 0)) {
+        playerState.energy -= skill.cost;
+        skillCooldowns.set(skill.id, calculateSkillCooldown(skill));
+        showToast(t("skill.candy_ult_miss"), "warning");
+        return;
+    }
+    playerState.energy -= skill.cost;
+    candyRapidActive = true;
+    candyRapidTimer = 0;
+    candyRapidElapsed = 0;
+    showToast(t("skill.candy_rapid_ready"));
+}
+function stopCandyRapidFire() {
+    if (!candyRapidActive)
+        return;
+    candyRapidActive = false;
+    const skill = config.skills.find((item) => item.action === "candy_ult");
+    if (skill)
+        skillCooldowns.set(skill.id, Math.max(1, candyRapidElapsed));
+    showToast(t("skill.candy_rapid_stop", { seconds: candyRapidElapsed.toFixed(1) }));
+}
+function advanceCandyRapidFire(dt) {
+    if (!candyRapidActive)
+        return;
+    candyRapidElapsed += dt;
+    candyRapidTimer -= dt;
+    if (candyRapidTimer <= 0) {
+        candyRapidTimer += 1 / Math.max(0.5, playerState.attackSpeed || 1);
+        fireCandyRapid();
+    }
+    if (candyRapidElapsed >= 5)
+        stopCandyRapidFire();
+}
+function fireCandyRapid() {
+    const skill = config.skills.find((item) => item.action === "candy_ult");
+    if (!skill)
+        return;
+    const target = enemies
+        .filter((enemy) => enemy.hp > 0)
+        .sort((left, right) => distanceTo(left.x, left.y) - distanceTo(right.x, right.y))[0];
+    if (!target) {
+        stopCandyRapidFire();
+        return;
+    }
+    candyLures.push({
+        x: target.x + (Math.random() - 0.5) * 50,
+        y: target.y + (Math.random() - 0.5) * 50,
+        radius: skill.radius || 210,
+        remaining: 1.2,
+        damage: skill.damage || 20,
+        interval: 0.4, tickTimer: 0.4,
+        frenzyTurns: skill.effect_turns || 5,
+    });
+    skillVisuals.push({
+        type: "ball", x: player.x, y: player.y, targetX: target.x, targetY: target.y,
+        age: 0, duration: 0.25, color: "#ffd6ec", radius: 9,
+    });
+}
 /** 黑夜骄子：眩晕 / 击退交替，距离越近伤害越高。 */
 function startNightPrince(skill) {
     nightPrince = {
@@ -10184,6 +10978,12 @@ function advanceLdEffects(dt) {
     }
     advanceStarDreams(dt);
     advanceNightPrince(dt);
+    advanceCandyBombs(dt);
+    advanceCandyFrosts(dt);
+    advanceCandySpin(dt);
+    advanceCandyLures(dt);
+    advanceCandyMarshmallows(dt);
+    advanceCandyRapidFire(dt);
     advanceLdUltimate(dt);
     ldEffectTimer += dt;
     enemies.forEach((enemy) => {
@@ -10939,6 +11739,7 @@ function refreshFinisherHud() {
     if (cd)
         cd.style.setProperty("--cd", String(Math.min(1, finisherCooldown / (finisherConfig?.cooldown || 1))));
     hud.classList.toggle("cooling", finisherCooldown > 0);
+    hud.dataset.ready = String(!hud.disabled && finisherReady());
     hud.hidden = false;
 }
 /** 击败技是否可用：携带了、没结束、没暂停、不在冷却。 */
@@ -11210,6 +12011,15 @@ function castSkill(index) {
     else if (skill.action === "it_stack") {
         addSuperCounterStack(skill.stack_gain || 3);
         addSkillVisual(skill);
+    }
+    else if (skill.action === "candy_ult") {
+        castCandyUlt(skill);
+    }
+    else if (skill.action === "candy_bomb") {
+        castCandyBomb(skill);
+    }
+    else if (skill.action === "candy_lollipop") {
+        castCandyLollipop(skill);
     }
     else if (skill.action === "volt2_empower") {
         empoweredAttack = true;
@@ -11848,6 +12658,10 @@ function updateSkillButtons() {
         const lowEnergy = playerState.energy < skill.cost;
         if (button.classList.contains("low-energy") !== lowEnergy)
             button.classList.toggle("low-energy", lowEnergy);
+        const ready = !button.disabled && remaining <= 0 && !lowEnergy && !runEnded && !skillIsPaused() &&
+            !playerActionsLocked() && (skill.action !== "grapple_leap" || grappleLeapCharges > 0);
+        if (button.dataset.ready !== String(ready))
+            button.dataset.ready = String(ready);
         const progress = skillProgress.get(skill.id);
         const rankLabel = button.querySelector(".skill-rank");
         if (progress && rankLabel) {
@@ -11870,6 +12684,14 @@ function updateSkillButtons() {
             }
         }
     });
+    const basicReady = !basicAttackButton.disabled && basicAttackTimer <= 0 &&
+        !runEnded && !skillIsPaused() && !playerActionsLocked();
+    if (basicAttackButton.dataset.ready !== String(basicReady)) {
+        basicAttackButton.dataset.ready = String(basicReady);
+    }
+    const finisherHud = finisherHudElement();
+    if (finisherHud)
+        finisherHud.dataset.ready = String(!finisherHud.disabled && finisherReady());
 }
 function calculateSkillCooldown(skill) {
     const haste = (statusEffects["加速"] || 0) > 0 || (statusEffects["攻速加成"] || 0) > 0;
@@ -12181,16 +13003,19 @@ function updateCombat(dt) {
         const distance = Math.hypot(target.x - enemy.x, target.y - enemy.y);
         const attackRange = enemy.anesthetist ? 54 : enemy.kind === "brute" ? 70 : 48;
         const dreamTarget = enemy.effects["忏悔"] > 0 ? undefined : starDreamTargetFor(enemy);
-        const moveTarget = dreamTarget || target;
-        const moveDistance = dreamTarget
+        // 糖果女孩的毒糖果和星梦一样会把敌人吸引过去，优先选更近的那个。
+        const candyTarget = enemy.effects["忏悔"] > 0 ? undefined : candyLureTargetFor(enemy);
+        const lureTarget = candyTarget || dreamTarget;
+        const moveTarget = lureTarget || target;
+        const moveDistance = lureTarget
             ? Math.hypot(moveTarget.x - enemy.x, moveTarget.y - enemy.y) : distance;
-        if (moveDistance > (dreamTarget ? 14 : attackRange) && !enemy.effects["禁锢"] &&
+        if (moveDistance > (lureTarget ? 14 : attackRange) && !enemy.effects["禁锢"] &&
             !enemy.effects["眩晕"] && !enemy.effects["忏悔"]) {
             const speed = enemy.speed * enemySlowMultiplier(enemy) *
                 terrainMovementMultiplier(enemy.x, enemy.y) *
                 (schoolClassDuration > 0 ? 0.4 : 1) * dt;
-            moveEnemyToward(enemy, dreamTarget
-                ? { id: "star-dream", x: moveTarget.x, y: moveTarget.y, player: false }
+            moveEnemyToward(enemy, lureTarget
+                ? { id: candyTarget ? "candy-lure" : "star-dream", x: moveTarget.x, y: moveTarget.y, player: false }
                 : target, speed, dt);
         }
         const frenzySpeed = enemy.effects["狂舞"] > 0 ? frenzyAttackSpeedMultiplier() : 1;
@@ -12486,6 +13311,43 @@ function drawHeroSignature() {
             context.lineTo(19, -player.radius - 2);
             context.stroke();
             break;
+        case "it_teacher":
+            context.save();
+            context.rotate(-time * 0.55);
+            context.strokeStyle = "#ffcf70";
+            context.globalAlpha = 0.62;
+            context.lineWidth = 1.5;
+            context.setLineDash([5, 7]);
+            context.beginPath();
+            context.arc(0, 0, player.radius + 12, 0, Math.PI * 2);
+            context.stroke();
+            context.setLineDash([]);
+            for (let index = 0; index < 3; index += 1) {
+                const angle = time * 0.7 + index * Math.PI * 2 / 3;
+                drawPaybackShard(Math.cos(angle) * (player.radius + 13), Math.sin(angle) * (player.radius + 13), 4 + pulse * 1.5, time * 1.8 + angle, 0.75 + pulse * 0.2);
+            }
+            context.restore();
+            if (superCounterStacks > 0) {
+                context.globalAlpha = 0.75;
+                context.fillStyle = "#fff2c7";
+                context.font = "bold 9px sans-serif";
+                context.textAlign = "center";
+                context.fillText(`×${superCounterStacks}`, 0, player.radius + 19);
+            }
+            break;
+        case "candy_girl":
+            for (let index = 0; index < 3; index += 1) {
+                const angle = -time * 0.8 + index * Math.PI * 2 / 3;
+                const radius = player.radius + 12 + Math.sin(time * 3 + index) * 2;
+                drawWrappedCandy(Math.cos(angle) * radius, Math.sin(angle) * radius, 7 + pulse, time * 1.4 + angle, 0.72 + pulse * 0.25);
+            }
+            context.globalAlpha = 0.3 + pulse * 0.2;
+            context.strokeStyle = "#ffd6ec";
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.arc(0, 0, player.radius + 17 + pulse * 2, time * 0.45, time * 0.45 + Math.PI * 1.35);
+            context.stroke();
+            break;
         case "blood_reaper":
             context.save();
             context.strokeStyle = "#ff526f";
@@ -12608,6 +13470,12 @@ function drawPlayerActionMotion() {
         context.lineTo(player.radius + 22 + strength * 8, 0);
         context.lineTo(player.radius + 4, player.radius * 0.5);
         context.stroke();
+        if (config.heroId === "candy_girl") {
+            drawWrappedCandy(player.radius + 23 + strength * 8, 0, 6 + strength * 2, progress * Math.PI * 3, strength);
+        }
+        else if (config.heroId === "it_teacher") {
+            drawPaybackShard(player.radius + 22 + strength * 8, 0, 5 + strength * 2, progress * Math.PI * 2, strength);
+        }
         context.restore();
     }
     if (skillMotionRemaining > 0) {
@@ -12665,7 +13533,11 @@ function drawPlayer() {
     const deathProgress = deathEffectStartedAt > 0
         ? Math.max(0, Math.min(1, (performance.now() - deathEffectStartedAt) / 1800))
         : 0;
-    const bob = speed > 16 ? Math.sin(gait) * 2.8 * speedRatio : Math.sin(animationTime * 2.2) * 0.7;
+    const bob = speed > 16
+        ? Math.sin(gait) * 2.8 * speedRatio
+        : config.heroId === "candy_girl"
+            ? Math.sin(animationTime * 3.4) * 1.8
+            : Math.sin(animationTime * 2.2) * 0.7;
     const moveAngle = Math.atan2(movementVelocity.y, movementVelocity.x);
     const facingAngle = Math.atan2(facing.y, facing.x);
     const turnDelta = Math.atan2(Math.sin(moveAngle - facingAngle), Math.cos(moveAngle - facingAngle));
@@ -12835,6 +13707,22 @@ function getPassiveMeter() {
                 progress: dualbladeFastTimer > 0 ? 1 : dualbladeAttackCount / (heroPassive.attack_required || 10),
                 color: "#58e6d2",
             };
+        case "it_payback": {
+            const required = Math.max(1, heroPassive.shards_per_stack || 5);
+            return {
+                value: String(superCounterStacks),
+                progress: (paybackShardTotal % required) / required,
+                color: "#f7b32b",
+            };
+        }
+        case "candy_girl_sugar": {
+            const required = Math.max(1, heroPassive.every_kills || 10);
+            return {
+                value: String(passiveState.kills % required),
+                progress: (passiveState.kills % required) / required,
+                color: "#ff9ecb",
+            };
+        }
         default:
             return { value: "0", progress: 0, color: heroColors.main };
     }
@@ -12893,10 +13781,12 @@ function drawRemotePlayers() {
             : tx("等待其他玩家同步位置…");
     }
 }
-async function syncMultiplayer() {
+async function syncMultiplayer(fromRetry = false) {
     if (!config.multiplayer || syncPending || (onlineDuel && runEnded))
         return;
     syncPending = true;
+    if (fromRetry)
+        updateBattleCallChip("running", battleCallCopy.connecting);
     const attacksToSend = pendingPvpAttacks.slice();
     try {
         const response = await fetch(`/api/mp/rooms/${encodeURIComponent(config.multiplayer.room_id)}/sync`, {
@@ -12972,12 +13862,17 @@ async function syncMultiplayer() {
             syncErrorShown = false;
             showToast("已恢复与房间的连接。");
         }
+        if (battleCallChip?.dataset.status === "running" || battleCallChip?.dataset.status === "error") {
+            updateBattleCallChip("done", battleCallCopy.ready);
+        }
     }
     catch (error) {
         if (!syncErrorShown) {
             syncErrorShown = true;
             showToast(error instanceof Error ? error.message : "联机连接中断，请返回大厅重新加入。", "warning");
         }
+        const message = error instanceof Error ? error.message : "联机连接中断，请返回大厅重新加入。";
+        showBattleCallError(message, () => window.location.reload());
     }
     finally {
         syncPending = false;
@@ -13188,6 +14083,12 @@ document.addEventListener("keydown", (event) => {
         return;
     const skillIndex = { q: 0, e: 1, r: 2 };
     if (skillIndex[key] !== undefined) {
+        // 糖糖糖糖糖：按住 Q 持续发射毒糖果，而不是一次性施放大招。
+        if (key === "q" && candyRapidFire && heroPassive.id === "candy_girl_sugar") {
+            keys.add(key);
+            startCandyRapidFire();
+            return;
+        }
         castSkill(skillIndex[key]);
         return;
     }
@@ -13208,7 +14109,11 @@ document.addEventListener("keydown", (event) => {
     keys.add(key);
 });
 document.addEventListener("keyup", (event) => {
-    keys.delete(normalizeKey(event.key));
+    const key = normalizeKey(event.key);
+    keys.delete(key);
+    // 松开 Q 结束糖果女孩的持续发射，冷却按实际发射时长结算。
+    if (key === "q")
+        stopCandyRapidFire();
 });
 window.addEventListener("blur", () => {
     keys.clear();
@@ -13405,6 +14310,7 @@ if (window.__GRAPPLE_TEST_HOOK__) {
         getGlobalStun() { return grappleHook ? grappleHook.globalStun : 0; },
         getBasicAttackCooldown() { return getBasicAttackCooldown(); },
         getSkillCooldown(skillId) { return skillCooldowns.get(skillId) || 0; },
+        clearSkillCooldown(skillId) { skillCooldowns.delete(skillId); },
         getTier(skillId) { return skillProgress.get(skillId)?.tier || 1; },
         setTier(skillId, tier) {
             const progress = skillProgress.get(skillId);
@@ -13665,6 +14571,77 @@ if (window.__GRAPPLE_TEST_HOOK__) {
             list.forEach((item) => obstacles.push({ ...item }));
         },
         isPlayerColliding() { return collides(player.x, player.y); },
+        /* ---------- 糖果女孩 ---------- */
+        getPassiveKills() { return passiveState.kills; },
+        setPassiveKills(value) { passiveState.kills = value; },
+        getCandyMarkedCount() { return enemies.filter((enemy) => enemy.candyMarked).length; },
+        getCandyMarkedIndexes() {
+            return enemies.map((enemy, index) => (enemy.candyMarked ? index : -1)).filter((index) => index >= 0);
+        },
+        setCandyMarked(index, value) {
+            if (enemies[index])
+                enemies[index].candyMarked = value;
+        },
+        getCandyPendingMark() { return candyPendingMark; },
+        getCandyBombCount() { return candyBombs.length; },
+        getCandyFrostCount() { return candyFrosts.length; },
+        getCandyFrostInfo(index = 0) {
+            const frost = candyFrosts[index];
+            if (!frost)
+                return null;
+            return {
+                x: frost.x, y: frost.y, radius: frost.radius,
+                remaining: frost.remaining, rooted: frost.rootEnemies.size,
+            };
+        },
+        getCandyLureCount() { return candyLures.length; },
+        /** 测试专用：在指定位置放一颗毒糖果。 */
+        spawnCandyLure(x, y, radius = 210, duration = 6, damage = 20, frenzyTurns = 0) {
+            candyLures.push({ x, y, radius, remaining: duration, damage, interval: 0.5, tickTimer: 0.5, frenzyTurns });
+        },
+        /** 测试专用：只保留前 count 颗毒糖果。 */
+        trimCandyLures(count) {
+            if (candyLures.length > count)
+                candyLures.splice(count, candyLures.length - count);
+        },
+        getCandyLureInfo(index = 0) {
+            const lure = candyLures[index];
+            if (!lure)
+                return null;
+            return {
+                x: lure.x, y: lure.y, radius: lure.radius,
+                remaining: lure.remaining, frenzyTurns: lure.frenzyTurns,
+            };
+        },
+        getCandyMarshmallowCount() { return candyMarshmallows.length; },
+        getCandySpinActive() { return !!candySpin; },
+        getCandySpinInfo() {
+            return candySpin
+                ? { remaining: candySpin.remaining, radius: candySpin.radius, rapidBombs: candySpin.rapidBombs }
+                : null;
+        },
+        getCandyRapidActive() { return candyRapidActive; },
+        startCandyRapid() { startCandyRapidFire(); },
+        stopCandyRapid() { stopCandyRapidFire(); },
+        getCandyFlags() {
+            return {
+                superSugar: candySuperSugar,
+                bombSurprise: candyBombSurprise,
+                superLollipop: candySuperLollipop,
+                marshmallow: candyMarshmallowCard,
+                rapid: candyRapidFire,
+            };
+        },
+        /** 读取技能当前数值（升阶 patch 之后的真实值）。 */
+        getSkillValue(skillId, key) {
+            const skill = config.skills.find((item) => item.id === skillId);
+            const value = skill ? skill[key] : undefined;
+            return typeof value === "number" ? value : 0;
+        },
+        getEnemyPositionAt(index = 0) {
+            const enemy = enemies[index];
+            return enemy ? { x: enemy.x, y: enemy.y } : { x: 0, y: 0 };
+        },
         resetAll() {
             attackMotionRemaining = 0;
             skillMotionRemaining = 0;
@@ -13783,6 +14760,27 @@ if (window.__GRAPPLE_TEST_HOOK__) {
             ldHalfTick = 0;
             starDreams.length = 0;
             nightPrince = undefined;
+            candyBombs.length = 0;
+            candyFrosts.length = 0;
+            candyLures.length = 0;
+            candyMarshmallows.length = 0;
+            candyBombCasts.clear();
+            candySpin = undefined;
+            candyPendingMark = false;
+            candyRapidFire = false;
+            candyRapidActive = false;
+            candyRapidTimer = 0;
+            candyRapidElapsed = 0;
+            candySuperSugar = false;
+            candyBombSurprise = false;
+            candySuperLollipop = false;
+            candyMarshmallowCard = false;
+            passiveState.kills = 0;
+            passiveState.frenzyKills = 0;
+            passiveState.minionKills = 0;
+            passiveState.minionBonus = 0;
+            passiveState.burstReady = false;
+            passiveState.techBonus = 0;
             ldUltimate = undefined;
             volt2FreeDiscs = false;
             volt2DjActive = false;

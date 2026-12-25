@@ -323,6 +323,7 @@ function selectHero(heroId: string, autoPlayVoice = false): void {
     const selected = choice.dataset.heroId === hero.id;
     choice.classList.toggle("selected", selected);
     choice.setAttribute("aria-pressed", String(selected));
+    choice.tabIndex = selected ? 0 : -1;
   });
   portrait.className = `detail-portrait ${hero.accent}`;
   applyPalette(portrait, hero.palette);
@@ -365,6 +366,28 @@ function selectHero(heroId: string, autoPlayVoice = false): void {
 
 choices.forEach((choice) => {
   choice.addEventListener("click", () => selectHero(choice.dataset.heroId || "", true));
+});
+
+const roster = document.querySelector<HTMLElement>(".hero-roster");
+roster?.addEventListener("keydown", (event: KeyboardEvent) => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const activeChoice = event.target instanceof Element
+    ? event.target.closest<HTMLButtonElement>("[data-hero-id]")
+    : null;
+  if (!activeChoice) return;
+  const currentIndex = choices.indexOf(activeChoice);
+  if (currentIndex < 0) return;
+  let nextIndex: number | null = null;
+  if (event.key === "ArrowDown" || event.key === "ArrowRight") nextIndex = Math.min(choices.length - 1, currentIndex + 1);
+  else if (event.key === "ArrowUp" || event.key === "ArrowLeft") nextIndex = Math.max(0, currentIndex - 1);
+  else if (event.key === "Home") nextIndex = 0;
+  else if (event.key === "End") nextIndex = choices.length - 1;
+  if (nextIndex === null) return;
+  event.preventDefault();
+  const nextChoice = choices[nextIndex];
+  nextChoice.focus();
+  selectHero(nextChoice.dataset.heroId || "");
+  nextChoice.scrollIntoView({ block: "nearest" });
 });
 
 voiceButton.addEventListener("click", () => {

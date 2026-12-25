@@ -1,5 +1,50 @@
 body.map-page{height:100dvh;overflow:hidden;background:#101722}
 #world{position:fixed;inset:0;width:100%;height:100%;display:block}
+.battle-call-chip{
+  --cc-expected:5000ms;
+  position:fixed;
+  z-index:22;
+  top:64px;
+  right:22px;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  box-sizing:border-box;
+  max-width:min(460px,calc(100vw - 24px));
+  height:36px;
+  padding:0 12px 0 4px;
+  overflow:hidden;
+  border:1px solid #ffffff14;
+  border-radius:10px;
+  background:#101722ed;
+  color:#e7edf8;
+  box-shadow:inset 0 1px #ffffff0a,0 6px 18px #0007;
+  font:12px 'Chakra Petch','Noto Sans SC',sans-serif;
+  white-space:nowrap;
+  user-select:none;
+}
+.battle-call-chip[hidden]{display:none}
+.battle-call-chip>*:not(.call-chip-fill){position:relative;z-index:1}
+.call-chip-fill{position:absolute;z-index:0;inset:0;background:#49e6e014;transform:scaleX(0);transform-origin:left center;pointer-events:none}
+.battle-call-chip[data-status="running"] .call-chip-fill{transition:transform var(--cc-expected) linear}
+.battle-call-chip[data-status="done"] .call-chip-fill{background:#22c55e24;clip-path:inset(100% 0 0);transition:transform .2s ease-out,background-color .12s ease,clip-path .4s ease .2s}
+.battle-call-chip[data-status="error"]{border-color:#ef444477;color:#ffe1e1;animation:call-chip-shake .45s cubic-bezier(.77,0,.175,1)}
+.battle-call-chip[data-status="error"] .call-chip-fill{background:#ef444426}
+.battle-call-chip-icon{position:relative;flex:none;width:28px;height:28px;overflow:hidden;border-radius:6px;background:#ffffff0b}
+.call-chip-glyph{position:absolute;inset:0;width:16px;height:16px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:translateY(70%);filter:blur(2px);transition:opacity .24s ease,transform .24s ease,filter .24s ease}
+.battle-call-chip[data-status="running"] .call-chip-tool,.battle-call-chip[data-status="done"] .call-chip-check,.battle-call-chip[data-status="error"] .call-chip-error{opacity:1;transform:none;filter:none}
+.battle-call-chip[data-status="done"] .call-chip-check{color:#22c55e}
+.battle-call-chip[data-status="error"] .call-chip-error{color:#ef4444}
+.call-chip-name,.call-chip-argument,.call-chip-timer{position:relative;min-width:0}
+.call-chip-name{font-weight:600}
+.call-chip-argument{max-width:min(230px,48vw);overflow:hidden;text-overflow:ellipsis;opacity:.78}
+.call-chip-timer{min-width:6ch;text-align:right;font-size:11px;font-variant-numeric:tabular-nums;opacity:.65}
+.call-chip-retry{position:absolute!important;z-index:2!important;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer}
+.call-chip-retry[hidden]{display:none}
+.call-chip-retry:focus-visible{outline:2px solid #ef4444;outline-offset:-3px}
+@keyframes call-chip-shake{0%,100%{transform:translateX(0)}16%{transform:translateX(-4px)}33%{transform:translateX(4px)}50%{transform:translateX(-3px)}66%{transform:translateX(3px)}83%{transform:translateX(-1px)}}
+@media(max-width:700px){.battle-call-chip{top:48px;right:10px;height:32px;max-width:calc(100vw - 20px);gap:6px;padding-right:8px;font-size:10px}.battle-call-chip-icon{width:24px;height:24px}.call-chip-argument{max-width:42vw}.call-chip-timer{min-width:5ch;font-size:9px}}
+@media(prefers-reduced-motion:reduce){.battle-call-chip,.call-chip-glyph,.call-chip-fill{animation:none!important;transition:none!important}}
 .map-transition{position:fixed;z-index:20;inset:0;overflow:hidden;background:#050814;opacity:1;transition:opacity .72s ease;animation:map-transition-in .55s ease both}
 .map-transition-art,.map-transition-shade{position:absolute;inset:0;width:100%;height:100%}
 .map-transition-art{object-fit:cover;object-position:center;animation:transition-art-in 1.2s ease both}
@@ -217,3 +262,37 @@ body.map-page{height:100dvh;overflow:hidden;background:#101722}
 .finisher-hud.cooling kbd{border-color:#4a5268;color:#8791a6}
 .finisher-hud-cd{position:absolute;left:0;bottom:0;height:2px;width:calc(var(--cd,0) * 100%);background:#ffd166;transition:width .1s linear}
 @media(max-width:700px){.finisher-hud{top:auto;bottom:230px;right:8px;padding:5px 8px;font-size:9px}}
+
+@property --battle-cta-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes battle-cta-orbit{to{--battle-cta-angle:1turn}}
+.map-skill,.finisher-hud{isolation:isolate;overflow:hidden}
+.map-skill[data-ready="true"],.finisher-hud[data-ready="true"]{
+  --battle-cta-color:#49e6e0;
+  border-color:color-mix(in srgb,var(--battle-cta-color) 72%,#ffffff);
+  box-shadow:0 0 16px color-mix(in srgb,var(--battle-cta-color) 18%,transparent);
+}
+.map-skill[data-ready="true"]::before,.finisher-hud[data-ready="true"]::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  padding:1.5px;
+  border-radius:inherit;
+  background:conic-gradient(from var(--battle-cta-angle),transparent 0 78%,#ffffff 81%,var(--battle-cta-color) 85%,#ffffff 87%,transparent 91% 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  pointer-events:none;
+  animation:battle-cta-orbit 3.6s linear infinite;
+}
+.map-skill[data-ready="true"]>b,.map-skill[data-ready="true"]>small,.map-skill[data-ready="true"]>.skill-rank{position:relative;z-index:1}
+.finisher-hud[data-ready="true"]{--battle-cta-color:#ffd166}
+.finisher-hud[data-ready="true"]>*{z-index:1}
+.map-skill[data-ready="true"]:hover,.finisher-hud[data-ready="true"]:hover{
+  box-shadow:0 0 24px color-mix(in srgb,var(--battle-cta-color) 34%,transparent);
+  filter:brightness(1.12);
+}
+.map-skill:not([data-ready="true"])::before,.finisher-hud:not([data-ready="true"])::before{display:none}
+.map-skill.cooling,.map-skill.low-energy,.finisher-hud.cooling{box-shadow:none}
+@media(prefers-reduced-motion:reduce){.map-skill[data-ready="true"]::before,.finisher-hud[data-ready="true"]::before{animation:none}}

@@ -105,6 +105,8 @@
     } catch (error) {
       console.warn('Could not save the audio volume preference.', error);
     }
+    if (volume === 0) setMuted(true);
+    else if (muted) setMuted(false);
     if (current) current.volume = volume;
     if (bgmAudio) bgmAudio.volume = bgmVolume();
     return volume;
@@ -215,7 +217,7 @@
     stopBgm: stopBgm,
     isBgmPlaying: isBgmPlaying,
     setMuted: setMuted,
-    getVolume: function () { return volume; },
+    getVolume: function () { return muted ? 0 : volume; },
     setVolume: setVolume,
     toggle: function () { setMuted(!muted); },
     isMuted: function () { return muted; },

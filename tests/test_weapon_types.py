@@ -25,6 +25,8 @@ EXPECTED_TYPES = {
     "void_bastion": "TC",
     "light_dark": "LD",
     "dualblade": "CW",
+    "it_teacher": "TC",
+    "candy_girl": "PL",
 }
 
 

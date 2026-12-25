@@ -1119,6 +1119,23 @@
         "name": "Courtesy of Payback",
         "description": "Every time you take damage, return 200% of it to the attacker and leave a shard where you stand; every 5 shards grant 1 stack of Counterstrike. When hurt, spend 1 stack: leap up invincibly, grab the nearest enemy, and slam them down after 1 second, dealing wide-area damage and stun — grabbed enemies take heavy damage. Steer the landing with the arrow keys; skills are locked during the throw. If the attacker dies to the counter, no stack is consumed."
       }
+    },
+    "candy_girl": {
+      "name": "Candy Girl",
+      "class_name": "Sweettooth Hunter",
+      "tagline": "Marshmallow... so sweet... yummy...",
+      "initial": "C",
+      "stats": ["Attack", "Defense", "Mobility"],
+      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "skills": {
+        "candy-ult": {"name": "Want Some Candy?", "description": "Scatter 5 poisoned candies · lure enemies · frenzy 5s", "detail_description": "Scatter 5 poisoned candies across the field; enemies inside the radius are lured toward them. Enemies that eat a candy take damage, get marked as [Candy], and fall into Frenzy for 5 seconds - frenzied enemies turn on each other. Tier 2 makes poisoned enemies continuously scorch nearby enemies; tier 3 raises the candy count to 10 and frenzy to 7 seconds.", "kind": "Ultimate"},
+        "candy-bomb": {"name": "Candy Bomb", "description": "Lob a candy bomb · area damage · lingering frosting field", "detail_description": "Lob a candy bomb at the nearest enemy; the blast deals area damage and leaves a frosting field that keeps slowing enemies down. Tier 2 doubles the damage and the field radius and extends the slow to 5 seconds; tier 3 throws 3 bombs at once, and enemies caught by at least 2 of them stay fully rooted until the frosting fades.", "kind": "Skill"},
+        "candy-lollipop": {"name": "Giant Lollipop", "description": "Spin a giant lollipop · knock back and deal moderate damage", "detail_description": "Swing a giant lollipop around yourself, knocking back enemies within your attack range and dealing moderate damage. Tier 2 spins once every 0.5 seconds for 3 seconds; tier 3 lets you fire candy bombs in a circle around yourself while spinning.", "kind": "Skill"}
+      },
+      "passive": {
+        "name": "Sweet Tooth",
+        "description": "Every 10 kills, mark one random enemy on the field as [Candy] (if no enemy is alive, the next one to appear is marked). Hitting a marked enemy with an attack eats it like candy - instant kill - and heals you."
+      }
     }
 },
   "upgrades": {
@@ -1196,7 +1213,12 @@
     "it-taciturn": {"name": "Not Good With Words", "description": "Skill damage accumulates; your next basic attack detonates it and deals bonus damage equal to 200% of the stored amount."},
     "it-tailwind": {"name": "Lucky Tailwind", "description": "If one ultimate flight kills more than 3 enemies, take off again, up to 3 consecutive flights."},
     "it-super-counter": {"name": "Super Super Super Counter!", "description": "Super Counter damage is doubled and it can grab 2 additional enemies."},
-    "it-gratitude": {"name": "A Drop Returned as a Spring", "description": "Payback retaliation increases from 200% to 500%."}
+    "it-gratitude": {"name": "A Drop Returned as a Spring", "description": "Payback retaliation increases from 200% to 500%."},
+    "candy-super-sugar": {"name": "Super Sweet Tooth", "description": "Your passive now marks 3 enemies as [Candy] at a time instead of 1."},
+    "candy-candy-candy": {"name": "Candy Candy Candy", "description": "Your ultimate becomes a stream of poisoned candies that hit enemies, fired at your attack speed. Hold Q to keep firing for up to 5 seconds; the cooldown matches how long you fired, and it triggers automatically when no enemies are on the field."},
+    "candy-bomb-surprise": {"name": "Bomb Surprise", "description": "Candy bomb explosions also leave poisoned candies behind, and the count grows with the skill tier."},
+    "candy-super-lollipop": {"name": "Super Giant Lollipop", "description": "The Giant Lollipop knocks enemies back over a much larger area."},
+    "candy-marshmallow": {"name": "Marshmallow Lover", "description": "Enemies that die leave a patch of marshmallow that keeps damaging and slowing everyone who walks through it."}
 
   },
   "battle": {
@@ -1304,7 +1326,8 @@
       "进站中": "ARRIVING",
       "停靠中": "BOARDING",
       "离站中": "DEPARTING",
-      "引燃": "Ignite"
+      "引燃": "Ignite",
+      "糖果": "Candy"
     },
     "patterns": [
       [
@@ -1850,7 +1873,8 @@
       "中毒": "Poison",
       "月影护盾": "Moon shield",
       "引燃": "Ignite",
-      "御剑飞行": "Sword Flight"
+      "御剑飞行": "Sword Flight",
+      "糖果": "Candy"
     ,
     "比例减速20": "Slow 20%",
     "比例减速33": "Slow 33%",
@@ -1990,6 +2014,20 @@
       "float.it_stack_gain": "Counterstrike ×{stacks}",
       "float.it_super_throw": "Counterstrike!",
       "float.it_takeoff": "Liftoff!",
+      "float.candy_mark": "Candy!",
+      "float.candy_eat": "Ate the candy! Healed {amount}",
+      "float.candy_bomb": "Candy bomb!",
+      "float.candy_spin": "Lollipop spin",
+      "float.candy_lure": "Want some candy?",
+      "float.candy_root": "Rooted by candy!",
+      "float.candy_burn": "Poisoned burn",
+      "skill.candy_bomb_cast": "Lobbed {count} candy bombs; the frosting lasts {seconds}s.",
+      "skill.candy_lollipop_cast": "Giant Lollipop spinning for {seconds}s.",
+      "skill.candy_ult_cast": "Scattered {count} poisoned candies.",
+      "skill.candy_ult_miss": "No enemies on the field - the candies landed on nothing.",
+      "skill.candy_rapid_ready": "Hold Q to keep firing poisoned candies.",
+      "skill.candy_rapid_stop": "Stopped firing after {seconds}s.",
+      "skill.candy_bomb_spin": "Lollipop spin active: bombs now fire around you in a circle.",
       "skill.it_dash_miss": "{name} needs a shard on the field",
       "skill.it_dash_busy": "Do Not Touch is mid-flight and cannot be reused.",
       "skill.it_throw_busy": "Skills are locked during Counterstrike.",

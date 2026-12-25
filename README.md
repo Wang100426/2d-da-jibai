@@ -1,6 +1,6 @@
 # 2D大击败 / 2DFight Arena
 
-[![GitHub stars](https://img.shields.io/github/stars/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/stargazers) [![GitHub forks](https://img.shields.io/github/forks/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/network/members) [![GitHub issues](https://img.shields.io/github/issues/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/issues) [![GitHub release](https://img.shields.io/github/v/release/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/releases)
+[![GitHub stars](https://img.shields.io/github/stars/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/stargazers) [![GitHub forks](https://img.shields.io/github/forks/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/network/members) [![GitHub issues](https://img.shields.io/github/issues/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/issues) [![GitHub release](https://img.shields.io/github/v/release/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/releases) [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-ff6b9d?style=flat-square)](LICENSE)
 
 **中文** | [English](#2dfight-arena)
 
@@ -23,6 +23,7 @@
 - [项目结构](#项目结构)
 - [开发指南](#开发指南)
 - [常见问题](#常见问题)
+- [许可](#许可--license)
 
 ## 特性总览
 
@@ -667,6 +668,12 @@ mh render .tmp/opening.mov --json '{"codec":"prores-422"}'   # 60fps 母版
 **Q：桌面版窗口图标为什么不跟着语言变？**
 图标随页面 `<html lang>` 切换，由 Electron 主进程在 `did-finish-load` 时读取。中文 `assets/2d_da_jibai_ico.ico`、英文 `_en.ico`、日文 `_jp.ico`。
 
+## 许可 / License
+
+本项目采用 [MIT + No Capture License (MITNC-1.1)](LICENSE)（SPDX: `LicenseRef-MITNC-1.1`）——MIT 条款照常授予非排除方使用、修改与分发权；第 2 条按行为定义排除方（对公开模型施加不对称研究限制或 VIP 门禁的主体及其受控团队），并保留对其的一切权利。这是 **source-available** 许可，不是 OSI 认可的开源许可；第三方依赖与上游组件仍遵循各自原有许可。
+
+Licensed under [MIT + No Capture License (MITNC-1.1)](LICENSE) (`LicenseRef-MITNC-1.1`): MIT terms for everyone except the Excluded Parties defined in Section 2 (entities whose Controlled Group imposes asymmetric research restrictions or VIP gating on public models). This is a **source-available** license, not OSI open source. Third-party dependencies and upstream components remain under their own licenses.
+
 ## 相关链接
 
 - [更新日志](updates.md)
@@ -677,7 +684,7 @@ mh render .tmp/opening.mov --json '{"codec":"prores-422"}'   # 60fps 母版
 
 <a id="2dfight-arena"></a>
 
-[![GitHub stars](https://img.shields.io/github/stars/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/stargazers) [![GitHub forks](https://img.shields.io/github/forks/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/network/members) [![GitHub issues](https://img.shields.io/github/issues/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/issues) [![GitHub release](https://img.shields.io/github/v/release/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/releases)
+[![GitHub stars](https://img.shields.io/github/stars/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/stargazers) [![GitHub forks](https://img.shields.io/github/forks/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/network/members) [![GitHub issues](https://img.shields.io/github/issues/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/issues) [![GitHub release](https://img.shields.io/github/v/release/Wang100426/2d-da-jibai?style=flat-square)](https://github.com/Wang100426/2d-da-jibai/releases) [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-ff6b9d?style=flat-square)](LICENSE)
 
 ## 2DFight Arena
 
@@ -702,6 +709,7 @@ The interface ships in Chinese, English, and Japanese (2D大撃破). Current ver
 - [Project layout](#project-layout)
 - [Development guide](#development-guide)
 - [FAQ](#faq)
+- [License](#license--license)
 
 ## Feature overview
 

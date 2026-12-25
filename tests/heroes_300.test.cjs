@@ -442,6 +442,8 @@ function near(actual, expected, tolerance = 1) {
 
 {
   const { api } = makeApi("blood_reaper");
+  // 地图障碍是随机的，清空后才能稳定断言移动速度
+  api.setTestObstacles([]);
   api.setPlayerPosition(1600, 1200);
   api.advancePlayerMotion(1, 0, 0.1, 230);
   const accelerating = api.getMovementVelocity();
