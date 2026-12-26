@@ -499,7 +499,6 @@
     "PAUSED_UPGRADES": "Run Upgrades",
     "PAUSE_BASE_UPGRADES": "Base Upgrades",
     "PAUSE_HERO_UPGRADES": "Hero Exclusives"
-
   },
   "heroes": {
     "volt": {
@@ -512,7 +511,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "skills": {
         "volt-ult": {
           "name": "Thunder Pursuit",
@@ -548,7 +554,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "skills": {
         "moss-ult": {
           "name": "Briar Garden",
@@ -584,7 +597,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "skills": {
         "luna-ult": {
           "name": "Crescent Meteor",
@@ -620,7 +640,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "skills": {
         "tech-ult": {
           "name": "Overclock Assault",
@@ -656,7 +683,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "skills": {
         "pipa-ult": {
           "name": "Golden Serpent Dance",
@@ -692,7 +726,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "passive": {
         "name": "Resonance",
         "description": "Enemies hit by your skills 3 times enter 3s frenzy (they attack each other); +50% damage to frenzied enemies."
@@ -728,7 +769,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "passive": {
         "name": "Ignite",
         "description": "Skill hits ignite the target: 5% of your max health per second for 3s. Hitting a burning target again raises the burn damage by 10% (up to 4x) and refreshes the duration."
@@ -764,7 +812,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "passive": {
         "name": "Throat Slit",
         "description": "For every 1% of an enemy's missing health, each of his attacks gains +0.6% chance to execute that enemy outright."
@@ -800,7 +855,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "passive": {
         "name": "Speed Stack",
         "description": "Each basic attack permanently grants +0.5% movement speed. Basic attacks deal bonus damage equal to (current speed / base speed - 1) × base damage."
@@ -836,7 +898,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "forms": {
         "guqin": "Guqin",
         "harp": "Harp"
@@ -904,7 +973,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "passive": {
         "name": "Astral Ring",
         "description": "Each basic attack grants 1 Star Energy, up to 6. At 6, your next basic attack is empowered: its damage radius is tripled, and enemies hit are stunned for 1s and slowed for 3s."
@@ -940,7 +1016,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "passive": {
         "name": "Mag Shooter",
         "description": "Basic attacks become basketball shots. Magazine starts at 10 and gains +1 capacity every 5 kills. With ammo, you fire 5 per second; you cannot basic attack while empty."
@@ -976,7 +1059,14 @@
         "防御",
         "机动"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "passive": {
         "name": "High Altitude Charge",
         "description": "You can stay on top of buildings. Every 2 seconds spent there, energy recovery speed +10%, with no cap. Leaving the ground keeps your stacks for 3 seconds; return to a building within that window and you keep half of them. Jumping between buildings keeps your stacks unchanged."
@@ -1001,20 +1091,45 @@
           "detail_description": "Jump for 1 second, passing through buildings while invincible and following your movement keys. This is the only way to get onto or off rooftops, and you can jump between buildings. On a rooftop you cannot walk off or basic attack; your hook can only connect to another building and deals area damage during the transfer. Landing on the ground damages and slows nearby enemies and grants 1 extra second of invincibility."
         }
       }
-    }
-  ,
+    },
     "light_dark": {
       "name": "Light & Dark Twin",
       "class_name": "Dual Verdict",
       "tagline": "Who said light and dark cannot coexist?",
       "initial": "光",
-      "stats": ["ATK", "DEF", "MOB"],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
-      "passive": {"name": "Dual Charge", "description": "Your first skill charges Light, your second charges Dark. Each holds up to 1 charge for 30 seconds, and your ultimate changes with the charge."},
+      "stats": [
+        "ATK",
+        "DEF",
+        "MOB"
+      ],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
+      "passive": {
+        "name": "Dual Charge",
+        "description": "Your first skill charges Light, your second charges Dark. Each holds up to 1 charge for 30 seconds, and your ultimate changes with the charge."
+      },
       "skills": {
-        "ld-ult": {"name": "Dual Verdict", "description": "Consumes your charge: no charge summons orbiting swords, Light invokes Holy Manifestation, Dark calls the Undertow, and both trigger Coexistence of Light and Dark.", "kind": "Ultimate"},
-        "ld-star": {"name": "Light: Shining Star Dream", "description": "Place a Star Dream at the nearest enemy, pulling in and damaging nearby enemies over time.", "kind": "Skill"},
-        "ld-night": {"name": "Dark: Prince of Night", "description": "Alternate stuns and knockbacks for 3 seconds; the closer an enemy is, the more damage it takes.", "kind": "Skill"}
+        "ld-ult": {
+          "name": "Dual Verdict",
+          "description": "Consumes your charge: no charge summons orbiting swords, Light invokes Holy Manifestation, Dark calls the Undertow, and both trigger Coexistence of Light and Dark.",
+          "kind": "Ultimate"
+        },
+        "ld-star": {
+          "name": "Light: Shining Star Dream",
+          "description": "Place a Star Dream at the nearest enemy, pulling in and damaging nearby enemies over time.",
+          "kind": "Skill"
+        },
+        "ld-night": {
+          "name": "Dark: Prince of Night",
+          "description": "Alternate stuns and knockbacks for 3 seconds; the closer an enemy is, the more damage it takes.",
+          "kind": "Skill"
+        }
       }
     },
     "dualblade": {
@@ -1022,13 +1137,42 @@
       "class_name": "Twin-Blade Striker",
       "tagline": "I've trained with these blades for thirty years. Think you can dodge them?",
       "initial": "双",
-      "stats": ["ATK", "DEF", "MOB"],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
-      "passive": {"name": "Swift Blades", "description": "Every 10 basic attacks trigger Swift Blade for 5 seconds: basic attack cooldown is locked to 0.05 seconds and critical chance rises by 50%. Attacks during Swift Blade do not count toward the passive."},
+      "stats": [
+        "ATK",
+        "DEF",
+        "MOB"
+      ],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
+      "passive": {
+        "name": "Swift Blades",
+        "description": "Every 10 basic attacks trigger Swift Blade for 5 seconds: basic attack cooldown is locked to 0.05 seconds and critical chance rises by 50%. Attacks during Swift Blade do not count toward the passive."
+      },
       "skills": {
-        "dualblade-ult": {"name": "Blade Crash", "description": "Rush the farthest enemy at increasing speed, phasing through buildings to stun", "detail_description": "Charge uncontrollably toward the farthest enemy, accelerating while spinning your blades, ignoring buildings and damage. Impact deals area damage and stuns. Tier 2 chains through up to 3 enemies; Tier 3 pulls and stuns nearby enemies, then delivers a stronger final impact.", "kind": "Ultimate"},
-        "dualblade-rush": {"name": "Super Assault", "description": "Lunge forward, gather enemies along the path, then strike and knock them away", "detail_description": "Lunge instantly in your facing direction, damaging enemies along the path and gathering them at your stopping point before a heavy strike knocks them away. Tier 2 increases the distance and stuns; Tier 3 performs three lunges: forward, back, then a farther forward charge.", "kind": "Skill"},
-        "dualblade-wind": {"name": "Blades Like Wind", "description": "Double movement speed and spin blades to damage nearby enemies", "detail_description": "Double movement speed and spin your blades 10 times per second for 5 seconds, damaging nearby enemies. Tier 2 extends the duration to 7 seconds; Tier 3 summons 2 shadows that pursue enemies and vanish when the effect ends.", "kind": "Skill"}
+        "dualblade-ult": {
+          "name": "Blade Crash",
+          "description": "Rush the farthest enemy at increasing speed, phasing through buildings to stun",
+          "detail_description": "Charge uncontrollably toward the farthest enemy, accelerating while spinning your blades, ignoring buildings and damage. Impact deals area damage and stuns. Tier 2 chains through up to 3 enemies; Tier 3 pulls and stuns nearby enemies, then delivers a stronger final impact.",
+          "kind": "Ultimate"
+        },
+        "dualblade-rush": {
+          "name": "Super Assault",
+          "description": "Lunge forward, gather enemies along the path, then strike and knock them away",
+          "detail_description": "Lunge instantly in your facing direction, damaging enemies along the path and gathering them at your stopping point before a heavy strike knocks them away. Tier 2 increases the distance and stuns; Tier 3 performs three lunges: forward, back, then a farther forward charge.",
+          "kind": "Skill"
+        },
+        "dualblade-wind": {
+          "name": "Blades Like Wind",
+          "description": "Double movement speed and spin blades to damage nearby enemies",
+          "detail_description": "Double movement speed and spin your blades 10 times per second for 5 seconds, damaging nearby enemies. Tier 2 extends the duration to 7 seconds; Tier 3 summons 2 shadows that pursue enemies and vanish when the effect ends.",
+          "kind": "Skill"
+        }
       }
     },
     "blood_reaper": {
@@ -1041,7 +1185,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "skills": {
         "blood-ult": {
           "name": "Immediate Execution",
@@ -1077,7 +1228,14 @@
         "Defense",
         "Mobility"
       ],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "skills": {
         "void-ult": {
           "name": "Last Stand",
@@ -1108,12 +1266,38 @@
       "class_name": "Retaliation Master",
       "tagline": "I never start fights. But if you dare touch me...",
       "initial": "T",
-      "stats": ["Attack", "Defense", "Mobility"],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "stats": [
+        "Attack",
+        "Defense",
+        "Mobility"
+      ],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "skills": {
-        "it-ult": {"name": "Liftoff!", "description": "Invincible flight · burns nearby enemies · up to 5s", "detail_description": "Take off immediately and scorch nearby enemies every 0.5 seconds for moderate damage while invincible, for up to 5 seconds. Tier 2 burns every 0.25 seconds for up to 7 seconds; tier 3 drops 5 shards onto random open ground after landing.", "kind": "Ultimate"},
-        "it-e1": {"name": "Do Not Touch", "description": "Invincible dash to the farthest shard · blast knockback · heals on landing · no cooldown", "detail_description": "Usable whenever a shard exists, with no cooldown: dash invincibly through buildings to the farthest shard and detonate a large blast that damages and knocks back nearby enemies. Cannot be reused mid-flight. Landing at the end of the dash restores 15% of max HP (only once per dash). Tier 2 scorches nearby enemies during flight; tier 3 flies back for a second blast, then returns to the shard for a third.", "kind": "Skill"},
-        "it-e2": {"name": "You Dare Hit Me?", "description": "Instantly gain 3 stacks of Counterstrike", "detail_description": "Instantly stock 3 stacks of Counterstrike. Tier 2 upgrades Counterstrike to grab up to 3 enemies at once; tier 3 raises the gain to 5 stacks.", "kind": "Skill"}
+        "it-ult": {
+          "name": "Liftoff!",
+          "description": "Invincible flight · burns nearby enemies · up to 5s",
+          "detail_description": "Take off immediately and scorch nearby enemies every 0.5 seconds for moderate damage while invincible, for up to 5 seconds. Tier 2 burns every 0.25 seconds for up to 7 seconds; tier 3 drops 5 shards onto random open ground after landing.",
+          "kind": "Ultimate"
+        },
+        "it-e1": {
+          "name": "Do Not Touch",
+          "description": "Invincible dash to the farthest shard · blast knockback · heals on landing · no cooldown",
+          "detail_description": "Usable whenever a shard exists, with no cooldown: dash invincibly through buildings to the farthest shard and detonate a large blast that damages and knocks back nearby enemies. Cannot be reused mid-flight. Landing at the end of the dash restores 15% of max HP (only once per dash). Tier 2 scorches nearby enemies during flight; tier 3 flies back for a second blast, then returns to the shard for a third.",
+          "kind": "Skill"
+        },
+        "it-e2": {
+          "name": "You Dare Hit Me?",
+          "description": "Instantly gain 3 stacks of Counterstrike",
+          "detail_description": "Instantly stock 3 stacks of Counterstrike. Tier 2 upgrades Counterstrike to grab up to 3 enemies at once; tier 3 raises the gain to 5 stacks.",
+          "kind": "Skill"
+        }
       },
       "passive": {
         "name": "Courtesy of Payback",
@@ -1125,19 +1309,88 @@
       "class_name": "Sweettooth Hunter",
       "tagline": "Marshmallow... so sweet... yummy...",
       "initial": "C",
-      "stats": ["Attack", "Defense", "Mobility"],
-      "rating": ["Attack", "Defense", "Disrupt", "Control", "Early", "Late"],
+      "stats": [
+        "Attack",
+        "Defense",
+        "Mobility"
+      ],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
       "skills": {
-        "candy-ult": {"name": "Want Some Candy?", "description": "Scatter 5 poisoned candies · lure enemies · frenzy 5s", "detail_description": "Scatter 5 poisoned candies across the field; enemies inside the radius are lured toward them. Enemies that eat a candy take damage, get marked as [Candy], and fall into Frenzy for 5 seconds - frenzied enemies turn on each other. Tier 2 makes poisoned enemies continuously scorch nearby enemies; tier 3 raises the candy count to 10 and frenzy to 7 seconds.", "kind": "Ultimate"},
-        "candy-bomb": {"name": "Candy Bomb", "description": "Lob a candy bomb · area damage · lingering frosting field", "detail_description": "Lob a candy bomb at the nearest enemy; the blast deals area damage and leaves a frosting field that keeps slowing enemies down. Tier 2 doubles the damage and the field radius and extends the slow to 5 seconds; tier 3 throws 3 bombs at once, and enemies caught by at least 2 of them stay fully rooted until the frosting fades.", "kind": "Skill"},
-        "candy-lollipop": {"name": "Giant Lollipop", "description": "Spin a giant lollipop · knock back and deal moderate damage", "detail_description": "Swing a giant lollipop around yourself, knocking back enemies within your attack range and dealing moderate damage. Tier 2 spins once every 0.5 seconds for 3 seconds; tier 3 lets you fire candy bombs in a circle around yourself while spinning.", "kind": "Skill"}
+        "candy-ult": {
+          "name": "Want Some Candy?",
+          "description": "Scatter 5 poisoned candies · lure enemies · frenzy 5s",
+          "detail_description": "Scatter 5 poisoned candies across the field; enemies inside the radius are lured toward them. Enemies that eat a candy take damage, get marked as [Candy], and fall into Frenzy for 5 seconds - frenzied enemies turn on each other. Tier 2 makes poisoned enemies continuously scorch nearby enemies; tier 3 raises the candy count to 10 and frenzy to 7 seconds.",
+          "kind": "Ultimate"
+        },
+        "candy-bomb": {
+          "name": "Candy Bomb",
+          "description": "Lob a candy bomb · area damage · lingering frosting field",
+          "detail_description": "Lob a candy bomb at the nearest enemy; the blast deals area damage and leaves a frosting field that keeps slowing enemies down. Tier 2 doubles the damage and the field radius and extends the slow to 5 seconds; tier 3 throws 3 bombs at once, and enemies caught by at least 2 of them stay fully rooted until the frosting fades.",
+          "kind": "Skill"
+        },
+        "candy-lollipop": {
+          "name": "Giant Lollipop",
+          "description": "Spin a giant lollipop · knock back and deal moderate damage",
+          "detail_description": "Swing a giant lollipop around yourself, knocking back enemies within your attack range and dealing moderate damage. Tier 2 spins once every 0.5 seconds for 3 seconds; tier 3 lets you fire candy bombs in a circle around yourself while spinning.",
+          "kind": "Skill"
+        }
       },
       "passive": {
         "name": "Sweet Tooth",
         "description": "Every 10 kills, mark one random enemy on the field as [Candy] (if no enemy is alive, the next one to appear is marked). Hitting a marked enemy with an attack eats it like candy - instant kill - and heals you."
       }
+    },
+    "band_girl": {
+      "name": "Band Girl",
+      "class_name": "Summer Lead",
+      "tagline": "Rock 'n' roll and a band — that's the real summer!",
+      "initial": "B",
+      "stats": [
+        "Attack",
+        "Defense",
+        "Mobility"
+      ],
+      "rating": [
+        "Attack",
+        "Defense",
+        "Disrupt",
+        "Control",
+        "Early",
+        "Late"
+      ],
+      "skills": {
+        "band-ult": {
+          "name": "Band Assembly",
+          "description": "Bassist knockback, drummer AoE, keyboardist healing for 5s",
+          "detail_description": "Stop in place, unable to move, and summon the band around you: an electric bassist continuously knocks enemies back, a drummer deals area damage, and a keyboardist restores your HP for 5 seconds. Tier 2 boosts all band members' effects by 50%. Tier 3 adds a vocalist who deals heavy damage to nearby enemies and extends the duration to 10 seconds.",
+          "kind": "Ultimate"
+        },
+        "band-chord": {
+          "name": "Thunder Chord",
+          "description": "Soundwave stuns nearby enemies 1s · gain 3 empowered attacks",
+          "detail_description": "Release a thunderous soundwave that stuns nearby enemies for 1 second and grants 3 empowered basic attacks: front-flip to an enemy's position and smash the electric guitar into the ground, dealing area damage and stun. Tier 2 extends stun from 1s to 3s. Tier 3 increases empowered attacks to 5 and grants 1 extra charge whenever an empowered attack kills an enemy.",
+          "kind": "Skill"
+        },
+        "band-show": {
+          "name": "Blazing Encore",
+          "description": "Max out and lock passive stacks · +50% move speed for 6s",
+          "detail_description": "Immediately fill and lock your Rock'n Roll! stacks so they cannot decay, and gain +50% movement speed for 6 seconds. Tier 2 extends duration from 6s to 10s. Tier 3 grants another 100 passive stacks on top of the full stack cap.",
+          "kind": "Skill"
+        }
+      },
+      "passive": {
+        "name": "Rock'n Roll!",
+        "description": "Consecutive hits stack up to 100 layers, each granting 10% attack speed, 10% movement speed, and 10% damage; reaching full stacks grants an extra 5 layers of effect. After 5 seconds without a hit, lose 1 layer per second. Basic attacks swing an electric guitar in a fan-shaped arc; when more than 3 enemies are within basic attack range, switch to playing a chord for area damage."
+      }
     }
-},
+  },
   "upgrades": {
     "attack-speed": {
       "name": "Rapid-Fire Drive",
@@ -1183,43 +1436,150 @@
       "name": "Time Fold",
       "description": "Reduce skill cooldowns by 8%, up to 40%."
     },
-    "crit": {"name": "Critical Beat", "description": "Increase crit chance by 8% (max 75%); critical hits deal 2x damage."},
-    "blood-thirst": {"name": "Blood Thirst", "description": "Raise the lifesteal cap from 100% to 700%. Combined with +2% lifesteal per kill, the more you slay, the more you heal."},
-    "blood-burn": {"name": "Burning Life", "description": "Immediate Execution costs 70% max HP instead of 30%, but deals 150% damage (210% at tier 2)."},
-    "blood-chain": {"name": "Chain of Souls", "description": "Blood Scythe fires 3 times, retargeting the nearest enemy each time. Unused casts refund part of the cooldown."},
-    "blood-death-song": {"name": "Death Song", "description": "Survive one lethal hit, fully heal, and permanently double max HP and all future max HP growth."},
-    "blood-soul-reap": {"name": "Soul Reap", "description": "Enemies you kill are spared at death instead entering 5 seconds of invulnerable frenzy, attacking their own allies."},
-    "tech-smart": {"name": "Smart Tech", "description": "The afterimage from your second skill never fades and casts in sync from a fixed spot: the ultimate detonates in place without dashing, the second skill performs its own return dash and lands back where it started, and the first skill fires tablets in your current direction."},
-    "tech-shock": {"name": "Electrocute", "description": "Every skill hit electrifies all enemies around the target for bonus damage. This damage is not counted as skill damage."},
-    "tech-zero-one": {"name": "Between 0 and 1", "description": "Your first skill leaves a 01 zone at the tablet convergence point, damaging enemies inside it over time."},
-    "tech-rampage": {"name": "Mecha Rampage", "description": "Deal double damage and move twice as fast, but also take double damage."},
-    "tech-infinite": {"name": "Infinite Energy", "description": "Cast your ultimate 3 times in a row; the 2nd and 3rd casts fire in the opposite direction of the previous one."},
-    "volt2-free-discs": {"name": "Free Vinyl", "description": "Double the number of discs fired by your ultimate. Each enemy killed by a disc during the volley launches 2 extra discs."},
-    "volt2-dj": {"name": "Boom DJ", "description": "Double the damage of the second skill's empowered attack. For 3 seconds after it hits, deal area damage around the target every second (the burst still fires at the spot if the target dies)."},
-    "volt2-octa-wave": {"name": "Multi-Wave", "description": "The first skill fires sound waves in all eight directions at once."},
-    "volt2-disc-flood": {"name": "Disc Sea Tactics", "description": "Ultimate discs deal 50% less damage but fire 3 times as many. Stacks with Free Vinyl: with both cards a disc kill adds 6 discs instead of 2."},
-    "volt2-big-wave": {"name": "Big Wave", "description": "First skill damage and sound wave hitbox size are both increased by 50%."},
-    "ld-confession": {"name": "Church of Repentance", "description": "Every 0.5s, an enemy in repentance has a 50% chance to make nearby enemies repent too."},
-    "ld-interweave": {"name": "Light-Dark Weave", "description": "Basic attacks burn enemies for damage each second, with a 5% chance to inflict repentance."},
-    "ld-charge-cap": {"name": "Charge Expansion", "description": "Light and Dark each hold 2 charges instead of 1. The ultimate consumes only 1 charge, and charges last 60s."},
-    "ld-gratitude": {"name": "Gratitude", "description": "An enemy in repentance restores your HP every second until it dies."},
-    "ld-fate": {"name": "Fate Approaches", "description": "Damage you take doubles with every hit (x2, x4, x8...), but your damage and lifesteal are both doubled."},
-    "dualblade-cyclone": {"name": "Cyclone Blades", "description": "Each kill grants 3 empowered basic attacks: spin your blades around you for 3 rotations with increased range."},
-    "dualblade-wound": {"name": "Cut to the Bone", "description": "Each hit makes the target take 20% more damage from your next hit. Stacks without limit."},
-    "dualblade-big": {"name": "Big Blade!", "description": "Double all basic and skill cooldowns, but increase all damage dealt by 200%."},
-    "dualblade-arrow": {"name": "Blades as Arrows", "description": "Each skill cast fires 2 extra knives at each of the 3 nearest enemies."},
-    "dualblade-soul": {"name": "Soul Blades", "description": "Each kill grants a spinning soul blade, up to 50. Blades damage enemies that approach."},
-    "it-fly-away": {"name": "Because You Will Fly!", "description": "Super Counter landing damage is doubled and gains extra knockback."},
-    "it-taciturn": {"name": "Not Good With Words", "description": "Skill damage accumulates; your next basic attack detonates it and deals bonus damage equal to 200% of the stored amount."},
-    "it-tailwind": {"name": "Lucky Tailwind", "description": "If one ultimate flight kills more than 3 enemies, take off again, up to 3 consecutive flights."},
-    "it-super-counter": {"name": "Super Super Super Counter!", "description": "Super Counter damage is doubled and it can grab 2 additional enemies."},
-    "it-gratitude": {"name": "A Drop Returned as a Spring", "description": "Payback retaliation increases from 200% to 500%."},
-    "candy-super-sugar": {"name": "Super Sweet Tooth", "description": "Your passive now marks 3 enemies as [Candy] at a time instead of 1."},
-    "candy-candy-candy": {"name": "Candy Candy Candy", "description": "Your ultimate becomes a stream of poisoned candies that hit enemies, fired at your attack speed. Hold Q to keep firing for up to 5 seconds; the cooldown matches how long you fired, and it triggers automatically when no enemies are on the field."},
-    "candy-bomb-surprise": {"name": "Bomb Surprise", "description": "Candy bomb explosions also leave poisoned candies behind, and the count grows with the skill tier."},
-    "candy-super-lollipop": {"name": "Super Giant Lollipop", "description": "The Giant Lollipop knocks enemies back over a much larger area."},
-    "candy-marshmallow": {"name": "Marshmallow Lover", "description": "Enemies that die leave a patch of marshmallow that keeps damaging and slowing everyone who walks through it."}
-
+    "crit": {
+      "name": "Critical Beat",
+      "description": "Increase crit chance by 8% (max 75%); critical hits deal 2x damage."
+    },
+    "blood-thirst": {
+      "name": "Blood Thirst",
+      "description": "Raise the lifesteal cap from 100% to 700%. Combined with +2% lifesteal per kill, the more you slay, the more you heal."
+    },
+    "blood-burn": {
+      "name": "Burning Life",
+      "description": "Immediate Execution costs 70% max HP instead of 30%, but deals 150% damage (210% at tier 2)."
+    },
+    "blood-chain": {
+      "name": "Chain of Souls",
+      "description": "Blood Scythe fires 3 times, retargeting the nearest enemy each time. Unused casts refund part of the cooldown."
+    },
+    "blood-death-song": {
+      "name": "Death Song",
+      "description": "Survive one lethal hit, fully heal, and permanently double max HP and all future max HP growth."
+    },
+    "blood-soul-reap": {
+      "name": "Soul Reap",
+      "description": "Enemies you kill are spared at death instead entering 5 seconds of invulnerable frenzy, attacking their own allies."
+    },
+    "tech-smart": {
+      "name": "Smart Tech",
+      "description": "The afterimage from your second skill never fades and casts in sync from a fixed spot: the ultimate detonates in place without dashing, the second skill performs its own return dash and lands back where it started, and the first skill fires tablets in your current direction."
+    },
+    "tech-shock": {
+      "name": "Electrocute",
+      "description": "Every skill hit electrifies all enemies around the target for bonus damage. This damage is not counted as skill damage."
+    },
+    "tech-zero-one": {
+      "name": "Between 0 and 1",
+      "description": "Your first skill leaves a 01 zone at the tablet convergence point, damaging enemies inside it over time."
+    },
+    "tech-rampage": {
+      "name": "Mecha Rampage",
+      "description": "Deal double damage and move twice as fast, but also take double damage."
+    },
+    "tech-infinite": {
+      "name": "Infinite Energy",
+      "description": "Cast your ultimate 3 times in a row; the 2nd and 3rd casts fire in the opposite direction of the previous one."
+    },
+    "volt2-free-discs": {
+      "name": "Free Vinyl",
+      "description": "Double the number of discs fired by your ultimate. Each enemy killed by a disc during the volley launches 2 extra discs."
+    },
+    "volt2-dj": {
+      "name": "Boom DJ",
+      "description": "Double the damage of the second skill's empowered attack. For 3 seconds after it hits, deal area damage around the target every second (the burst still fires at the spot if the target dies)."
+    },
+    "volt2-octa-wave": {
+      "name": "Multi-Wave",
+      "description": "The first skill fires sound waves in all eight directions at once."
+    },
+    "volt2-disc-flood": {
+      "name": "Disc Sea Tactics",
+      "description": "Ultimate discs deal 50% less damage but fire 3 times as many. Stacks with Free Vinyl: with both cards a disc kill adds 6 discs instead of 2."
+    },
+    "volt2-big-wave": {
+      "name": "Big Wave",
+      "description": "First skill damage and sound wave hitbox size are both increased by 50%."
+    },
+    "ld-confession": {
+      "name": "Church of Repentance",
+      "description": "Every 0.5s, an enemy in repentance has a 50% chance to make nearby enemies repent too."
+    },
+    "ld-interweave": {
+      "name": "Light-Dark Weave",
+      "description": "Basic attacks burn enemies for damage each second, with a 5% chance to inflict repentance."
+    },
+    "ld-charge-cap": {
+      "name": "Charge Expansion",
+      "description": "Light and Dark each hold 2 charges instead of 1. The ultimate consumes only 1 charge, and charges last 60s."
+    },
+    "ld-gratitude": {
+      "name": "Gratitude",
+      "description": "An enemy in repentance restores your HP every second until it dies."
+    },
+    "ld-fate": {
+      "name": "Fate Approaches",
+      "description": "Damage you take doubles with every hit (x2, x4, x8...), but your damage and lifesteal are both doubled."
+    },
+    "dualblade-cyclone": {
+      "name": "Cyclone Blades",
+      "description": "Each kill grants 3 empowered basic attacks: spin your blades around you for 3 rotations with increased range."
+    },
+    "dualblade-wound": {
+      "name": "Cut to the Bone",
+      "description": "Each hit makes the target take 20% more damage from your next hit. Stacks without limit."
+    },
+    "dualblade-big": {
+      "name": "Big Blade!",
+      "description": "Double all basic and skill cooldowns, but increase all damage dealt by 200%."
+    },
+    "dualblade-arrow": {
+      "name": "Blades as Arrows",
+      "description": "Each skill cast fires 2 extra knives at each of the 3 nearest enemies."
+    },
+    "dualblade-soul": {
+      "name": "Soul Blades",
+      "description": "Each kill grants a spinning soul blade, up to 50. Blades damage enemies that approach."
+    },
+    "it-fly-away": {
+      "name": "Because You Will Fly!",
+      "description": "Super Counter landing damage is doubled and gains extra knockback."
+    },
+    "it-taciturn": {
+      "name": "Not Good With Words",
+      "description": "Skill damage accumulates; your next basic attack detonates it and deals bonus damage equal to 200% of the stored amount."
+    },
+    "it-tailwind": {
+      "name": "Lucky Tailwind",
+      "description": "If one ultimate flight kills more than 3 enemies, take off again, up to 3 consecutive flights."
+    },
+    "it-super-counter": {
+      "name": "Super Super Super Counter!",
+      "description": "Super Counter damage is doubled and it can grab 2 additional enemies."
+    },
+    "it-gratitude": {
+      "name": "A Drop Returned as a Spring",
+      "description": "Payback retaliation increases from 200% to 500%."
+    },
+    "candy-super-sugar": {
+      "name": "Super Sweet Tooth",
+      "description": "Your passive now marks 3 enemies as [Candy] at a time instead of 1."
+    },
+    "candy-candy-candy": {
+      "name": "Candy Candy Candy",
+      "description": "Your ultimate becomes a stream of poisoned candies that hit enemies, fired at your attack speed. Hold Q to keep firing for up to 5 seconds; the cooldown matches how long you fired, and it triggers automatically when no enemies are on the field."
+    },
+    "candy-bomb-surprise": {
+      "name": "Bomb Surprise",
+      "description": "Candy bomb explosions also leave poisoned candies behind, and the count grows with the skill tier."
+    },
+    "candy-super-lollipop": {
+      "name": "Super Giant Lollipop",
+      "description": "The Giant Lollipop knocks enemies back over a much larger area."
+    },
+    "candy-marshmallow": {
+      "name": "Marshmallow Lover",
+      "description": "Enemies that die leave a patch of marshmallow that keeps damaging and slowing everyone who walks through it."
+    }
   },
   "battle": {
     "messages": {
@@ -1874,16 +2234,15 @@
       "月影护盾": "Moon shield",
       "引燃": "Ignite",
       "御剑飞行": "Sword Flight",
-      "糖果": "Candy"
-    ,
-    "比例减速20": "Slow 20%",
-    "比例减速33": "Slow 33%",
-    "比例减速50": "Slow 50%",
-    "防线攻速削弱": "Attack Speed Down",
-    "钢铁领域": "Steel Domain",
-    "最后防线": "Last Stand",
-    "装甲护盾": "Armor Shield"
-},
+      "糖果": "Candy",
+      "比例减速20": "Slow 20%",
+      "比例减速33": "Slow 33%",
+      "比例减速50": "Slow 50%",
+      "防线攻速削弱": "Attack Speed Down",
+      "钢铁领域": "Steel Domain",
+      "最后防线": "Last Stand",
+      "装甲护盾": "Armor Shield"
+    },
     "basic_hit": {
       "volt": "Basic hit for {damage} damage, restores 5 energy.",
       "moss": "Thorn strike deals {damage} damage and briefly roots the target.",
@@ -1895,12 +2254,11 @@
       "jianghu": "The blade flashes for {damage} damage.",
       "skater": "Board strike deals {damage} damage; faster speed means more damage.",
       "bball": "Basketball hits for {damage} damage.",
-      "star_messenger": "Star shot hits for {damage} damage."
-    ,
-    "blood_reaper": "Crimson blade hits for {damage} damage.",
-    "void_bastion": "Bastion slam hits for {damage} damage.",
-    "dualblade": "Dual blades strike for {damage} damage."
-},
+      "star_messenger": "Star shot hits for {damage} damage.",
+      "blood_reaper": "Crimson blade hits for {damage} damage.",
+      "void_bastion": "Bastion slam hits for {damage} damage.",
+      "dualblade": "Dual blades strike for {damage} damage."
+    },
     "templates": {
       "float.ld_hate": "Hate +1",
       "float.ld_repent": "Repent!",
@@ -1989,8 +2347,22 @@
       "event.gym_rusher_damage": "Muscle ram -{damage}",
       "event.plane_hit": "A plane hits you for {damage} damage and a strong knockback!",
       "event.plane_damage": "Plane impact -{damage}",
-      "event.harp_landed": "String resonance! A harp lands and plays for 5s, damaging and slowing nearby units.",
-      "event.class_start": "Class is in session! All units: movement -60%, attack speed -50%, damage -20%, for 10s.",
+      "event.harp_landed": "String resonance! A harp lands and plays, damaging and slowing nearby units.",
+      "event.traffic_convoy_start": "Wave {wave} traffic alert! Cars will charge down each road in sequence - higher waves bring more and faster cars.",
+      "event.gym_alarm": "Gym alarm (wave {wave})! Muscle rushers are charging out in batches; defeat them for skill experience.",
+      "event.beach_surge": "Neon surge (wave {wave})! Giant waves crash ashore in sequence, knocking back and slowing anything they hit.",
+      "event.class_start": "Class is in session! All units: movement -60%, attack speed -50%, damage -20%, until class ends.",
+      "float.band_stacks": "♪ {stacks} stacks",
+      "float.band_full": "ROCK MAX!",
+      "float.band_smash": "Front-flip smash!",
+      "basic.band_swing": "Electric guitar sweep",
+      "basic.band_chord_play": "Full band chord!",
+      "skill.band_chord_cast": "[{name}] Stunned {hits} enemies · gained {charges} empowered attacks",
+      "skill.band_smash_refund": "Kill refunded 1 empowered attack",
+      "skill.band_show_cast": "[{name}] Passive locked at {stacks} stacks · +50% move speed for {seconds}s",
+      "skill.band_ult_cast": "[{name}] Bass, drums, keys{singer} are on stage for {seconds}s",
+      "skill.band_singer_label": " and lead vocals",
+      "skill.band_ult_end": "The band wraps up!",
       "mp.party_roster": "Players in room {count}: {names}",
       "mp.room_tag": "LAN room {room}",
       "float.invulnerable_dodge": "Invulnerable dodge",
@@ -2008,8 +2380,8 @@
       "float.shield_absorb": "-{amount} shield",
       "float.skill_exp": "+{amount} skill exp",
       "float.meteor_extra": "Extra meteor",
-    "float.finisher_reset": "Kill reset!",
-    "float.finisher_settle": "Delayed settlement {damage}",
+      "float.finisher_reset": "Kill reset!",
+      "float.finisher_settle": "Delayed settlement {damage}",
       "float.it_payback": "Payback {damage}",
       "float.it_stack_gain": "Counterstrike ×{stacks}",
       "float.it_super_throw": "Counterstrike!",
@@ -2120,29 +2492,27 @@
       "float.grapple_edge_refund": "Cooldown refunded",
       "basic.grapple_rooftop_blocked": "Cannot basic attack from a rooftop (unlocks at Tier 3).",
       "float.grapple_fall": "Back to ground",
-      "float.grapple_global_stun": "GLOBAL STUN"
-    ,
-    "skill.blood_execute": "Immediate Execution: sacrificed {cost} HP; {hits} enemies each lost {damage} HP and were stunned for {seconds} seconds.",
-    "skill.blood_moon_rise": "Blood Moon Rising: damaging nearby enemies for {seconds} seconds, waves land every 0.5 seconds.",
-    "skill.blood_scythe": "Bloody Scythe: {targets} scythes hit {hits} enemies before an invulnerable dash and landing burst.",
-    "skill.last_stand": "Last Stand deployed: {reduction}% self damage reduction, {ally}% ally damage reduction, {seconds} seconds.",
-    "skill.last_stand_end": "Last Stand ended: reflected {damage} damage across {hits} enemies.",
-    "skill.steel_domain": "Steel Domain deployed: {reduction}% damage reduction, {hits} enemies slowed and damaged.",
-    "skill.steel_domain_burst": "Steel Domain shockwave: hit {hits} enemies and knocked them back.",
-    "skill.mag_rail_charge": "Magnetic Rail Charge: hit {hits} enemies and gained {shield} shield.",
-    "skill.mag_rail_blast": "Magnetic blast: hit {hits} enemies.",
-    "passive.absolute_armor": "Absolute Armor charged: {stacks}/{max} stacks, gained {shield} shield.",
-    "float.crit": "CRIT!",
-    "float.soul_reap": "SOUL REAP!",
-    "float.weapon_advantage": "TYPE ADVANTAGE x1.25",
-    "float.weapon_resisted": "TYPE DISADVANTAGE x0.8",
-    "float.weapon_generated": "TYPE SYNERGY x1.1",
-    "float.death_song": "DEATH SONG!",
-    "skill.blood_chain_refund": "Chain of Souls: {seconds}s cooldown refunded",
-    "skill.blood_death_song": "Death Song: max HP doubled to {maxHp}!",
-    "pause_stats.crit": "Crit chance"
-
-}
+      "float.grapple_global_stun": "GLOBAL STUN",
+      "skill.blood_execute": "Immediate Execution: sacrificed {cost} HP; {hits} enemies each lost {damage} HP and were stunned for {seconds} seconds.",
+      "skill.blood_moon_rise": "Blood Moon Rising: damaging nearby enemies for {seconds} seconds, waves land every 0.5 seconds.",
+      "skill.blood_scythe": "Bloody Scythe: {targets} scythes hit {hits} enemies before an invulnerable dash and landing burst.",
+      "skill.last_stand": "Last Stand deployed: {reduction}% self damage reduction, {ally}% ally damage reduction, {seconds} seconds.",
+      "skill.last_stand_end": "Last Stand ended: reflected {damage} damage across {hits} enemies.",
+      "skill.steel_domain": "Steel Domain deployed: {reduction}% damage reduction, {hits} enemies slowed and damaged.",
+      "skill.steel_domain_burst": "Steel Domain shockwave: hit {hits} enemies and knocked them back.",
+      "skill.mag_rail_charge": "Magnetic Rail Charge: hit {hits} enemies and gained {shield} shield.",
+      "skill.mag_rail_blast": "Magnetic blast: hit {hits} enemies.",
+      "passive.absolute_armor": "Absolute Armor charged: {stacks}/{max} stacks, gained {shield} shield.",
+      "float.crit": "CRIT!",
+      "float.soul_reap": "SOUL REAP!",
+      "float.weapon_advantage": "TYPE ADVANTAGE x1.25",
+      "float.weapon_resisted": "TYPE DISADVANTAGE x0.8",
+      "float.weapon_generated": "TYPE SYNERGY x1.1",
+      "float.death_song": "DEATH SONG!",
+      "skill.blood_chain_refund": "Chain of Souls: {seconds}s cooldown refunded",
+      "skill.blood_death_song": "Death Song: max HP doubled to {maxHp}!",
+      "pause_stats.crit": "Crit chance"
+    }
   },
   "lobby": {
     "messages": {
@@ -2292,8 +2662,7 @@
     "七弦之上与高贵之音的眩晕时间 +1 秒": "+1s stun for Beyond the Seven Strings and Noble Tone",
     "古琴链接目标 7 → 10；竖琴音波 3 → 5": "Guqin links 7 → 10 targets; Harp waves 3 → 5",
     "竹林之梦与甜蜜和弦持续时间 3 → 5 秒": "Dream of the Bamboo Grove and Sweet Chord duration 3s → 5s",
-    "竹林之梦持续伤害；甜蜜和弦吸血比例 50% → 100%": "Dream of the Bamboo Grove deals damage; Sweet Chord lifesteal 50% → 100%"
-  ,
+    "竹林之梦持续伤害；甜蜜和弦吸血比例 50% → 100%": "Dream of the Bamboo Grove deals damage; Sweet Chord lifesteal 50% → 100%",
     "执行伤害提升至自身最大生命的 70%": "Execution damage raised to 70% of max HP",
     "全场眩晕提升至 3 秒": "Global stun extended to 3 seconds",
     "血月持续时间 3 秒 → 5 秒": "Blood Moon duration 3s → 5s",
@@ -2306,7 +2675,7 @@
     "减伤提升至 65%，结束时冲击波造成巨量伤害并击退": "Reduction raised to 65%; ending shockwave deals massive damage and knockback",
     "冲锋距离 +50%，撞击额外眩晕 1 秒": "Charge distance +50%, impact stuns for 1 extra second",
     "穿敌而过，每撞一名额外中量伤害，结束范围爆炸": "Pierce enemies, extra medium damage per hit, final area explosion"
-},
+  },
   "story": {
     "categories": {
       "cyber": {
@@ -2317,6 +2686,448 @@
         "name": "Hero Stories",
         "description": "Side stories owned by one fighter, played as that fighter."
       }
+    }
+  },
+  "hero_lines": {
+    "volt": {
+      "idle": [
+        "My fists are warm. Who's next?",
+        "Don't back off — get close and feel it!"
+      ],
+      "attack": [
+        "Eat a straight right!",
+        "Up close is my arena!"
+      ],
+      "skill": [
+        "Thunder Hunt — nowhere to run!",
+        "Breakthrough! Out of my way!"
+      ],
+      "kill": [
+        "Stay down. The neon will remember you.",
+        "One punch, done. Next!"
+      ],
+      "death": [
+        "...My fist wasn't even closed yet.",
+        "Next time... I'll hit faster..."
+      ]
+    },
+    "moss": {
+      "idle": [
+        "My roots are set; let the wind come.",
+        "This battlefield is becoming a garden."
+      ],
+      "attack": [
+        "The thorns will answer for me.",
+        "Growing is a kind of counterattack."
+      ],
+      "skill": [
+        "Welcome to the thorn garden.",
+        "Let the spores see you off."
+      ],
+      "kill": [
+        "Return to the soil and sprout anew.",
+        "Be still; a garden needs no noise."
+      ],
+      "death": [
+        "The roots... remain. They'll grow again...",
+        "The garden... never got to bloom..."
+      ]
+    },
+    "luna": {
+      "idle": [
+        "The moon is at its finest angle.",
+        "No rush. The night is long."
+      ],
+      "attack": [
+        "Moonblade, deliver my regards.",
+        "Where the light cannot reach."
+      ],
+      "skill": [
+        "Let the whole night sky fall.",
+        "Crescent Meteor — signed for you."
+      ],
+      "kill": [
+        "Under the moon's shadow, no luck survives.",
+        "This round belongs to me."
+      ],
+      "death": [
+        "The eclipse... will pass...",
+        "I wanted... one more full moon..."
+      ]
+    },
+    "tech": {
+      "idle": [
+        "Overclock protocol on standby. Fans nominal.",
+        "Triple display synced. Ready to take over."
+      ],
+      "attack": [
+        "Data corrected. Hit confirmed.",
+        "The model says you can't dodge this."
+      ],
+      "skill": [
+        "Five-screen barrage, execute!",
+        "Afterimage bounce — calculation complete."
+      ],
+      "kill": [
+        "Target removed. Log archived.",
+        "Zero error. Next."
+      ],
+      "death": [
+        "System... fault... reboot... failed...",
+        "Backup... never saved..."
+      ]
+    },
+    "pipa": {
+      "idle": [
+        "The strings are tuned; one song remains.",
+        "The ambush waits on all four sides."
+      ],
+      "attack": [
+        "A pluck, and the soul breaks.",
+        "This note sees you off."
+      ],
+      "skill": [
+        "Listen to Spring Snow.",
+        "Golden Snake Dance — begin!"
+      ],
+      "kill": [
+        "The song ends; blame not the eager string.",
+        "The echo lingers, you do not."
+      ],
+      "death": [
+        "A string snapped... this song... cannot go on...",
+        "My kindred spirit... never came..."
+      ]
+    },
+    "sakura": {
+      "idle": [
+        "The festival isn't over yet!",
+        "Fireworks should shine their brightest!"
+      ],
+      "attack": [
+        "Sakura shot, fire!",
+        "Catch this firework!"
+      ],
+      "skill": [
+        "Summer Festival — let's begin!",
+        "Sakura Storm — fill the whole sky!"
+      ],
+      "kill": [
+        "Nice! Another blossom opened!",
+        "Bursting like fireworks — how romantic!"
+      ],
+      "death": [
+        "The fireworks... aren't finished yet...",
+        "Next year... let's watch the festival again..."
+      ]
+    },
+    "volt2": {
+      "idle": [
+        "BPM maxed — the whole floor follows me!",
+        "As long as the beat drops, the party lives!"
+      ],
+      "attack": [
+        "Drop's here — hold on!",
+        "This beat is for you!"
+      ],
+      "skill": [
+        "Disc Storm — full frequency blast!",
+        "Crank the bass to maximum!"
+      ],
+      "kill": [
+        "Clean finish. Next up!",
+        "The whole rhythm is mine now!"
+      ],
+      "death": [
+        "Volume... down to zero...",
+        "This track... fades out first..."
+      ]
+    },
+    "jianghu": {
+      "idle": [
+        "The wind rises; it's time to draw.",
+        "The road is long. Spare the words."
+      ],
+      "attack": [
+        "One sword is enough.",
+        "Where the blade goes, I go."
+      ],
+      "skill": [
+        "Hero's stride — swift there, swift back.",
+        "Sword rain — fall."
+      ],
+      "kill": [
+        "One strike to the throat. No looking back.",
+        "One less grudge in the jianghu."
+      ],
+      "death": [
+        "Blade not sheathed... yet I leave first...",
+        "A parting silhouette... is fitting enough..."
+      ]
+    },
+    "skater": {
+      "idle": [
+        "Wind under the board — can't slow down.",
+        "Don't rush me, I'm chasing a record."
+      ],
+      "attack": [
+        "Slide right past — and take you with me!",
+        "Speed is the weapon!"
+      ],
+      "skill": [
+        "Rad board — liftoff!",
+        "Get ahead of them all!"
+      ],
+      "kill": [
+        "Too slow — you can't even see my taillight.",
+        "Left a whole street behind!"
+      ],
+      "death": [
+        "The wheels... jammed...",
+        "This run... didn't reach the finish..."
+      ]
+    },
+    "dual_tone": {
+      "idle": [
+        "One string calms the heart; the other startles the sky.",
+        "While the music holds, my mind stays still."
+      ],
+      "attack": [
+        "Finger falls, string stirs.",
+        "This note is yours."
+      ],
+      "skill": [
+        "Qin and harp in resonance — listen well.",
+        "Dream of the Bamboo Grove — let it play."
+      ],
+      "kill": [
+        "The tune ends; worldly ties dissolve.",
+        "The echo remains, the soul has gone."
+      ],
+      "death": [
+        "A string... has snapped...",
+        "This melody... no one will carry on..."
+      ]
+    },
+    "star_messenger": {
+      "idle": [
+        "The star trails are set; I guide tonight.",
+        "Look up — the star rings are gathering."
+      ],
+      "attack": [
+        "Starlight, descend.",
+        "In the name of the stars."
+      ],
+      "skill": [
+        "Trapped in the starry sky — don't struggle.",
+        "Star Ring Guard — unfold!"
+      ],
+      "kill": [
+        "Return to the sea of stars.",
+        "This star, I claim."
+      ],
+      "death": [
+        "Starlight... dimmed for a moment...",
+        "Tomorrow night... it will shine again..."
+      ]
+    },
+    "bball": {
+      "idle": [
+        "Hands are hot, magazine is full!",
+        "Don't block me — I'm breaking records today!"
+      ],
+      "attack": [
+        "Jumper — nothing but net!",
+        "One step is all I need!"
+      ],
+      "skill": [
+        "Three-step layup — liftoff!",
+        "From beyond the arc — watch this!"
+      ],
+      "kill": [
+        "Bucket! Next ball!",
+        "Block and score — beautiful!"
+      ],
+      "death": [
+        "The last shot... didn't go in...",
+        "The whistle blew... time to sit out..."
+      ]
+    },
+    "grapple": {
+      "idle": [
+        "The wind up here beats the ground any day.",
+        "First to touch the ground loses."
+      ],
+      "attack": [
+        "High-ground pressure — take this!",
+        "Coming from above. Nowhere to hide."
+      ],
+      "skill": [
+        "Myriad Grapples — launch!",
+        "Hold tight, we're swinging!"
+      ],
+      "kill": [
+        "Hit the ground too early. Out.",
+        "The rooftops are mine — and so is the street."
+      ],
+      "death": [
+        "The line... snapped...",
+        "Next time... plant my feet first..."
+      ]
+    },
+    "light_dark": {
+      "idle": [
+        "Light and dark are two sides of one coin.",
+        "Pick a side — I hold both."
+      ],
+      "attack": [
+        "Light blade or dark shadow — same result.",
+        "Both sides at once. No escape."
+      ],
+      "skill": [
+        "Light-Dark Verdict — descend!",
+        "Now, the dark side speaks."
+      ],
+      "kill": [
+        "Day and night, both claimed.",
+        "Return to unity."
+      ],
+      "death": [
+        "The light scattered... and the dark fell silent...",
+        "Two sides... finally one..."
+      ]
+    },
+    "dualblade": {
+      "idle": [
+        "I've trained these twin blades for thirty years.",
+        "Dodge the first blade; the second will find you."
+      ],
+      "attack": [
+        "Swift blade, no mercy!",
+        "Can you even follow it?"
+      ],
+      "skill": [
+        "Blade charge — out of the way!",
+        "Blades like wind — cut them all!"
+      ],
+      "kill": [
+        "Thirty years weren't wasted.",
+        "Clean and quick. Next pair."
+      ],
+      "death": [
+        "The blades... weren't even fully drawn...",
+        "Thirty years... ending here...?"
+      ]
+    },
+    "blood_reaper": {
+      "idle": [
+        "When the blood moon rises, I ask no reason.",
+        "Every swing brings me closer to the end."
+      ],
+      "attack": [
+        "No mercy beneath the scythe.",
+        "Blood feeds blood."
+      ],
+      "skill": [
+        "Blood moon rises — harvest.",
+        "Execution, now."
+      ],
+      "kill": [
+        "Your blood becomes my life.",
+        "One more means nothing."
+      ],
+      "death": [
+        "So... the price was me all along...",
+        "The blood moon... finally fell on me..."
+      ]
+    },
+    "void_bastion": {
+      "idle": [
+        "The line is set. Not one step back.",
+        "While I stand, you go no further."
+      ],
+      "attack": [
+        "Railgun, level it.",
+        "Anything in the way gets cleared."
+      ],
+      "skill": [
+        "Last Stand — deploy!",
+        "Iron Domain — online!"
+      ],
+      "kill": [
+        "Threat contained.",
+        "This wall held."
+      ],
+      "death": [
+        "Armor... depleted...",
+        "The line... ends here..."
+      ]
+    },
+    "it_teacher": {
+      "idle": [
+        "I never start trouble... probably.",
+        "Don't touch me. My temper is terrible."
+      ],
+      "attack": [
+        "Don't make me do this.",
+        "You picked the fight."
+      ],
+      "skill": [
+        "You hit me? Liftoff!",
+        "Do not touch. Keep your distance."
+      ],
+      "kill": [
+        "An eye for an eye. That's all.",
+        "Ask me first next time."
+      ],
+      "death": [
+        "...This time, I really didn't start it...",
+        "The server... didn't make it..."
+      ]
+    },
+    "candy_girl": {
+      "idle": [
+        "Marshmallow... sweet... so good...",
+        "...Got any candy...?"
+      ],
+      "attack": [
+        "Ah... one bite and gone...",
+        "Something sweet... for you..."
+      ],
+      "skill": [
+        "Want some candy... here's one...",
+        "Giant lollipop... don't dodge..."
+      ],
+      "kill": [
+        "Mm... tasty...",
+        "Another candy..."
+      ],
+      "death": [
+        "The candy... isn't finished...",
+        "So sleepy... just a little nap..."
+      ]
+    },
+    "band_girl": {
+      "idle": [
+        "Rock 'n' roll and a band — that's the real summer!",
+        "Turn it up louder, I can't hear it!"
+      ],
+      "attack": [
+        "Electric guitar — let's rage!",
+        "Shake it to the beat!"
+      ],
+      "skill": [
+        "Thunder Chord — smash it down!",
+        "Blazing Encore — sing with me!"
+      ],
+      "kill": [
+        "Encore! One more song!",
+        "This beat goes out to everyone!"
+      ],
+      "death": [
+        "The show... never reached the encore...",
+        "The drums... went quiet..."
+      ]
     }
   }
 }

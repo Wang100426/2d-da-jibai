@@ -1,6 +1,6 @@
 {
   "name": "2d-da-jibai",
-  "version": "3.2.0-preview",
+  "version": "3.2.0-go",
   "description": "2D大击败 - 赛博风肉鸽竞技场",
   "main": "electron/main.cjs",
   "author": "2D大击败",
@@ -39,7 +39,7 @@
     "test:story-map": "node --test tests/story_map.test.cjs",
     "test:multiplayer": "npm run build:lobby && node tests/multiplayer_lobby.test.cjs",
     "test:mode-picker": "npm run build:mode && node tests/mode_selection.test.cjs && python -m unittest discover -s tests -p test_mode_picker.py",
-    "test:all": "npm run test:story && npm run test:multiplayer && npm run test:voice && npm run test:settings && npm run test:shop && npm run test:grapple && npm run test:obstacle-layout && npm run test:heroes-300 && npm run test:cards-301 && npm run test:candy-girl",
+    "test:all": "npm run test:story && npm run test:multiplayer && npm run test:voice && npm run test:settings && npm run test:shop && npm run test:grapple && npm run test:obstacle-layout && npm run test:heroes-300 && npm run test:cards-301 && npm run test:candy-girl && npm run test:band-girl && npm run test:map-events && npm run test:passive-meter && npm run test:hero-speech",
     "test:voice": "npm run build:select && node tests/hero_voice.test.cjs && node tests/audio_toggle.test.cjs",
     "test:audio": "node tests/audio_toggle.test.cjs",
     "test:settings": "python -m unittest discover -s tests -p test_settings_page.py && python -m unittest discover -s tests -p test_battle_entry_transition.py && node tests/settings_controls.test.cjs",
@@ -51,7 +51,11 @@
     "test:obstacle-layout": "npm run build:obstacle-layout && node --test tests/obstacle_layout.test.cjs",
     "test:heroes-300": "node tests/heroes_300.test.cjs",
     "test:cards-301": "node tests/cards_301.test.cjs",
-    "test:candy-girl": "node tests/candy_girl.test.cjs && python -m unittest discover -s tests -p test_candy_girl_locale.py"
+    "test:candy-girl": "node tests/candy_girl.test.cjs && python -m unittest discover -s tests -p test_candy_girl_locale.py",
+    "test:band-girl": "node tests/band_girl.test.cjs && python -m unittest discover -s tests -p test_band_girl_locale.py",
+    "test:map-events": "node tests/map_events.test.cjs",
+    "test:passive-meter": "node tests/passive_meter.test.cjs",
+    "test:hero-speech": "node tests/hero_speech.test.cjs && python -m unittest discover -s tests -p test_hero_lines_locale.py"
   },
   "devDependencies": {
     "electron": "^44.4.5",

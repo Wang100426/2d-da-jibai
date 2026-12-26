@@ -27,6 +27,7 @@ EXPECTED_TYPES = {
     "dualblade": "CW",
     "it_teacher": "TC",
     "candy_girl": "PL",
+    "band_girl": "MS",
 }
 
 

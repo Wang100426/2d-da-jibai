@@ -97,6 +97,7 @@ voltBtn.dataset.heroId = "volt";
 const documentStub = {
   hidden: false,
   getElementById: (id) => ids[id] || null,
+  querySelector: () => null,
   querySelectorAll: (sel) => (sel === "[data-hero-id]" ? [techBtn, pipaBtn, lunaBtn, voltBtn] : []),
   createElement: (tag) => new El(tag),
   addEventListener(type, fn) { this._ev = this._ev || {}; this._ev[type] = fn; },

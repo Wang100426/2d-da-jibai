@@ -1,5 +1,7 @@
 interface LocalePackage {
   code: string;
+  /** 英雄按人设编写的战斗台词，按英雄 id → 场景 → 台词列表组织。 */
+  hero_lines?: Record<string, Record<string, string[]>>;
   ui: Record<string, string>;
   weapon_types: Record<string, { name: string; description: string; color: string }>;
   heroes: Record<string, {
@@ -532,6 +534,39 @@ interface SkillConfig {
   suppression_bursts?: number;
   suppression_interval?: number;
   suppression_target_count?: number;
+  /** 乐队少女·乐队集合：乐手持续时长、效果倍率与各乐手参数。 */
+  duration?: number;
+  effect_scale?: number;
+  bass_knockback?: number;
+  bass_interval?: number;
+  bass_radius?: number;
+  drum_damage?: number;
+  drum_interval?: number;
+  drum_radius?: number;
+  key_heal?: number;
+  key_interval?: number;
+  vocal_damage?: number;
+  vocal_interval?: number;
+  vocal_radius?: number;
+  vocal_enabled?: number;
+  /** 乐队少女·雷霆和弦：强化普攻次数、砸地伤害/范围/眩晕与击杀返还。 */
+  empower_count?: number;
+  smash_damage?: number;
+  smash_radius?: number;
+  smash_stun?: number;
+  smash_kill_refund?: number;
+  /** 乐队少女·热烈弹唱：移速加成与额外叠加层数。 */
+  move_speed_bonus?: number;
+  bonus_stacks?: number;
+}
+
+interface BandMember {
+  role: "bass" | "drum" | "key" | "vocal";
+  skill: SkillConfig;
+  timer: number;
+  tickTimer: number;
+  x: number;
+  y: number;
 }
 
 interface StarCage {
@@ -642,6 +677,16 @@ interface HeroPassive {
   throw_area_radius?: number;
   throw_area_stun?: number;
   throw_grab_damage?: number;
+  /** 乐队少女·Rock'n Roll!：上限、满层加成、每层攻速/移速/伤害、衰减与普攻形态参数。 */
+  max_stacks?: number;
+  full_stack_bonus?: number;
+  attack_speed_per_stack?: number;
+  move_speed_per_stack?: number;
+  damage_per_stack?: number;
+  decay_delay?: number;
+  decay_rate?: number;
+  swing_angle_deg?: number;
+  chord_enemy_threshold?: number;
 }
 
 interface HeroColor {
@@ -770,6 +815,7 @@ interface TrafficCar {
   width: number;
   height: number;
   hitTargets: Set<string>;
+  surge?: boolean;
 }
 
 interface YearEndDinner {
@@ -792,6 +838,9 @@ interface HarpField {
   y: number;
   age: number;
   tickTimer: number;
+  radius: number;
+  damage: number;
+  duration: number;
 }
 
 interface DualToneLink {
@@ -1522,6 +1571,59 @@ let eventSerial = 0;
 let schoolClassTimer = 32 + Math.random() * 12;
 let schoolClassDuration = 0;
 
+/* ---------- 随波数递增的地图事件调度 ---------- */
+interface EventVolley {
+  delay: number;
+  run: () => void;
+}
+const eventVolleyQueue: EventVolley[] = [];
+let eventVolleyActive = false;
+let eventTrafficSpawned = 0;
+
+function eventWave(): number {
+  return Math.max(1, wave);
+}
+
+function eventIntensity(): number {
+  return 1 + (eventWave() - 1) * 0.3;
+}
+
+function eventVolleyCount(): number {
+  return Math.min(6, 2 + Math.floor(eventWave() / 2));
+}
+
+function eventVolleyGap(): number {
+  return Math.max(0.35, 0.95 - eventWave() * 0.06);
+}
+
+function eventBaseInterval(): number {
+  return Math.max(9, 32 - (eventWave() - 1) * 2.4);
+}
+
+function eventWarningDuration(): number {
+  return Math.max(1.2, 3.5 - (eventWave() - 1) * 0.18);
+}
+
+function queueEventVolley(delay: number, run: () => void): void {
+  eventVolleyQueue.push({ delay, run });
+  eventVolleyActive = true;
+}
+
+function updateEventVolleyQueue(dt: number): void {
+  for (const volley of eventVolleyQueue) volley.delay -= dt;
+  while (eventVolleyQueue.length) {
+    let nextIndex = -1;
+    for (let index = 0; index < eventVolleyQueue.length; index += 1) {
+      if (eventVolleyQueue[index].delay > 0) continue;
+      if (nextIndex < 0 || eventVolleyQueue[index].delay < eventVolleyQueue[nextIndex].delay) nextIndex = index;
+    }
+    if (nextIndex < 0) break;
+    const [volley] = eventVolleyQueue.splice(nextIndex, 1);
+    volley.run();
+  }
+  eventVolleyActive = eventVolleyQueue.length > 0;
+}
+
 /* ---------- 霓虹火车站：5 条铁轨 / 6 个站台的列车排班 ---------- */
 const stationTrackCount = 5;
 const stationPlatformCount = 6;
@@ -1959,7 +2061,7 @@ function applyDualToneSlow(enemy: EnemyUnit, ratio: number, duration: number): v
 
 function playerMovementLocked(): boolean {
   return hasPlayerEffect("眩晕") || hasPlayerEffect("禁锢") || hasPlayerEffect("狂舞") ||
-    !!dualTonePlay || !!dualbladeCharge;
+    !!dualTonePlay || !!dualbladeCharge || bandUltRemaining > 0;
 }
 
 function terrainMovementMultiplier(x: number, y: number): number {
@@ -2893,6 +2995,24 @@ let candySuperLollipop = false;
 /** 爱吃棉花糖：敌人死亡后留下棉花糖区域。 */
 let candyMarshmallowCard = false;
 
+/* ---------- 乐队少女 ---------- */
+/** Rock'n Roll! 当前层数（满层额外效果由 bandEffectiveStacks 计算）。 */
+let bandStacks = 0;
+let bandLastHitTimer = 0;
+let bandDecayAccum = 0;
+/** 热烈弹唱：锁定层数并加移速的剩余时长。 */
+let bandLockTimer = 0;
+let bandShowSpeedBonus = 0;
+/** 每次攻击动作的唯一编号，保证一次攻击的多目标命中只叠 1 层。 */
+let bandAttackToken = 0;
+let bandStackedToken = -1;
+/** 雷霆和弦：剩余强化普攻次数与其技能配置。 */
+let bandEnhancedCharges = 0;
+let bandChordSkill: SkillConfig | undefined;
+/** 乐队集合：在场乐手与总剩余时长。 */
+let bandMembers: BandMember[] = [];
+let bandUltRemaining = 0;
+
 interface NightPrince {
   remaining: number;
   interval: number;
@@ -3187,9 +3307,26 @@ function spawnStoryEnemy(): void {
   });
 }
 
+function syncValleyTornadoesForWave(): void {
+  if (mapTheme !== "windy_valley") return;
+  const target = Math.min(8, 3 + Math.floor((eventWave() - 1) / 3));
+  while (valleyTornadoes.length < target) {
+    const index = valleyTornadoes.length;
+    valleyTornadoes.push({
+      x: 400 + ((index * 617) % (map.width - 800)),
+      y: 300 + ((index * 431) % (map.height - 600)),
+      directionX: index % 2 === 0 ? 0.75 : -0.75,
+      directionY: index % 3 === 0 ? 0.65 : -0.65,
+      speed: 110,
+      phase: index * 1.4,
+    });
+  }
+}
+
 function startWave(): void {
   wave += 1;
   waveState = "active";
+  syncValleyTornadoesForWave();
   if (storyWaves.length > 0) {
     // 剧情战斗：按剧本生成这一波的敌人，不参与肉鸽的波次成长
     if (wave > storyBattleTarget) {
@@ -3442,6 +3579,7 @@ function finishRun(deathCause?: string): void {
   runOverHome.href = "/";
   runOverHome.textContent = locale.ui.BACK_HOME || "返回首页";
   runOverOverlay.classList.add("is-death-screen");
+  startHeroDeathQuote();
   runOverOverlay.hidden = false;
   settleRunCoins();
 }
@@ -3528,6 +3666,7 @@ function finishOnlineDuel(won: boolean): void {
   if (title) title.textContent = locale.ui[won ? "MP_PVP_WIN" : "MP_PVP_LOSS"] || (won ? "胜利" : "失败");
   if (description) description.textContent = locale.ui[won ? "MP_PVP_WIN_HINT" : "MP_PVP_LOSS_HINT"] || "";
   retryRunButton.textContent = locale.ui.MP_BACK_LOBBY || "返回联机大厅";
+  if (!won) startHeroDeathQuote();
   runOverOverlay.hidden = false;
 }
 
@@ -3605,6 +3744,7 @@ function finishDuelRound(playerWon: boolean): void {
       { score: duelPlayerScore, opponent: duelBotScore },
     );
     retryRunButton.textContent = tx("再战一局");
+    if (!won) startHeroDeathQuote();
     runOverOverlay.hidden = false;
     return;
   }
@@ -3729,6 +3869,7 @@ function getAttackSpeedCap(): number {
 function getEffectiveAttackSpeed(): number {
   const haste = (statusEffects["加速"] || 0) > 0 || (statusEffects["攻速加成"] || 0) > 0;
   return Math.min(getAttackSpeedCap(), playerState.attackSpeed * (haste ? 1.3 : 1)) *
+    bandAttackSpeedMultiplier() *
     adrenalineAttackSpeedMultiplier() * (schoolClassDuration > 0 ? 0.5 : 1);
 }
 
@@ -4229,8 +4370,9 @@ function drawMap(): void {
     camera.x, camera.y, sourceWidth, sourceHeight,
   );
 
-  if (randomEventWarning > 0 && mapTheme === "city") {
-    context.fillStyle = Math.floor(randomEventWarning * 5) % 2 ? "#7a2938aa" : "#1a2530";
+  if ((randomEventWarning > 0 || eventVolleyActive) && mapTheme === "city") {
+    const blink = Math.floor(performance.now() / 200) % 2 ? "#7a2938aa" : "#1a2530";
+    context.fillStyle = blink;
     roads.forEach((road) => context.fillRect(road.x, road.y, road.w, road.h));
   }
   if (mapTheme === "airport") drawAirportTerminalSign();
@@ -4859,6 +5001,51 @@ function drawWorldEffects(): void {
     context.stroke();
     context.restore();
   }
+  // 乐队少女：乐队集合的舞台与四位乐手
+  if (bandMembers.length) {
+    const pulse = 0.5 + 0.5 * Math.sin(animationTime * 8);
+    context.save();
+    context.globalAlpha = 0.14 + pulse * 0.05;
+    context.fillStyle = "#ff5c7c";
+    context.beginPath();
+    context.arc(player.x, player.y, 250, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 0.55;
+    context.strokeStyle = "#ff8fa3";
+    context.lineWidth = 2;
+    context.setLineDash([10, 8]);
+    context.beginPath();
+    context.arc(player.x, player.y, 250, animationTime * 0.5, animationTime * 0.5 + Math.PI * 1.8);
+    context.stroke();
+    context.setLineDash([]);
+    const memberStyle: Record<BandMember["role"], { color: string; glyph: string }> = {
+      bass: { color: "#8be9ff", glyph: "B" },
+      drum: { color: "#ffb84d", glyph: "D" },
+      key: { color: "#9cff65", glyph: "K" },
+      vocal: { color: "#ff5c7c", glyph: "V" },
+    };
+    bandMembers.forEach((member) => {
+      const style = memberStyle[member.role];
+      const bob = Math.sin(animationTime * 7 + member.x) * 3;
+      context.globalAlpha = 0.9;
+      context.fillStyle = "#1a1020";
+      context.strokeStyle = style.color;
+      context.shadowColor = style.color;
+      context.shadowBlur = 14;
+      context.lineWidth = 2.5;
+      context.beginPath();
+      context.arc(member.x, member.y + bob, 18, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.shadowBlur = 0;
+      context.fillStyle = style.color;
+      context.font = "900 16px 'Chakra Petch', system-ui";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(style.glyph, member.x, member.y + bob);
+    });
+    context.restore();
+  }
   enemies.forEach((enemy) => {
     if (enemy.hp <= 0 || (enemy.effects["忏悔"] || 0) <= 0) return;
     context.save();
@@ -5416,6 +5603,34 @@ function drawSupply(supply: Supply): void {
 }
 
 function drawTrafficCar(car: TrafficCar): void {
+  if (car.surge) {
+    context.save();
+    context.translate(car.x, car.y);
+    const forward = car.vx >= 0 ? 1 : -1;
+    context.shadowColor = "#5ce0d4";
+    context.shadowBlur = 22;
+    context.fillStyle = "#2aa9b866";
+    context.beginPath();
+    context.moveTo(-car.width / 2, -car.height / 2);
+    for (let index = 0; index <= 8; index += 1) {
+      const x = -car.width / 2 + (car.width * index) / 8;
+      context.lineTo(x, -car.height / 2 + Math.sin(index + performance.now() / 140) * 8);
+    }
+    context.lineTo(car.width / 2, car.height / 2);
+    for (let index = 8; index >= 0; index -= 1) {
+      const x = -car.width / 2 + (car.width * index) / 8;
+      context.lineTo(x, car.height / 2 + Math.cos(index + performance.now() / 140) * 8);
+    }
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "#9ffcf5";
+    context.lineWidth = 3;
+    context.stroke();
+    context.fillStyle = "#ecffff";
+    context.fillRect(forward * (car.width / 2 - 16), -10, 12, 20);
+    context.restore();
+    return;
+  }
   context.save();
   context.translate(car.x, car.y);
   const horizontal = car.width > car.height;
@@ -5730,8 +5945,9 @@ function spawnImpact(x: number, y: number, color: string): void {
   }
 }
 
-function spawnHospitalDoctors(): void {
-  const count = 3 + Math.floor(Math.random() * 3);
+function spawnHospitalDoctorBatch(count: number): void {
+  const waveLevel = eventWave();
+  const hp = Math.round(110 * eventIntensity());
   for (let index = 0; index < count; index += 1) {
     let x = 80;
     let y = 80;
@@ -5744,11 +5960,11 @@ function spawnHospitalDoctors(): void {
     enemies.push({
       id: `doctor-${++eventSerial}`,
       x, y,
-      hp: 110 + Math.min(50, wave * 4),
-      maxHp: 110 + Math.min(50, wave * 4),
+      hp,
+      maxHp: hp,
       attackTimer: 0.6 + Math.random(),
-      attack: 6 + Math.min(5, wave),
-      speed: 188 + Math.random() * 48,
+      attack: 6 + Math.min(24, waveLevel * 2),
+      speed: 188 + Math.random() * 48 + Math.min(90, (waveLevel - 1) * 9),
       kind: "doctor",
       weaponType: rollWeaponType(),
       poisonDamage: 0,
@@ -5757,43 +5973,90 @@ function spawnHospitalDoctors(): void {
       experienceAwarded: false,
       anesthetist: true,
       attackedTargets: new Set(),
-      lifeTimer: 26,
+      lifeTimer: 26 + Math.min(10, waveLevel),
     });
   }
   showToast(tx(t("event.anesthetist_arrives", { count })), "warning");
 }
 
-function spawnTrafficConvoy(): void {
-  const selectedRoads = roads.slice().sort(() => Math.random() - 0.5).slice(0, 3 + Math.floor(Math.random() * 3));
-  selectedRoads.forEach((road) => {
-    const horizontal = road.w > road.h;
-    const forward = Math.random() < 0.5 ? 1 : -1;
-    trafficCars.push({
-      x: horizontal ? (forward > 0 ? -100 : map.width + 100) : road.x + road.w / 2 + (Math.random() - 0.5) * 40,
-      y: horizontal ? road.y + road.h / 2 + (Math.random() - 0.5) * 35 : (forward > 0 ? -100 : map.height + 100),
-      vx: horizontal ? forward * (670 + Math.random() * 200) : 0,
-      vy: horizontal ? 0 : forward * (670 + Math.random() * 200),
-      width: horizontal ? 82 : 34,
-      height: horizontal ? 34 : 82,
-      hitTargets: new Set(),
-    });
-  });
-  showToast(tx("车流事件开始！注意闪烁道路，车辆会冲过整条街道。"), "warning");
+function queueHospitalEvent(): void {
+  const perBatch = Math.min(6, 2 + Math.floor(eventWave() / 2));
+  const batches = eventVolleyCount();
+  for (let index = 0; index < batches; index += 1) {
+    queueEventVolley(index * eventVolleyGap(), () => spawnHospitalDoctorBatch(perBatch));
+  }
 }
 
-function spawnHarpFields(): void {
-  const count = 2 + Math.floor(Math.random() * 3);
-  for (let index = 0; index < count; index += 1) {
-    let x = player.x;
-    let y = player.y;
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      x = 140 + Math.random() * (map.width - 280);
-      y = 140 + Math.random() * (map.height - 280);
-      if (isSpawnPositionClear(x, y)) break;
-    }
-    harpFields.push({ x, y, age: 0, tickTimer: 0 });
+function spawnTrafficCar(road: Rectangle, surge = false): void {
+  eventTrafficSpawned += 1;
+  const horizontal = road.w > road.h;
+  const forward = Math.random() < 0.5 ? 1 : -1;
+  const speed = surge
+    ? 360 + Math.random() * 80 + Math.min(220, (eventWave() - 1) * 22)
+    : 670 + Math.random() * 200 + Math.min(380, (eventWave() - 1) * 38);
+  trafficCars.push({
+    x: horizontal ? (forward > 0 ? -100 : map.width + 100) : road.x + road.w / 2 + (Math.random() - 0.5) * 40,
+    y: horizontal ? road.y + road.h / 2 + (Math.random() - 0.5) * 35 : (forward > 0 ? -100 : map.height + 100),
+    vx: horizontal ? forward * speed : 0,
+    vy: horizontal ? 0 : forward * speed,
+    width: surge ? 170 : horizontal ? 82 : 34,
+    height: surge ? 62 : horizontal ? 34 : 82,
+    hitTargets: new Set(),
+    surge,
+  });
+}
+
+function queueTrafficConvoy(): void {
+  const orderedRoads = roads.slice().sort(() => Math.random() - 0.5);
+  const carsPerRoad = eventWave() >= 5 ? 2 : 1;
+  orderedRoads.forEach((road, index) => {
+    queueEventVolley(index * eventVolleyGap(), () => {
+      spawnTrafficCar(road);
+      if (carsPerRoad > 1) queueEventVolley(0.28, () => spawnTrafficCar(road));
+    });
+  });
+  showToast(tx(t("event.traffic_convoy_start", { wave: eventWave() })), "warning");
+}
+
+function queueBeachSurges(): void {
+  const surgeLanes = [
+    { x: 0, y: 320, w: map.width, h: 70 },
+    { x: 0, y: 900, w: map.width, h: 70 },
+    { x: 0, y: 1500, w: map.width, h: 70 },
+  ];
+  const volleys = eventVolleyCount();
+  for (let index = 0; index < volleys; index += 1) {
+    const lane = surgeLanes[index % surgeLanes.length];
+    queueEventVolley(index * eventVolleyGap(), () => spawnTrafficCar(lane, true));
   }
+  showToast(tx(t("event.beach_surge", { wave: eventWave() })), "warning");
+}
+
+function spawnSingleHarpField(): void {
+  let x = player.x;
+  let y = player.y;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    x = 140 + Math.random() * (map.width - 280);
+    y = 140 + Math.random() * (map.height - 280);
+    if (isSpawnPositionClear(x, y)) break;
+  }
+  const waveLevel = eventWave();
+  harpFields.push({
+    x, y,
+    age: 0,
+    tickTimer: 0,
+    radius: 190 + Math.min(120, waveLevel * 10),
+    damage: 2 + Math.min(9, Math.floor(waveLevel / 2)),
+    duration: 5 + Math.min(5, Math.floor(waveLevel / 3)),
+  });
   showToast(t("event.harp_landed"), "warning");
+}
+
+function queueHarpEvent(): void {
+  const count = Math.min(10, eventVolleyCount() + 1 + Math.floor(eventWave() / 3));
+  for (let index = 0; index < count; index += 1) {
+    queueEventVolley(index * 0.55, () => spawnSingleHarpField());
+  }
 }
 
 function getEventTargets(): CombatTarget[] {
@@ -5845,25 +6108,24 @@ function updateHarpFields(dt: number): void {
     const harp = harpFields[index];
     harp.age += dt;
     harp.tickTimer += dt;
-    while (harp.tickTimer >= 0.5 && harp.age <= 5) {
+    while (harp.tickTimer >= 0.5 && harp.age <= harp.duration) {
       harp.tickTimer -= 0.5;
       getEventTargets().forEach((target) => {
-        if (Math.hypot(target.x - harp.x, target.y - harp.y) > 190 + combatTargetRadius(target)) return;
-        if (!applyEventDamage(target, 2)) return;
+        if (Math.hypot(target.x - harp.x, target.y - harp.y) > harp.radius + combatTargetRadius(target)) return;
+        if (!applyEventDamage(target, harp.damage)) return;
         if (target.player) statusEffects["强力减速"] = Math.max(statusEffects["强力减速"] || 0, 0.7);
         else if (target.unit) target.unit.effects["强力减速"] = Math.max(target.unit.effects["强力减速"] || 0, 0.7);
       });
     }
-    if (harp.age >= 5) harpFields.splice(index, 1);
+    if (harp.age >= harp.duration) harpFields.splice(index, 1);
   }
 }
 
-function spawnGymRushers(): void {
+function spawnGymRusherBatch(count: number): void {
   const gyms = obstacles.filter((obstacle) =>
     obstacle.type === "building" &&
     ["铁拳健身馆", "力量训练中心", "肌肉工厂", "赛博拳击馆"].includes(obstacle.name),
   );
-  const count = 3 + Math.floor(Math.random() * 2);
   for (let index = 0; index < count; index += 1) {
     const gym = gyms[Math.floor(Math.random() * gyms.length)];
     const x = gym.x + gym.w / 2 + (Math.random() - 0.5) * gym.w * 0.45;
@@ -5871,8 +6133,8 @@ function spawnGymRushers(): void {
     const target = getEventTargets()
       .sort((left, right) => Math.hypot(left.x - x, left.y - y) - Math.hypot(right.x - x, right.y - y))[0];
     const angle = target ? Math.atan2(target.y - y, target.x - x) : Math.random() * Math.PI * 2;
-    const speed = 250 + Math.random() * 60;
-    const hp = Math.round(150 * (1 + (wave - 1) * 0.16));
+    const speed = 250 + Math.random() * 60 + Math.min(110, (eventWave() - 1) * 11);
+    const hp = Math.round(150 * (1 + (eventWave() - 1) * 0.28));
     const rusher: GymRusher = {
       id: `gym-rusher-${++eventSerial}`,
       x, y,
@@ -5897,7 +6159,15 @@ function spawnGymRushers(): void {
     gymRushers.push(rusher);
     enemies.push(rusher);
   }
-  showToast(tx("健身房警报！肌肉壮汉冲出建筑，正冲向附近单位；击败可获得技能经验。"), "warning");
+  showToast(tx(t("event.gym_alarm", { wave: eventWave() })), "warning");
+}
+
+function queueGymEvent(): void {
+  const perBatch = Math.min(8, 3 + Math.floor(eventWave() / 2));
+  const batches = eventVolleyCount();
+  for (let index = 0; index < batches; index += 1) {
+    queueEventVolley(index * eventVolleyGap(), () => spawnGymRusherBatch(perBatch));
+  }
 }
 
 function updateGymRushers(dt: number): void {
@@ -5937,7 +6207,7 @@ function updateGymRushers(dt: number): void {
       if (distanceToSegment(victim.x, victim.y, previousX, previousY, rusher.x, rusher.y) >
           32 + combatTargetRadius(victim)) continue;
       rusher.hitTargets.add(victim.id);
-      const damage = 112 + Math.min(58, wave * 6);
+      const damage = 112 + Math.min(190, eventWave() * 11);
       if (applyEventDamage(victim, damage)) {
         applyKnockback(victim, rusher.vx, rusher.vy, 150);
         addFloatingText(victim.x, victim.y - 48, t("event.gym_rusher_damage", { damage }), "#ff795d");
@@ -5957,10 +6227,10 @@ function updateGymRushers(dt: number): void {
 }
 
 function scheduleAirportFlightsForWave(): void {
-  airportFlightsTarget = Math.min(8, wave);
+  airportFlightsTarget = Math.min(16, 2 + eventWave() * 2);
   airportTakeoffsScheduled = Math.ceil(airportFlightsTarget / 2);
   airportLandingsScheduled = Math.ceil(airportFlightsTarget / 2);
-  airportFlightTimer = Math.max(1.5, 12 - wave * 1.2) + Math.random() * 2;
+  airportFlightTimer = Math.max(0.5, 9 - eventWave() * 1.1) + Math.random() * 1.2;
 }
 
 function shouldScheduleAirportTakeoff(): boolean {
@@ -6004,32 +6274,33 @@ function startAirportFlight(takeoff: boolean): boolean {
 }
 
 function triggerMapEvent(): void {
-  if (mapTheme === "hospital") spawnHospitalDoctors();
-  else if (mapTheme === "music") spawnHarpFields();
-  else if (mapTheme === "gym") spawnGymRushers();
-  else spawnTrafficConvoy();
-  randomEventTimer = (mapTheme === "hospital" || mapTheme === "music" || mapTheme === "gym" ? 31 : 34) +
-    Math.random() * 13;
+  if (mapTheme === "hospital") queueHospitalEvent();
+  else if (mapTheme === "music") queueHarpEvent();
+  else if (mapTheme === "gym") queueGymEvent();
+  else if (mapTheme === "neon_beach") queueBeachSurges();
+  else queueTrafficConvoy();
+  randomEventTimer = eventBaseInterval() + Math.random() * Math.max(4, 13 - (eventWave() - 1) * 0.6);
 }
 
 function updateSchoolClass(dt: number): void {
   if (schoolClassDuration > 0) {
     schoolClassDuration = Math.max(0, schoolClassDuration - dt);
     if (schoolClassDuration === 0) {
-      schoolClassTimer = 35 + Math.random() * 15;
+      schoolClassTimer = Math.max(10, 35 - (eventWave() - 1) * 2.4) +
+        Math.random() * Math.max(6, 15 - (eventWave() - 1) * 0.8);
       showToast(tx("下课了！全场单位恢复正常状态。"));
     }
     return;
   }
   schoolClassTimer = Math.max(0, schoolClassTimer - dt);
   if (schoolClassTimer === 0) {
-    schoolClassDuration = 10;
+    schoolClassDuration = 10 + Math.min(10, Math.floor(eventWave() * 1.2));
     showToast(t("event.class_start"), "warning");
   }
 }
 
 function updateAirportFlights(dt: number): void {
-  const interval = Math.max(0.18, 1.4 - wave * 0.16);
+  const interval = Math.max(0.1, 1.2 - eventWave() * 0.14);
   if (airportPlanes.length < airportFlightsTarget) {
     airportFlightTimer -= dt;
     const nextTakeoff = shouldScheduleAirportTakeoff();
@@ -6050,7 +6321,7 @@ function updateAirportFlights(dt: number): void {
       if (distanceToSegment(target.x, target.y, previousX, previousY, plane.x, plane.y) >
           38 + combatTargetRadius(target)) continue;
       plane.hitTargets.add(target.id);
-      const damage = 96 + Math.min(54, wave * 5);
+      const damage = 96 + Math.min(190, eventWave() * 11);
       if (applyEventDamage(target, damage)) {
         applyKnockback(target, plane.startX - plane.endX, plane.startY - plane.endY, 230);
         addFloatingText(target.x, target.y - 50, t("event.plane_damage", { damage }), "#ffe68a");
@@ -6161,7 +6432,7 @@ function updateStationTrains(dt: number): void {
       }
       return; // 停靠期间视作建筑阻挡，不再造成撞击伤害
     }
-    train.x += train.direction * stationTrainSpeed * dt;
+    train.x += train.direction * stationTrainSpeed * (1 + Math.min(0.6, (eventWave() - 1) * 0.06)) * dt;
     if (train.phase === "arriving" && (train.direction > 0 ? train.x >= state.stopX : train.x <= state.stopX)) {
       train.x = state.stopX;
       train.phase = "dwelling";
@@ -6172,7 +6443,8 @@ function updateStationTrains(dt: number): void {
     const offscreen = train.direction > 0 ? train.x > map.width + 40 : train.x + train.width < -40;
     if (offscreen) {
       state.train = null;
-      state.nextArrival = 14 + Math.random() * 16;
+      state.nextArrival = Math.max(3, 14 - (eventWave() - 1) * 1.2) +
+        Math.random() * Math.max(3, 16 - (eventWave() - 1) * 0.9);
       return;
     }
     // 进站 / 离站期间撞到车身：击退并造成高额伤害
@@ -6180,7 +6452,7 @@ function updateStationTrains(dt: number): void {
     const rect = stationTrainRect(train);
     if (train.hitCooldown === 0 && circleHitsRect(player.x, player.y, player.radius, rect)) {
       train.hitCooldown = 1.2;
-      const damage = 70 + Math.min(50, wave * 4);
+      const damage = 70 + Math.min(180, eventWave() * 10);
       if (applyPlayerDamage(damage, undefined, locale.ui.RUN_DEATH_TRAIN)) {
         knockPlayerFromTrain(train);
         addFloatingText(player.x, player.y - 54, t("event.train_damage", { damage }), "#ffd166");
@@ -6194,7 +6466,7 @@ function updateStationTrains(dt: number): void {
       const radius = enemy.kind === "brute" ? 25 : enemy.kind === "doctor" ? 18 : 20;
       if (!circleHitsRect(enemy.x, enemy.y, radius, rect)) return;
       train.hitTargets.add(key);
-      const damage = 110 + Math.min(60, wave * 6);
+      const damage = 110 + Math.min(220, eventWave() * 13);
       damageEnemyByNpc(enemy, damage);
       enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, 1.2);
       knockbackEnemyInDirection(enemy, 130, 0, enemy.y < rect.y + rect.h / 2 ? -1 : 1);
@@ -6251,7 +6523,7 @@ function collectDinnerForEnemy(enemy: EnemyUnit): void {
   const dinner = yearEndDinner;
   const restored = Math.min(Math.round(enemy.maxHp * 0.25), enemy.maxHp - enemy.hp);
   enemy.hp += restored;
-  enemy.effects["年夜饭加速"] = Math.max(enemy.effects["年夜饭加速"] || 0, 7);
+  enemy.effects["年夜饭加速"] = Math.max(enemy.effects["年夜饭加速"] || 0, 7 + Math.min(6, Math.floor(eventWave() / 2)));
   addFloatingText(enemy.x, enemy.y - 42, `+${restored} HP`, "#ffcf63");
   showToast(t("event.dinner_enemy", { name: enemy.name || tx("敌人") }));
   spawnImpact(dinner.x, dinner.y, "#ffcf63");
@@ -6263,7 +6535,7 @@ function updateYearEndDinner(dt: number): void {
     yearEndDinnerTimer = Math.max(0, yearEndDinnerTimer - dt);
     if (yearEndDinnerTimer === 0) {
       spawnYearEndDinner();
-      yearEndDinnerTimer = 36 + Math.random() * 12;
+      yearEndDinnerTimer = Math.max(12, 36 - (eventWave() - 1) * 2.4) + Math.random() * 12;
     }
     return;
   }
@@ -6325,7 +6597,7 @@ function beginTornadoLift(target: CombatTarget, tornado: ValleyTornado): void {
 }
 
 function finishTornadoLift(target: CombatTarget, tornadoX: number, tornadoY: number): void {
-  const damage = 70 + wave * 12;
+  const damage = 70 + eventWave() * 18;
   if (target.player) {
     const landing = findTornadoLanding(player.x, player.y, tornadoX, tornadoY);
     player.x = landing.x;
@@ -6377,7 +6649,7 @@ function updateValleyTornadoes(dt: number): void {
   }
   valleyTornadoes.forEach((tornado) => {
     tornado.phase += dt * 2;
-    tornado.speed = 100 + Math.min(300, wave * 12);
+    tornado.speed = 120 + Math.min(450, eventWave() * 20);
     const nextX = tornado.x + tornado.directionX * tornado.speed * dt;
     const nextY = tornado.y + tornado.directionY * tornado.speed * dt;
     if (isEnemyPositionBlocked(nextX, nextY, 36)) {
@@ -6462,7 +6734,9 @@ function updateRandomMapEvents(dt: number): void {
     updateStationTrains(dt);
     return;
   }
+  // 升级面板 / 波次间歇只暂停事件队列，不丢弃尚未出场的车次与增援。
   if (config.multiplayer || waveState !== "active") return;
+  updateEventVolleyQueue(dt);
   if (mapTheme === "ancient_town") {
     updateYearEndDinner(dt);
     return;
@@ -6471,24 +6745,25 @@ function updateRandomMapEvents(dt: number): void {
     updateValleyTornadoes(dt);
     return;
   }
-  if (mapTheme === "neon_beach") return;
   if (mapTheme === "airport") {
     updateAirportFlights(dt);
   } else {
     if (randomEventWarning > 0) {
       randomEventWarning = Math.max(0, randomEventWarning - dt);
       if (randomEventWarning === 0) triggerMapEvent();
-    } else {
+    } else if (!eventVolleyActive) {
       randomEventTimer -= dt;
       if (randomEventTimer <= 0) {
-        randomEventWarning = 3.5;
+        randomEventWarning = eventWarningDuration();
         const warning = mapTheme === "hospital"
           ? "警报：麻醉医生正在赶来！注意躲避注射。"
           : mapTheme === "music"
             ? "音乐警报！竖琴即将坠落，请及时离开音场。"
             : mapTheme === "gym"
               ? "健身房警报！建筑里有肌肉壮汉正在集结。"
-              : "警报：道路车流即将冲出！离开闪烁车道。";
+              : mapTheme === "neon_beach"
+                ? "警报：霓虹浪涌即将拍岸！注意躲避。"
+                : "警报：道路车流即将冲出！离开闪烁车道。";
         showToast(tx(warning), "warning");
       }
     }
@@ -6506,9 +6781,10 @@ function updateRandomMapEvents(dt: number): void {
       Math.abs(car.y - player.y) < car.height / 2 + player.radius
     ) {
       car.hitTargets.add("player");
-      const damage = 72 + Math.min(42, wave * 4);
+      const damage = 72 + Math.min(180, eventWave() * 10);
       if (applyPlayerDamage(damage, undefined, locale.ui.RUN_DEATH_CAR)) {
-        statusEffects["眩晕"] = Math.max(statusEffects["眩晕"] || 0, 2.4);
+        statusEffects["眩晕"] = Math.max(statusEffects["眩晕"] || 0, 2.4 + Math.min(2, eventWave() * 0.15));
+        if (car.surge) statusEffects["强力减速"] = Math.max(statusEffects["强力减速"] || 0, 1.8);
         addFloatingText(player.x, player.y - 52, t("event.car_stun_label"), "#ffdc63");
         showToast(tx(t("event.car_hit", { damage })), "warning");
       }
@@ -6523,9 +6799,10 @@ function updateRandomMapEvents(dt: number): void {
           Math.abs(car.y - enemy.y) < car.height / 2 + radius
         ) {
           car.hitTargets.add(enemy.id || "");
-          const damage = 105 + Math.min(65, wave * 6);
+          const damage = 105 + Math.min(220, eventWave() * 13);
           damageEnemyByNpc(enemy, damage);
-          enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, 2.4);
+          enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, 2.4 + Math.min(2, eventWave() * 0.15));
+          if (car.surge) enemy.effects["强力减速"] = Math.max(enemy.effects["强力减速"] || 0, 1.8);
           addFloatingText(enemy.x, enemy.y - 36, t("event.car_stun"), "#ffdc63");
           hit = true;
           break;
@@ -7350,6 +7627,7 @@ function movePlayerToward(targetX: number, targetY: number, distance: number): n
  */
 function registerKill(viaFrenzy: boolean, viaMinion: boolean): void {
   passiveState.kills += 1;
+  triggerHeroSpeech("kill");
   if (viaFrenzy) passiveState.frenzyKills += 1;
   if (viaMinion) passiveState.minionKills += 1;
 
@@ -7650,7 +7928,7 @@ function hitEnemy(enemy: EnemyUnit, damage: number, effect = "", effectTurns = 0
   const weaponHit = enemy.weaponType ? weaponMatch(playerWeaponType, enemy.weaponType) : null;
   if (weaponHit) showWeaponFx(weaponHit.relation, enemy.x, enemy.y - 58);
   damage = Math.max(1, Math.round(
-    damage * (weaponHit?.multiplier || 1) * playerState.damageMultiplier * frenzyDamageScale(enemy)
+    damage * (weaponHit?.multiplier || 1) * playerState.damageMultiplier * bandDamageMultiplier() * frenzyDamageScale(enemy)
       * adrenalineDamageMultiplier() * (1 - (enemy.defenseReduction || 0)),
   ));
   const critChance = Math.min(1, playerState.critChance +
@@ -7666,6 +7944,7 @@ function hitEnemy(enemy: EnemyUnit, damage: number, effect = "", effectTurns = 0
   if (executed) damage = Math.max(damage, enemy.hp);
   const actualDamage = Math.min(enemy.hp, damage);
   enemy.hp = Math.max(0, enemy.hp - actualDamage);
+  if (actualDamage > 0) bandRegisterHit();
   bankAdrenalineDamage(actualDamage);
   if (itTaciturn && !itTaciturnBasicResolving && actualDamage > 0) {
     itStoredSkillDamage += actualDamage;
@@ -11819,6 +12098,314 @@ function advanceLdUltimate(dt: number): void {
   }
 }
 
+/* ---------- 乐队少女（band_girl） ---------- */
+
+/** Rock'n Roll! 满层时额外按 5 层计算效果。 */
+function bandEffectiveStacks(): number {
+  const maxStacks = heroPassive.max_stacks || 100;
+  return bandStacks + (bandStacks >= maxStacks ? (heroPassive.full_stack_bonus || 5) : 0);
+}
+
+function bandAttackSpeedMultiplier(): number {
+  if (heroPassive.id !== "band_rock_roll") return 1;
+  return 1 + bandEffectiveStacks() * (heroPassive.attack_speed_per_stack ?? 0.1);
+}
+
+function bandMoveSpeedMultiplier(): number {
+  if (heroPassive.id !== "band_rock_roll") return 1;
+  const stacks = 1 + bandEffectiveStacks() * (heroPassive.move_speed_per_stack ?? 0.1);
+  return stacks * (bandLockTimer > 0 ? 1 + bandShowSpeedBonus : 1);
+}
+
+function bandDamageMultiplier(): number {
+  if (heroPassive.id !== "band_rock_roll") return 1;
+  return 1 + bandEffectiveStacks() * (heroPassive.damage_per_stack ?? 0.1);
+}
+
+/** 同一次攻击动作的多目标命中只叠 1 层；热烈弹唱期间层数锁定。 */
+function bandRegisterHit(): void {
+  if (heroPassive.id !== "band_rock_roll" || bandStackedToken === bandAttackToken) return;
+  bandStackedToken = bandAttackToken;
+  bandLastHitTimer = 0;
+  bandDecayAccum = 0;
+  if (bandLockTimer > 0) return;
+  const maxStacks = heroPassive.max_stacks || 100;
+  const previous = bandStacks;
+  bandStacks = Math.min(maxStacks, bandStacks + 1);
+  if (previous < maxStacks && bandStacks >= maxStacks) {
+    addFloatingText(player.x, player.y - 50, t("float.band_full"), "#ff5c7c");
+  } else if (bandStacks > 0 && bandStacks % 20 === 0) {
+    addFloatingText(player.x, player.y - 44, t("float.band_stacks", { stacks: bandStacks }), "#ff8fa3");
+  }
+}
+
+function castBandChord(skill: SkillConfig): void {
+  const radius = skill.radius || 260;
+  const stun = skill.effect_turns || 1;
+  const victims = enemies.filter((enemy) =>
+    enemy.hp > 0 && !enemy.tornadoInvulnerable &&
+    Math.hypot(enemy.x - player.x, enemy.y - player.y) <= radius);
+  victims.forEach((enemy) => {
+    enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, stun);
+  });
+  queuePvpAttack("skill", nearbyPvpTargets(player.x, player.y, radius), skill.id);
+  bandChordSkill = skill;
+  const charges = skill.empower_count || 3;
+  bandEnhancedCharges += charges;
+  skillVisuals.push({
+    type: "wave", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+    age: 0, duration: 0.45, color: "#ffe45c", radius,
+  });
+  addFloatingText(player.x, player.y - 46, t("float.band_smash"), "#ffe45c");
+  showToast(t("skill.band_chord_cast", { name: skill.name, hits: victims.length, charges }));
+}
+
+function castBandShow(skill: SkillConfig): void {
+  const maxStacks = heroPassive.max_stacks || 100;
+  bandStacks = maxStacks + (skill.bonus_stacks || 0);
+  bandLockTimer = skill.duration || 6;
+  bandShowSpeedBonus = skill.move_speed_bonus || 0.5;
+  bandLastHitTimer = 0;
+  bandDecayAccum = 0;
+  skillVisuals.push({
+    type: "aura", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+    age: 0, duration: 0.75, color: "#ff5c7c", radius: 130,
+  });
+  addFloatingText(player.x, player.y - 50, t("float.band_full"), "#ff5c7c");
+  showToast(t("skill.band_show_cast", {
+    name: skill.name, stacks: bandStacks, seconds: bandLockTimer,
+  }), "warning");
+  updateHud();
+}
+
+function castBandUlt(skill: SkillConfig): void {
+  bandUltRemaining = skill.duration || 5;
+  const roles: BandMember["role"][] = ["bass", "drum", "key"];
+  if (skill.vocal_enabled) roles.push("vocal");
+  const offsets: Record<BandMember["role"], { x: number; y: number }> = {
+    bass: { x: -92, y: -40 },
+    drum: { x: 0, y: 88 },
+    key: { x: 92, y: -40 },
+    vocal: { x: 0, y: -96 },
+  };
+  bandMembers = roles.map((role) => ({
+    role, skill, timer: bandUltRemaining, tickTimer: 0,
+    x: player.x + offsets[role].x, y: player.y + offsets[role].y,
+  }));
+  resetPlayerMotion();
+  skillVisuals.push({
+    type: "wave", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+    age: 0, duration: 0.6, color: "#ff5c7c", radius: skill.radius || 260,
+  });
+  showToast(t("skill.band_ult_cast", {
+    name: skill.name,
+    seconds: bandUltRemaining,
+    singer: skill.vocal_enabled ? t("skill.band_singer_label") : "",
+  }), "warning");
+  updateHud();
+}
+
+function advanceBandMembers(dt: number): void {
+  if (!bandMembers.length) return;
+  bandUltRemaining = Math.max(0, bandUltRemaining - dt);
+  for (let index = bandMembers.length - 1; index >= 0; index -= 1) {
+    const member = bandMembers[index];
+    member.timer -= dt;
+    if (member.timer <= 0) {
+      bandMembers.splice(index, 1);
+      continue;
+    }
+    const skill = member.skill;
+    const scale = skill.effect_scale || 1;
+    member.tickTimer += dt;
+    if (member.role === "bass") {
+      const interval = skill.bass_interval || 0.5;
+      if (member.tickTimer < interval) continue;
+      member.tickTimer -= interval;
+      bandAttackToken += 1;
+      const radius = skill.bass_radius || 230;
+      const knockback = (skill.bass_knockback || 130) * scale;
+      enemies.forEach((enemy) => {
+        if (enemy.hp <= 0 || enemy.tornadoInvulnerable) return;
+        const dx = enemy.x - member.x;
+        const dy = enemy.y - member.y;
+        const length = Math.hypot(dx, dy) || 1;
+        if (length > radius) return;
+        knockbackEnemyInDirection(enemy, knockback, dx / length, dy / length);
+      });
+      skillVisuals.push({
+        type: "ring", x: member.x, y: member.y, targetX: 0, targetY: 0,
+        age: 0, duration: 0.32, color: "#8be9ff", radius,
+      });
+    } else if (member.role === "drum") {
+      const interval = skill.drum_interval || 0.5;
+      if (member.tickTimer < interval) continue;
+      member.tickTimer -= interval;
+      bandAttackToken += 1;
+      const radius = skill.drum_radius || 230;
+      const damage = Math.round((skill.drum_damage || 16) * scale);
+      enemies.forEach((enemy) => {
+        if (enemy.hp <= 0 || enemy.tornadoInvulnerable) return;
+        if (Math.hypot(enemy.x - member.x, enemy.y - member.y) <= radius) hitEnemy(enemy, damage);
+      });
+      queuePvpAttack("skill", nearbyPvpTargets(member.x, member.y, radius), skill.id);
+      skillVisuals.push({
+        type: "ring", x: member.x, y: member.y, targetX: 0, targetY: 0,
+        age: 0, duration: 0.34, color: "#ffb84d", radius,
+      });
+    } else if (member.role === "key") {
+      const interval = skill.key_interval || 0.5;
+      if (member.tickTimer < interval) continue;
+      member.tickTimer -= interval;
+      healPlayer(Math.max(1, Math.round((skill.key_heal || 10) * scale)));
+      skillVisuals.push({
+        type: "aura", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+        age: 0, duration: 0.36, color: "#9cff65", radius: 52,
+      });
+    } else if (member.role === "vocal") {
+      const interval = skill.vocal_interval || 0.6;
+      if (member.tickTimer < interval) continue;
+      member.tickTimer -= interval;
+      bandAttackToken += 1;
+      const radius = skill.vocal_radius || 250;
+      const damage = Math.round((skill.vocal_damage || 52) * scale);
+      enemies.forEach((enemy) => {
+        if (enemy.hp <= 0 || enemy.tornadoInvulnerable) return;
+        if (Math.hypot(enemy.x - member.x, enemy.y - member.y) <= radius) hitEnemy(enemy, damage);
+      });
+      queuePvpAttack("skill", nearbyPvpTargets(member.x, member.y, radius), skill.id);
+      skillVisuals.push({
+        type: "ring", x: member.x, y: member.y, targetX: 0, targetY: 0,
+        age: 0, duration: 0.42, color: "#ff5c7c", radius,
+      });
+    }
+  }
+  if (!bandMembers.length) {
+    bandUltRemaining = 0;
+    showToast(t("skill.band_ult_end"), "warning");
+  }
+}
+
+function advanceBandEffects(dt: number): void {
+  if (heroPassive.id !== "band_rock_roll") return;
+  if (bandLockTimer > 0) {
+    bandLockTimer = Math.max(0, bandLockTimer - dt);
+    if (bandLockTimer === 0) {
+      bandShowSpeedBonus = 0;
+      bandLastHitTimer = 0;
+      bandDecayAccum = 0;
+    }
+  } else if (bandStacks > 0) {
+    bandLastHitTimer += dt;
+    if (bandLastHitTimer > (heroPassive.decay_delay ?? 5)) {
+      bandDecayAccum += dt;
+      while (bandDecayAccum >= 1 && bandStacks > 0) {
+        bandDecayAccum -= 1;
+        bandStacks = Math.max(0, bandStacks - (heroPassive.decay_rate ?? 1));
+      }
+    }
+  }
+  advanceBandMembers(dt);
+}
+
+/** 雷霆和弦强化普攻：前空翻跃至敌人位置，砸地造成范围伤害与眩晕。 */
+function basicAttackBandEnhanced(target?: EnemyUnit, remoteTarget?: RemotePlayer): boolean {
+  const skill = bandChordSkill;
+  if (!skill) return false;
+  const aim = target || remoteTarget;
+  if (!aim) return false;
+  const startX = player.x;
+  const startY = player.y;
+  const angle = Math.atan2(aim.y - player.y, aim.x - player.x);
+  const distance = Math.hypot(aim.x - player.x, aim.y - player.y);
+  const stop = Math.min(36, distance);
+  movePlayerToward(aim.x - Math.cos(angle) * stop, aim.y - Math.sin(angle) * stop, skill.dash_range || 460);
+  bandEnhancedCharges = Math.max(0, bandEnhancedCharges - 1);
+  if (bandEnhancedCharges === 0) bandChordSkill = undefined;
+  basicAttackTimer = getBasicAttackCooldown();
+  bandAttackToken += 1;
+  const radius = skill.smash_radius || 150;
+  const damage = Math.round((skill.smash_damage || 48) + playerState.equipmentAttackBonus);
+  const stun = skill.smash_stun || 1;
+  skillVisuals.push({
+    type: "beam", x: startX, y: startY, targetX: player.x, targetY: player.y,
+    age: 0, duration: 0.3, color: "#ffe45c",
+  });
+  skillVisuals.push({
+    type: "ring", x: player.x, y: player.y, targetX: 0, targetY: 0,
+    age: 0, duration: 0.42, color: "#ff5c7c", radius,
+  });
+  let killed = false;
+  enemies.forEach((enemy) => {
+    if (enemy.hp <= 0 || enemy.tornadoInvulnerable) return;
+    if (Math.hypot(enemy.x - player.x, enemy.y - player.y) > radius) return;
+    const before = enemy.hp;
+    enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, stun);
+    hitEnemy(enemy, damage);
+    if (before > 0 && enemy.hp <= 0) killed = true;
+  });
+  if (remoteTarget) queuePvpAttack("basic", nearbyPvpTargets(player.x, player.y, radius));
+  if (killed && (skill.smash_kill_refund || 0) > 0) {
+    bandEnhancedCharges += skill.smash_kill_refund || 1;
+    bandChordSkill = skill;
+    addFloatingText(player.x, player.y - 54, t("skill.band_smash_refund"), "#ffe45c");
+  }
+  playerState.energy = Math.min(playerState.maxEnergy, playerState.energy + 5);
+  showToast(t("float.band_smash"), "warning");
+  onPlayerBasicAttack();
+  updateHud();
+  return true;
+}
+
+/** 乐队少女普攻：≤3 敌挥电吉他扇形，>3 敌改为弹奏范围伤害。 */
+function basicAttackBand(target?: EnemyUnit, remoteTarget?: RemotePlayer): boolean {
+  basicAttackTimer = getBasicAttackCooldown();
+  bandAttackToken += 1;
+  const range = getPlayerAttackRange();
+  const inRange = enemies.filter((enemy) =>
+    enemy.hp > 0 && !enemy.friendlySummon && distanceTo(enemy.x, enemy.y) <= range);
+  const damage = heroCombat.basic_damage + playerState.equipmentAttackBonus;
+  if (remoteTarget && (!target || distanceTo(remoteTarget.x, remoteTarget.y) < distanceTo(target.x, target.y))) {
+    queuePvpAttack("basic", [remoteTarget]);
+    bandRegisterHit();
+    skillVisuals.push({
+      type: "slash", x: player.x, y: player.y, targetX: remoteTarget.x, targetY: remoteTarget.y,
+      age: 0, duration: 0.24, color: heroColors.main, radius: range,
+    });
+    playerState.energy = Math.min(playerState.maxEnergy, playerState.energy + 5);
+    onPlayerBasicAttack();
+    updateHud();
+    return true;
+  }
+  if (!target) return false;
+  const chordMode = inRange.length > (heroPassive.chord_enemy_threshold ?? 3);
+  if (!chordMode) {
+    const aimAngle = Math.atan2(target.y - player.y, target.x - player.x);
+    const halfAngle = (heroPassive.swing_angle_deg ?? 120) * Math.PI / 360;
+    skillVisuals.push({
+      type: "slash", x: player.x, y: player.y, targetX: target.x, targetY: target.y,
+      age: 0, duration: 0.24, color: heroColors.main, radius: range, angle: aimAngle,
+    });
+    inRange.forEach((enemy) => {
+      let diff = Math.atan2(enemy.y - player.y, enemy.x - player.x) - aimAngle;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      if (Math.abs(diff) <= halfAngle) hitEnemy(enemy, damage);
+    });
+    showToast(t("basic.band_swing"));
+  } else {
+    skillVisuals.push({
+      type: "ring", x: player.x, y: player.y, targetX: player.x, targetY: player.y,
+      age: 0, duration: 0.3, color: "#ff8fa3", radius: range,
+    });
+    inRange.forEach((enemy) => hitEnemy(enemy, damage));
+    showToast(t("basic.band_chord_play"), "warning");
+  }
+  playerState.energy = Math.min(playerState.maxEnergy, playerState.energy + 5);
+  onPlayerBasicAttack();
+  updateHud();
+  return true;
+}
+
 /** 每帧推进光暗双生的持续效果；忏悔扩散与感激按 0.5 秒节拍结算。 */
 let ldHalfTick = 0;
 function advanceLdEffects(dt: number): void {
@@ -11838,6 +12425,7 @@ function advanceLdEffects(dt: number): void {
   advanceCandyLures(dt);
   advanceCandyMarshmallows(dt);
   advanceCandyRapidFire(dt);
+  advanceBandEffects(dt);
   advanceLdUltimate(dt);
   ldEffectTimer += dt;
   enemies.forEach((enemy) => {
@@ -12774,8 +13362,10 @@ function castSkill(index: number): void {
   }
 
   playerState.energy -= skill.cost;
+  bandAttackToken += 1;
   triggerSkillMotion(target);
   ldChargeFromSkill(skill);
+  triggerHeroSpeech("skill");
   const cooldown = calculateSkillCooldown(skill);
   skillCooldowns.set(skill.id, cooldown);
   if (techFreeUltimate) {
@@ -12848,6 +13438,12 @@ function castSkill(index: number): void {
     castCandyBomb(skill);
   } else if (skill.action === "candy_lollipop") {
     castCandyLollipop(skill);
+  } else if (skill.action === "band_ult") {
+    castBandUlt(skill);
+  } else if (skill.action === "band_chord") {
+    castBandChord(skill);
+  } else if (skill.action === "band_show") {
+    castBandShow(skill);
   } else if (skill.action === "volt2_empower") {
     empoweredAttack = true;
     empoweredCastId = ++attackSequence;
@@ -13133,7 +13729,14 @@ function triggerSkillMotion(target?: { x: number; y: number }): void {
     : Math.atan2(facing.y, facing.x);
 }
 
+/** 普攻成功后冒一句英雄台词；各英雄分支统一由这里兜住。 */
 function basicAttack(): boolean {
+  const attacked = performBasicAttack();
+  if (attacked) triggerHeroSpeech("attack");
+  return attacked;
+}
+
+function performBasicAttack(): boolean {
   if (runEnded || skillIsPaused()) return false;
   if (basicAttackTimer > 0) return false;
   if (playerActionsLocked()) {
@@ -13150,6 +13753,17 @@ function basicAttack(): boolean {
   if (grappleBlocksBasicAttack()) {
     showToast(t("basic.grapple_rooftop_blocked"), "warning");
     return false;
+  }
+  // 乐队少女：雷霆和弦强化普攻优先——前空翻跃至敌人位置砸地
+  if (heroPassive.id === "band_rock_roll" && bandEnhancedCharges > 0 && bandChordSkill) {
+    const dashRange = bandChordSkill.dash_range || 460;
+    const dashTarget = nearestEnemy(dashRange);
+    const dashRemote = nearestRemoteAt(player.x, player.y, dashRange);
+    if (!dashTarget && !dashRemote) {
+      showToast(t("basic.out_of_range", { range: dashRange }), "warning");
+      return false;
+    }
+    return basicAttackBandEnhanced(dashTarget, dashRemote);
   }
   const range = getPlayerAttackRange();
   const target = nearestEnemy(range);
@@ -13174,6 +13788,9 @@ function basicAttack(): boolean {
       return false;
     }
     return basicAttackStar(target);
+  }
+  if (heroPassive.id === "band_rock_roll") {
+    return basicAttackBand(target, remoteTarget);
   }
   if (remoteTarget && (!target || distanceTo(remoteTarget.x, remoteTarget.y) < distanceTo(target.x, target.y))) {
     if (heroPassive.id === "bball_magazine") {
@@ -13511,6 +14128,7 @@ function updateCombat(dt: number): void {
     if (afterimage.age >= afterimage.duration) afterimage = undefined;
   }
   advanceFinisher(dt);
+  updateHeroSpeechIdle(dt);
   advanceHologramDash(dt);
   advanceHologramVolley(dt);
   advanceDjPulses(dt);
@@ -14411,6 +15029,207 @@ function drawPlayer(): void {
   context.restore();
 }
 
+/* ---------- 英雄台词气泡：按角色风格在交互时逐字输出 ---------- */
+type HeroSpeechKind = "idle" | "attack" | "skill" | "kill" | "death";
+const HERO_SPEECH_KINDS: HeroSpeechKind[] = ["idle", "attack", "skill", "kill", "death"];
+const HERO_SPEECH_CHAR_INTERVAL = 0.055;
+const HERO_SPEECH_HOLD = 2.2;
+const HERO_SPEECH_FADE = 0.35;
+const HERO_SPEECH_COOLDOWN: Record<HeroSpeechKind, number> = {
+  idle: 3, attack: 7, skill: 4.5, kill: 9, death: 0,
+};
+const HERO_SPEECH_PRIORITY: Record<HeroSpeechKind, number> = {
+  idle: 0, attack: 1, kill: 2, skill: 3, death: 4,
+};
+const heroSpeechLines: Record<HeroSpeechKind, string[]> = {
+  idle: [], attack: [], skill: [], kill: [], death: [],
+};
+HERO_SPEECH_KINDS.forEach((kind) => {
+  const lines = locale.hero_lines?.[config.heroId]?.[kind];
+  heroSpeechLines[kind] = Array.isArray(lines) ? lines : [];
+});
+const heroSpeechState = {
+  text: "",
+  chars: [] as string[],
+  revealed: 0,
+  charTimer: 0,
+  holdTimer: 0,
+  fadeTimer: 0,
+  kind: "" as HeroSpeechKind | "",
+  cooldown: 1.2,
+  idleTimer: 0,
+  lastActionTimer: 0,
+  cursor: { idle: 0, attack: 0, skill: 0, kill: 0, death: 0 } as Record<HeroSpeechKind, number>,
+  deathText: "",
+  deathChars: [] as string[],
+  deathRevealed: 0,
+  deathTimer: 0,
+};
+const deathQuoteEl = document.getElementById("run-death-quote") as HTMLElement | null;
+if (deathQuoteEl) deathQuoteEl.style.setProperty("--hero-main", heroColors.main);
+
+/** 气泡是否仍在「打字或停留」阶段：此期间高优先级台词不会打断它。 */
+function heroSpeechVisible(): boolean {
+  return !!heroSpeechState.text && (
+    heroSpeechState.revealed < heroSpeechState.chars.length ||
+    heroSpeechState.holdTimer < HERO_SPEECH_HOLD
+  );
+}
+
+function triggerHeroSpeech(kind: HeroSpeechKind): boolean {
+  if (runEnded || heroSpeechVisible() || heroSpeechState.cooldown > 0) return false;
+  if (heroSpeechState.kind && HERO_SPEECH_PRIORITY[kind] <= HERO_SPEECH_PRIORITY[heroSpeechState.kind]) return false;
+  const lines = heroSpeechLines[kind];
+  if (!lines.length) return false;
+  const text = lines[heroSpeechState.cursor[kind] % lines.length];
+  heroSpeechState.cursor[kind] += 1;
+  heroSpeechState.text = text;
+  heroSpeechState.chars = Array.from(text);
+  heroSpeechState.revealed = 0;
+  heroSpeechState.charTimer = 0;
+  heroSpeechState.holdTimer = 0;
+  heroSpeechState.fadeTimer = 0;
+  heroSpeechState.kind = kind;
+  heroSpeechState.cooldown = HERO_SPEECH_COOLDOWN[kind];
+  heroSpeechState.lastActionTimer = 0;
+  heroSpeechState.idleTimer = 0;
+  return true;
+}
+
+/** 待机时隔一段时间自言自语；刚打完仗时不抢话。 */
+function updateHeroSpeechIdle(dt: number): void {
+  heroSpeechState.lastActionTimer += dt;
+  heroSpeechState.idleTimer += dt;
+  if (heroSpeechState.kind === "death") return;
+  const idleGap = 11 + (heroSpeechState.cursor.idle % 3) * 2;
+  if (heroSpeechState.idleTimer < idleGap || heroSpeechState.lastActionTimer < 3.5) return;
+  if (triggerHeroSpeech("idle")) heroSpeechState.idleTimer = 0;
+}
+
+/** 推进气泡逐字输出、停留淡出与死亡界面台词打字。 */
+function advanceHeroSpeech(dt: number): void {
+  if (heroSpeechState.cooldown > 0) heroSpeechState.cooldown = Math.max(0, heroSpeechState.cooldown - dt);
+  if (heroSpeechState.text) {
+    if (heroSpeechState.revealed < heroSpeechState.chars.length) {
+      heroSpeechState.charTimer += dt;
+      while (heroSpeechState.charTimer >= HERO_SPEECH_CHAR_INTERVAL && heroSpeechState.revealed < heroSpeechState.chars.length) {
+        heroSpeechState.charTimer -= HERO_SPEECH_CHAR_INTERVAL;
+        heroSpeechState.revealed += 1;
+      }
+    } else {
+      heroSpeechState.holdTimer += dt;
+      if (heroSpeechState.holdTimer >= HERO_SPEECH_HOLD) {
+        heroSpeechState.fadeTimer += dt;
+        if (heroSpeechState.fadeTimer >= HERO_SPEECH_FADE) {
+          heroSpeechState.text = "";
+          heroSpeechState.chars = [];
+          heroSpeechState.revealed = 0;
+          heroSpeechState.holdTimer = 0;
+          heroSpeechState.fadeTimer = 0;
+          heroSpeechState.kind = "";
+        }
+      }
+    }
+  }
+  if (heroSpeechState.deathText && deathQuoteEl) {
+    if (heroSpeechState.deathRevealed < heroSpeechState.deathChars.length) {
+      heroSpeechState.deathTimer += dt;
+      while (heroSpeechState.deathTimer >= HERO_SPEECH_CHAR_INTERVAL && heroSpeechState.deathRevealed < heroSpeechState.deathChars.length) {
+        heroSpeechState.deathTimer -= HERO_SPEECH_CHAR_INTERVAL;
+        heroSpeechState.deathRevealed += 1;
+      }
+    }
+    const shown = heroSpeechState.deathChars.slice(0, heroSpeechState.deathRevealed).join("");
+    const cursor = heroSpeechState.deathRevealed < heroSpeechState.deathChars.length ? "▍" : "";
+    deathQuoteEl.textContent = shown + cursor;
+  }
+}
+
+/** 阵亡/失败结算时在死亡界面逐字显示该英雄的专属台词。 */
+function startHeroDeathQuote(): void {
+  const lines = heroSpeechLines.death;
+  if (!lines.length || !deathQuoteEl) return;
+  const text = lines[heroSpeechState.cursor.death % lines.length];
+  heroSpeechState.cursor.death += 1;
+  heroSpeechState.deathText = text;
+  heroSpeechState.deathChars = Array.from(text);
+  heroSpeechState.deathRevealed = 0;
+  heroSpeechState.deathTimer = 0;
+  heroSpeechState.text = "";
+  heroSpeechState.kind = "death";
+  deathQuoteEl.textContent = "";
+  deathQuoteEl.hidden = false;
+  deathQuoteEl.style.setProperty("--hero-main", heroColors.main);
+}
+
+function drawHeroSpeechBubble(): void {
+  if (runEnded || !heroSpeechState.text) return;
+  const shown = heroSpeechState.chars.slice(0, heroSpeechState.revealed).join("");
+  if (!shown) return;
+  const alpha = heroSpeechState.fadeTimer > 0
+    ? Math.max(0, 1 - heroSpeechState.fadeTimer / HERO_SPEECH_FADE)
+    : 1;
+  if (alpha <= 0) return;
+  context.save();
+  context.globalAlpha = alpha;
+  context.font = "bold 14px sans-serif";
+  const maxWidth = 250;
+  const rows: string[] = [];
+  let row = "";
+  for (const ch of Array.from(shown)) {
+    if (ch === "\n" || (row && context.measureText(row + ch).width > maxWidth)) {
+      if (row) rows.push(row);
+      row = ch === "\n" ? "" : ch;
+    } else {
+      row += ch;
+    }
+    if (rows.length >= 2) break;
+  }
+  if (rows.length < 2 && row) rows.push(row);
+  const textWidth = rows.reduce((width, line) => Math.max(width, context.measureText(line).width), 0);
+  const boxW = Math.min(maxWidth + 20, Math.max(76, textWidth + 24));
+  const boxH = rows.length * 20 + 14;
+  const left = Math.max(camera.x + 10, Math.min(player.x - boxW / 2, camera.x + window.innerWidth - boxW - 10));
+  const top = Math.max(camera.y + 10, player.y - 66 - boxH);
+  const radius = 12;
+  context.beginPath();
+  context.moveTo(left + radius, top);
+  context.lineTo(left + boxW - radius, top);
+  context.quadraticCurveTo(left + boxW, top, left + boxW, top + radius);
+  context.lineTo(left + boxW, top + boxH - radius);
+  context.quadraticCurveTo(left + boxW, top + boxH, left + boxW - radius, top + boxH);
+  context.lineTo(left + radius, top + boxH);
+  context.quadraticCurveTo(left, top + boxH, left, top + boxH - radius);
+  context.lineTo(left, top + radius);
+  context.quadraticCurveTo(left, top, left + radius, top);
+  context.closePath();
+  context.fillStyle = "#10131ee8";
+  context.fill();
+  context.strokeStyle = heroColors.main;
+  context.lineWidth = 2;
+  context.shadowColor = heroColors.main;
+  context.shadowBlur = 10;
+  context.stroke();
+  context.shadowBlur = 0;
+  if (player.x >= left + 12 && player.x <= left + boxW - 12 && top + boxH + 10 < player.y) {
+    context.beginPath();
+    context.moveTo(player.x - 7, top + boxH - 1);
+    context.lineTo(player.x + 7, top + boxH - 1);
+    context.lineTo(player.x, top + boxH + 9);
+    context.closePath();
+    context.fillStyle = "#10131ee8";
+    context.fill();
+    context.stroke();
+  }
+  context.fillStyle = "#f8fafc";
+  context.textAlign = "left";
+  context.textBaseline = "middle";
+  rows.forEach((line, index) => {
+    context.fillText(line, left + 12, top + 17 + index * 20);
+  });
+  context.restore();
+}
+
 function drawPassiveProgress(): void {
   const meter = getPassiveMeter();
   const progress = Math.max(0, Math.min(1, meter.progress));
@@ -14520,6 +15339,42 @@ function getPassiveMeter(): { value: string; progress: number; color: string } {
         value: String(passiveState.kills % required),
         progress: (passiveState.kills % required) / required,
         color: "#ff9ecb",
+      };
+    }
+    case "grapple_perch":
+      return {
+        value: String(grappleEnergyStacks),
+        progress: cycleProgress(grappleEnergyStacks),
+        color: "#ff8a3d",
+      };
+    case "blood_reaper_passive":
+      return {
+        value: String(passiveState.kills),
+        progress: cycleProgress(passiveState.kills),
+        color: "#ff526f",
+      };
+    case "absolute_armor": {
+      const maxStacks = Math.max(1, heroPassive.armor_max_stacks || 10);
+      return {
+        value: String(armorCharges),
+        progress: Math.min(1, armorCharges / maxStacks),
+        color: "#8bdcff",
+      };
+    }
+    case "ld_duality_charge": {
+      const maxTotal = Math.max(1, ldChargeMax * 2);
+      return {
+        value: `${ldLightCharge}/${ldDarkCharge}`,
+        progress: Math.min(1, (ldLightCharge + ldDarkCharge) / maxTotal),
+        color: ldLightCharge > 0 ? "#ffe9a8" : (ldDarkCharge > 0 ? "#b388ff" : "#b9b6ff"),
+      };
+    }
+    case "band_rock_roll": {
+      const maxStacks = Math.max(1, heroPassive.max_stacks || 100);
+      return {
+        value: String(bandStacks),
+        progress: Math.min(1, bandStacks / maxStacks),
+        color: bandStacks >= maxStacks ? "#ffe066" : "#ff5c93",
       };
     }
     default:
@@ -14824,6 +15679,7 @@ function drawFrame(timestamp: number): void {
     }
     const movementSpeed =
       player.speed *
+      bandMoveSpeedMultiplier() *
       adrenalineMoveSpeedMultiplier() *
       terrainMovementMultiplier(player.x, player.y) *
       dualToneSpeedMultiplier() *
@@ -14847,6 +15703,7 @@ function drawFrame(timestamp: number): void {
     resetPlayerMotion();
   }
 
+  advanceHeroSpeech(dt);
   updateCamera(dt);
   context.clearRect(0, 0, window.innerWidth, window.innerHeight);
   context.save();
@@ -14856,6 +15713,7 @@ function drawFrame(timestamp: number): void {
   drawStarFields();
   drawSkillVisuals();
   drawPlayer();
+  drawHeroSpeechBubble();
   drawRemotePlayers();
   context.restore();
   drawMinimap();
@@ -15068,6 +15926,7 @@ if (battleAudio && typeof battleAudio.playBgm === "function") {
 if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HOOK__) {
   (window as unknown as { __grappleTest?: unknown }).__grappleTest = {
     step(dt: number): void {
+      advanceHeroSpeech(dt);
       updateCombat(dt);
     },
     movePlayer(dx: number, dy: number): void {
@@ -15354,6 +16213,13 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
     setPlayerHpDirect(value: number): void { playerState.hp = value; },
     getEnemyCount(): number { return enemies.length; },
     getArmorCharges(): number { return armorCharges; },
+    setArmorCharges(value: number): void { armorCharges = Math.max(0, Math.floor(value)); },
+    getGrappleEnergyStacks(): number { return grappleEnergyStacks; },
+    setGrappleEnergyStacks(value: number): void {
+      grappleEnergyStacks = Math.max(0, Math.floor(value));
+      grapplePassiveState.stacks = grappleEnergyStacks;
+      grapplePassiveState.stackTimer = 0;
+    },
     getLifestealSuppression(): number { return lifestealSuppressionTimer; },
     getBloodMoonRemaining(): number { return bloodMoonField?.remaining || 0; },
     getBloodMoonHits(index = 0): number {
@@ -15393,6 +16259,41 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
       list.forEach((item) => obstacles.push({ ...item } as Obstacle));
     },
     isPlayerColliding(): boolean { return collides(player.x, player.y); },
+    /* ---------- 地图事件 ---------- */
+    setWave(value: number): void { wave = value; },
+    getWave(): number { return wave; },
+    setWaveState(state: "starting" | "active" | "upgrade"): void { waveState = state; },
+    getWaveState(): string { return waveState; },
+    startMapEvent(): void { triggerMapEvent(); },
+    getEventVolleyCount(): number { return eventVolleyQueue.length; },
+    getEventVolleyActive(): boolean { return eventVolleyActive; },
+    getTrafficSpawnedCount(): number { return eventTrafficSpawned; },
+    getEventIntensity(): number { return eventIntensity(); },
+    getEventBaseInterval(): number { return eventBaseInterval(); },
+    getEventWarningDuration(): number { return eventWarningDuration(); },
+    getEventVolleyGap(): number { return eventVolleyGap(); },
+    getRoadCount(): number { return roads.length; },
+    getTrafficCars(): { x: number; y: number; vx: number; vy: number; width: number; height: number; surge: boolean }[] {
+      return trafficCars.map((car) => ({
+        x: car.x, y: car.y, vx: car.vx, vy: car.vy,
+        width: car.width, height: car.height, surge: !!car.surge,
+      }));
+    },
+    getHarpFields(): { radius: number; damage: number; duration: number; age: number }[] {
+      return harpFields.map((harp) => ({
+        radius: harp.radius, damage: harp.damage, duration: harp.duration, age: harp.age,
+      }));
+    },
+    getGymRusherCount(): number { return gymRushers.length; },
+    getAirportFlightsTarget(): number { return airportFlightsTarget; },
+    scheduleAirportForWave(): void { scheduleAirportFlightsForWave(); },
+    getValleyTornadoCount(): number { return valleyTornadoes.length; },
+    syncValleyTornadoes(): void { syncValleyTornadoesForWave(); },
+    getSchoolClassTimer(): number { return schoolClassTimer; },
+    setSchoolClassTimer(value: number): void { schoolClassTimer = value; },
+    getSchoolClassDuration(): number { return schoolClassDuration; },
+    getRandomEventTimer(): number { return randomEventTimer; },
+    setRandomEventTimer(value: number): void { randomEventTimer = value; },
     /* ---------- 糖果女孩 ---------- */
     getPassiveKills(): number { return passiveState.kills; },
     setPassiveKills(value: number): void { passiveState.kills = value; },
@@ -15449,6 +16350,58 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
         marshmallow: candyMarshmallowCard,
         rapid: candyRapidFire,
       };
+    },
+    /* ---------- 乐队少女 ---------- */
+    getBandStacks(): number { return bandStacks; },
+    setBandStacks(value: number): void {
+      bandStacks = Math.max(0, Math.floor(value));
+      bandLastHitTimer = 0;
+      bandDecayAccum = 0;
+    },
+    getBandEffectiveStacks(): number { return bandEffectiveStacks(); },
+    getBandAttackSpeedMultiplier(): number { return bandAttackSpeedMultiplier(); },
+    getBandMoveSpeedMultiplier(): number { return bandMoveSpeedMultiplier(); },
+    getBandDamageMultiplier(): number { return bandDamageMultiplier(); },
+    getBandLockRemaining(): number { return bandLockTimer; },
+    getBandEnhancedCharges(): number { return bandEnhancedCharges; },
+    getBandUltRemaining(): number { return bandUltRemaining; },
+    getBandMembers(): Array<{ role: BandMember["role"]; x: number; y: number; timer: number }> {
+      return bandMembers.map((member) => ({ role: member.role, x: member.x, y: member.y, timer: member.timer }));
+    },
+    /** 读取玩家头顶被动进度条当前显示的数值、进度与颜色。 */
+    getPassiveMeter(): { value: string; progress: number; color: string } { return getPassiveMeter(); },
+    /* ---------- 英雄说话气泡 ---------- */
+    getHeroSpeech(): {
+      text: string; shown: string; revealed: number; total: number;
+      kind: HeroSpeechKind | ""; cooldown: number;
+      deathText: string; deathShown: string; deathRevealed: number; deathTotal: number;
+    } {
+      return {
+        text: heroSpeechState.text,
+        shown: heroSpeechState.chars.slice(0, heroSpeechState.revealed).join(""),
+        revealed: heroSpeechState.revealed,
+        total: heroSpeechState.chars.length,
+        kind: heroSpeechState.kind,
+        cooldown: heroSpeechState.cooldown,
+        deathText: heroSpeechState.deathText,
+        deathShown: deathQuoteEl?.textContent || "",
+        deathRevealed: heroSpeechState.deathRevealed,
+        deathTotal: heroSpeechState.deathChars.length,
+      };
+    },
+    triggerHeroSpeech(kind: HeroSpeechKind): boolean { return triggerHeroSpeech(kind); },
+    updateHeroSpeechIdle(dt: number): void { updateHeroSpeechIdle(dt); },
+    advanceHeroSpeech(dt: number): void { advanceHeroSpeech(dt); },
+    drawHeroSpeechBubble(): void { drawHeroSpeechBubble(); },
+    startHeroDeathQuote(): void { startHeroDeathQuote(); },
+    clearHeroSpeech(): void {
+      heroSpeechState.text = "";
+      heroSpeechState.chars = [];
+      heroSpeechState.revealed = 0;
+      heroSpeechState.holdTimer = 0;
+      heroSpeechState.fadeTimer = 0;
+      heroSpeechState.cooldown = 0;
+      heroSpeechState.kind = "";
     },
     /** 读取技能当前数值（升阶 patch 之后的真实值）。 */
     getSkillValue(skillId: string, key: string): number {
@@ -15592,6 +16545,17 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
       candyBombSurprise = false;
       candySuperLollipop = false;
       candyMarshmallowCard = false;
+      bandStacks = 0;
+      bandLastHitTimer = 0;
+      bandDecayAccum = 0;
+      bandLockTimer = 0;
+      bandShowSpeedBonus = 0;
+      bandAttackToken = 0;
+      bandStackedToken = -1;
+      bandEnhancedCharges = 0;
+      bandChordSkill = undefined;
+      bandMembers = [];
+      bandUltRemaining = 0;
       passiveState.kills = 0;
       passiveState.frenzyKills = 0;
       passiveState.minionKills = 0;
@@ -15612,6 +16576,18 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
       player.invulnerable = false;
       invulnerableTimer = 0;
       playerState.energy = playerState.maxEnergy;
+      eventVolleyQueue.length = 0;
+      eventVolleyActive = false;
+      eventTrafficSpawned = 0;
+      randomEventWarning = 0;
+      randomEventTimer = 24 + Math.random() * 10;
+      trafficCars.length = 0;
+      harpFields.length = 0;
+      gymRushers.length = 0;
+      airportPlanes.length = 0;
+      airportFlightsTarget = 0;
+      yearEndDinner = undefined;
+      schoolClassDuration = 0;
     },
   };
 }
