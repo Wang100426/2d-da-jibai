@@ -2193,9 +2193,10 @@ let candyMarshmallowCard = false;
 let bandStacks = 0;
 let bandLastHitTimer = 0;
 let bandDecayAccum = 0;
-/** 热烈弹唱：锁定层数并加移速的剩余时长。 */
+/** 热烈弹唱：锁定层数并加移速的剩余时长，以及施放前的层数快照。 */
 let bandLockTimer = 0;
 let bandShowSpeedBonus = 0;
+let bandShowPriorStacks = 0;
 /** 每次攻击动作的唯一编号，保证一次攻击的多目标命中只叠 1 层。 */
 let bandAttackToken = 0;
 let bandStackedToken = -1;
@@ -11245,6 +11246,8 @@ function castBandChord(skill) {
 }
 function castBandShow(skill) {
     const maxStacks = heroPassive.max_stacks || 100;
+    if (bandLockTimer <= 0)
+        bandShowPriorStacks = bandStacks;
     bandStacks = maxStacks + (skill.bonus_stacks || 0);
     bandLockTimer = skill.duration || 6;
     bandShowSpeedBonus = skill.move_speed_bonus || 0.5;
@@ -11387,9 +11390,12 @@ function advanceBandEffects(dt) {
     if (bandLockTimer > 0) {
         bandLockTimer = Math.max(0, bandLockTimer - dt);
         if (bandLockTimer === 0) {
+            bandStacks = bandShowPriorStacks;
+            bandShowPriorStacks = 0;
             bandShowSpeedBonus = 0;
             bandLastHitTimer = 0;
             bandDecayAccum = 0;
+            updateHud();
         }
     }
     else if (bandStacks > 0) {
@@ -15697,6 +15703,7 @@ if (window.__GRAPPLE_TEST_HOOK__) {
             bandDecayAccum = 0;
             bandLockTimer = 0;
             bandShowSpeedBonus = 0;
+            bandShowPriorStacks = 0;
             bandAttackToken = 0;
             bandStackedToken = -1;
             bandEnhancedCharges = 0;

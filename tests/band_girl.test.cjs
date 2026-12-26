@@ -400,6 +400,35 @@ function runTests() {
   check("乐队·3 阶 热烈弹唱叠至 200 层", api.getBandStacks() === 200, api.getBandStacks());
 }
 
+/* ==================== 二技能结束恢复施放前层数（回归） ==================== */
+{
+  const { api, step } = makeApi();
+  api.resetAll();
+  api.setPlayerEnergy(999);
+  api.setPlayerPosition(600, 600);
+  api.spawnEnemy(700, 600, 100000);
+  api.setBandStacks(23);
+  api.castSkill(2);
+  check("乐队·热烈弹唱施放时叠满 100 层", api.getBandStacks() === 100, api.getBandStacks());
+  step(6.1);
+  check("乐队·热烈弹唱结束后恢复施放前 23 层", api.getBandStacks() === 23, api.getBandStacks());
+  for (let i = 0; i < 5; i += 1) {
+    step(0.4);
+    api.basicAttack();
+  }
+  check("乐队·结束后持续命中从 23 递增而非焊死 100", api.getBandStacks() === 28, api.getBandStacks());
+
+  api.setPlayerMaxHp(99999);
+  api.setBandStacks(17);
+  api.applySkillTier("band-show", 3);
+  api.clearSkillCooldown("band-show");
+  api.setPlayerEnergy(999);
+  api.castSkill(2);
+  check("乐队·3 阶热烈弹唱叠至 200 层", api.getBandStacks() === 200, api.getBandStacks());
+  step(10.1);
+  check("乐队·3 阶结束后同样恢复施放前 17 层", api.getBandStacks() === 17, api.getBandStacks());
+}
+
 /* ==================== 大招【乐队集合】 ==================== */
 {
   const { api, step } = makeApi();

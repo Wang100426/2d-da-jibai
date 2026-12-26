@@ -1,5 +1,19 @@
 # 更新日志 / Updates
 
+## 3.2.0-go-patch01
+
+### 中文
+
+- **乐队少女二技能层数修复**：「热烈弹唱」结束后会把被动层数还原为施放前的数值，不再因为持续命中卡死在 100 层；锁定期间重复施放不会覆盖原始快照，衰减与后续叠层恢复正常。本版以 diff patch 形式发布，可直接对 3.2.0-go 打补丁。
+
+### English
+
+- **Band Girl "Blazing Encore" stack fix:** when the skill ends, passive stacks now restore to their pre-cast value instead of staying stuck at 100 while you keep landing hits. Re-casting during the lock no longer overwrites the original snapshot, so decay and stack growth work normally again. Shipped as a diff patch against 3.2.0-go.
+
+### 日本語
+
+- **バンドガール「熱烈弾唱」の層数修正**：スキル終了時にパッシブ層数が発動前の値へ戻るようになり、命中を続けても 100 層で固定されなくなりました。ロック中の再発動でスナップショットが上書きされないため、減衰と層の増減が正常に機能します。本版は 3.2.0-go 向けの diff パッチとして公開します。
+
 ## 3.2.0-go
 
 ### 中文
