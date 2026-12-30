@@ -8,7 +8,8 @@ function requireSelectionElement(id) {
 const heroes = window.HERO_SELECTION || [];
 if (!heroes.length)
     throw new Error("Hero selection data was not provided by the Flask page.");
-const gameMode = window.GAME_MODE === "duel" ? "duel" : "rogue";
+const rawGameMode = window.GAME_MODE;
+const gameMode = rawGameMode === "duel" || rawGameMode === "training" ? rawGameMode : "rogue";
 const tierLabels = window.SELECT_TIER_LABELS || {};
 const choices = [...document.querySelectorAll("[data-hero-id]")];
 const portrait = requireSelectionElement("detail-portrait");
@@ -29,6 +30,8 @@ const indexLabel = requireSelectionElement("detail-index");
 const selectedName = requireSelectionElement("selected-name");
 const enterBattle = requireSelectionElement("enter-battle");
 const enterShop = requireSelectionElement("enter-shop");
+const entryFade = document.getElementById("select-entry-fade");
+let enteringBattle = false;
 const lockedBanner = requireSelectionElement("detail-locked");
 const lockedPrice = requireSelectionElement("detail-locked-price");
 const voiceButton = requireSelectionElement("voice-play");
@@ -229,8 +232,8 @@ function updateEnterUrl(heroId) {
     if (!hero || !enterBattle)
         return;
     const parts = [`hero=${encodeURIComponent(hero.id)}`];
-    if (gameMode === "duel")
-        parts.push("mode=duel");
+    if (gameMode === "duel" || gameMode === "training")
+        parts.push(`mode=${gameMode}`);
     if (selectedFinisher)
         parts.push(`finisher=${encodeURIComponent(selectedFinisher)}`);
     enterBattle.href = `/battle?${parts.join("&")}`;
@@ -274,7 +277,7 @@ function selectHero(heroId, autoPlayVoice = false) {
     selectedName.textContent = hero.name;
     updateEnterUrl(hero.id);
     // 未解锁的英雄：详情照常能看，但入场按钮换成「前往商店」。
-    const locked = hero.locked === true;
+    const locked = hero.locked === true && gameMode !== "training";
     lockedBanner.hidden = !locked;
     lockedPrice.textContent = String(hero.price);
     enterBattle.hidden = locked;
@@ -325,6 +328,18 @@ voiceButton.addEventListener("click", () => {
     const hero = heroes.find((item) => item.id === activeHeroId);
     if (hero)
         toggleVoice(hero);
+});
+enterBattle.addEventListener("click", (event) => {
+    if (enteringBattle || enterBattle.hidden)
+        return;
+    event.preventDefault();
+    enteringBattle = true;
+    enterBattle.classList.add("select-enter-leave");
+    gameAudio?.play("/static/audio-enter-clear-combo.mp3");
+    window.setTimeout(() => entryFade?.classList.add("active"), 170);
+    window.setTimeout(() => {
+        window.location.assign(enterBattle.href);
+    }, 620);
 });
 // 页面切到后台时停掉，别在别的标签页里继续放
 document.addEventListener("visibilitychange", () => {

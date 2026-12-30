@@ -28,6 +28,9 @@ function near(actual, expected, tolerance = 1) {
 
 const LOCALE = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "locale", "zh.json"), "utf8"));
 const APP_CODE = fs.readFileSync(path.join(__dirname, "..", "static", "app.js"), "utf8");
+const MAP_SOURCE = fs.readFileSync(path.join(__dirname, "..", "frontend", "map.ts"), "utf8").replace(/\r\n/g, "\n");
+const EN_LOCALE = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "locale", "en.json"), "utf8"));
+const JA_LOCALE = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "locale", "ja.json"), "utf8"));
 
 /* ---------- 最小 DOM stub ---------- */
 class El {
@@ -94,6 +97,7 @@ const ELEMENT_IDS = [
   "pickup-key", "pickup-label", "pickup-prompt", "retry-run", "run-level", "run-over-overlay", "run-over-title", "run-over-description", "run-death-description", "run-over-home", "shield-bar",
   "skill-exp-bar", "skill-exp-label", "skill-upgrade-choices", "skill-upgrade-overlay",
   "skill-upgrade-subtitle", "skill-upgrade-title", "touch-mode-toggle", "upgrade-choices",
+  "upgrade-detail", "skill-upgrade-detail", "duel-upgrade-detail",
   "upgrade-overlay", "wave-subtitle", "wave-title",
 ];
 
@@ -195,6 +199,29 @@ function makeApi(mapTheme) {
     for (let elapsed = 0; elapsed < seconds; elapsed += dt) step(dt);
   }
   return { api, step, advance };
+}
+
+/* ==================== 场地死亡原因三语与伤害路径 ==================== */
+{
+  const deathKeys = ["RUN_DEATH_GYM_RUSHER", "RUN_DEATH_PLANE"];
+  for (const key of deathKeys) {
+    check(`死因·${key} 三语齐全`, Boolean(LOCALE.ui[key] && EN_LOCALE.ui[key] && JA_LOCALE.ui[key]),
+      JSON.stringify([LOCALE.ui[key], EN_LOCALE.ui[key], JA_LOCALE.ui[key]]));
+  }
+  check("死因·健身房壮汉伤害传入专属死因",
+    MAP_SOURCE.includes("applyEventDamage(victim, damage, locale.ui.RUN_DEATH_GYM_RUSHER)"));
+  check("死因·飞机伤害传入专属死因",
+    MAP_SOURCE.includes("applyEventDamage(target, damage, locale.ui.RUN_DEATH_PLANE)"));
+  check("死因·通用事件伤害支持专属死因",
+    MAP_SOURCE.includes("function applyEventDamage(target: CombatTarget, damage: number, deathCause?: string)") &&
+    MAP_SOURCE.includes("if (target.player) return applyPlayerDamage(damage, undefined, deathCause)"));
+  check("强化·每次打开普通强化面板先解锁并清除旧动画",
+    /function showWaveUpgrade\(\): void \{\s*resetUpgradeChoices\(upgradeChoices\);/.test(MAP_SOURCE) &&
+    MAP_SOURCE.includes("item.disabled = false;") &&
+    MAP_SOURCE.includes('container.classList.remove("upgrade-choice-locked", "has-selection");') &&
+    MAP_SOURCE.includes('item.classList.remove("upgrade-choice-selected", "upgrade-choice-rejected", "is-selected");'));
+  check("强化·Duel 面板每次打开先重置卡片状态",
+    /function showDuelUpgrade\(\): void \{\s*if \(duelUpgradeChoices\) resetUpgradeChoices\(duelUpgradeChoices\);/.test(MAP_SOURCE));
 }
 
 /* ==================== 波次强度通用曲线 ==================== */

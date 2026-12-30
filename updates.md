@@ -1,5 +1,31 @@
 # 更新日志 / Updates
 
+## 3.2.0-bdn
+
+### 中文
+
+- **训练场**：主页客厅桌面新增入口，可用任意英雄进入独立训练战场。支持自由摆放 AI 怪物与木桩、开关 AI 行为、木桩累计统计伤害；训练场可直接展开全部可用强化（含英雄专属卡），支持自杀测试与无限冷却开关，不结算金币。
+- **升级 / 装备窗口重做**：普通强化、人机强化与技能等级升级统一为居中窗口「左侧一列三选一（三张等分窗口主体高度）+ 右侧大框」。先点选预览变化（仅受影响项绿色高亮并显示「当前 → 升级后」，专属卡额外展示技能提升与具体数值，技能升级常显伤害 / 范围 / 冷却及升阶描述变化），再点同一项才确认生效并播放放大淡化动画与音效。
+- **强化与入场演出**：选中强化后锁定另外两张卡、选中放大高亮、其余缩小淡化并播放音效；点击进入按钮后按钮向右快速移出，播放音效并黑屏淡入过渡。两段音效统一走全局音量与静音设置。
+- **等级升级动画与触屏技能按钮**：技能等级升级接入同样的选中锁定、放大淡化与音效；触屏圆形技能按钮改为显示技能名称，就绪时外圈星光环绕，冷却时切换为外圈红色进度环与中心红色倒计时（普攻同步支持）。
+- **地图事件文案与手感**：三语地图随机事件介绍与实际波次机制对齐；古风小镇年夜饭拾取改为 F 键，避免误触技能；场地死亡原因具体化，健身房壮汉显示「被肌肉男一拳干飞了」、飞机显示「被飞机撞飞了」，列车、车辆、龙卷风保留各自专属死因。
+
+### English
+
+- **Training Ground:** A new desk entry in the home living room opens a dedicated practice battlefield with any hero. Place AI enemies and damage dummies freely, toggle AI behavior, track cumulative dummy damage, browse every available upgrade (including hero exclusives), test self-defeat, and toggle infinite cooldowns — no gold is awarded.
+- **Upgrade / Equipment Workbench Rebuilt:** Roguelike upgrades, duel upgrades, and skill level-ups now share one centered window: three equal-height options stacked on the left and a full detail panel on the right. Click once to select and preview (only changed stats glow green with "Current → Upgraded"; exclusive cards show skill boosts and concrete numbers; skill level-ups show damage / radius / cooldown and tier description changes), then click the same option again to confirm with the zoom-and-fade animation and sound.
+- **Upgrade & Entry Effects:** Picking an upgrade locks the other two cards, enlarges and highlights the choice, shrinks and fades the rest, and plays a bonus sound. Clicking Enter slides the button quickly off to the right, plays a clear-combo sound, and fades to black before loading the battle. Both sounds respect global volume and mute.
+- **Level-Up Animation & Touch Skill Buttons:** Skill level-ups use the same lock / zoom-fade / sound treatment. Touch-mode circular buttons now show skill names instead of letters, with a starlight ring while ready and a red progress arc plus red countdown while cooling (basic attack included).
+- **Map Event Copy & Controls:** Trilingual map event descriptions now match the actual wave mechanics; the Ancient Town year-end dinner pickup moves to F so it no longer conflicts with skills; field deaths now show specific causes such as "knocked flying by a muscle man" and "struck by a plane", alongside existing train, car, and tornado causes.
+
+### 日本語
+
+- **トレーニング場**：ホームのリビング卓上に新規入口を追加。任意のヒーローで専用練習場へ入り、AI モンスターとダミーの自由配置、AI 挙動のオンオフ、ダミー累計ダメージ計測が可能です。全強化（ヒーロー専用カード含む）を展開でき、自滅テストとクールダウン無限スイッチにも対応し、ゴールドは加算されません。
+- **強化／装備ウィンドウを全面改修**：通常強化・対戦強化・スキルレベルアップを中央配置の共通画面に統一しました。左側に高さを三等分した選択肢 3 枚、右側に詳細大枠を配置します。1 回目のクリックで選択とプレビュー（変化した項目だけ緑色で「現在 → 強化後」、専用カードはスキル強化と数値、スキル強化はダメージ／範囲／クールダウンと階級説明の変化を表示）、同じ項目をもう一度クリックして確定し、拡大フェード演出と効果音が再生されます。
+- **強化・入場演出**：強化確定時は他の 2 枚をロックし、選択肢を拡大強調して残りを縮小フェードさせ、効果音を再生します。入場ボタンを押すとボタンが右へ高速に退場し、効果音とともに全画面が黒へフェードして戦闘へ移ります。両効果音は共通音量・ミュート設定に連動します。
+- **レベルアップ演出とタッチ操作ボタン**：スキルレベルアップにも同じ選択ロック・拡大フェード・効果音を適用しました。タッチモードの円形ボタンは文字ではなくスキル名を表示し、待機時は外側に星光、クールダウン中は赤い進捗リングと中央の赤い残り秒数へ切り替わります（通常攻撃も同様）。
+- **マップイベント文言と操作**：三語のマップランダムイベント説明を実際の波次挙動に合わせて更新しました。古風な町の年夜飯は誤操作を避けるため F キーへ変更。場内死因も具体化し、ジムの筋肉男なら「筋肉男に一発で吹き飛ばされた」、飛行機なら「飛行機に突っ込まれて吹き飛ばされた」と表示され、列車・車・竜巻の専用死因はそのまま維持します。
+
 ## 3.2.0-go-patch01
 
 ### 中文

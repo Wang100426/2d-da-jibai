@@ -2014,9 +2014,15 @@ def api_story_reset():
     return jsonify({**player_save.reset_story_progress(chapter_id), "ok": True})
 
 
+@app.get("/training")
+def training_page():
+    return redirect(url_for("select_hero", mode="training"))
+
+
 @app.get("/select")
 def select_hero():
-    game_mode = "duel" if request.args.get("mode") == "duel" else "rogue"
+    requested_mode = request.args.get("mode")
+    game_mode = requested_mode if requested_mode in ("duel", "training") else "rogue"
     heroes = localized_heroes(request.args.get("lang", request.cookies.get("lang", "zh")))
     # ?hero= 指定默认展示谁（分享链接、语音试听等场景用），没指定就选第一个解锁的
     requested_id = request.args.get("hero", "").strip()
@@ -3425,11 +3431,12 @@ def battle():
         )
 
     selected_id = request.args.get("hero", "volt")
-    if story_chapter and story_chapter.get("hero"):
+    training_mode = request.args.get("mode") == "training"
+    if story_chapter and story_chapter.get("hero"): 
         # 英雄剧情固定用该英雄；剧情内借用角色，不检查解锁
         selected_id = story_chapter["hero"]
-    elif selected_id not in unlocked_hero_ids():
-        # 未解锁的英雄不允许直接开打，先去商店。
+    elif not training_mode and selected_id not in unlocked_hero_ids():
+        # 未解锁的英雄不允许直接开打，训练场例外：这里就是拿来试英雄的。
         return redirect(url_for("shop"))
     lang = request.args.get("lang", request.cookies.get("lang", "zh"))
     if story_chapter and story_node and story_node.get("type") == "battle":
@@ -3462,7 +3469,7 @@ def battle():
     room_id = request.args.get("room", "").strip().upper()
     player_id = request.args.get("pid", "").strip()
     multiplayer_config = None
-    game_mode = "duel" if request.args.get("mode") == "duel" else "rogue"
+    game_mode = "training" if training_mode else ("duel" if request.args.get("mode") == "duel" else "rogue")
     # 击败技：只认白名单里的 id，非法值当空处理。
     requested_finisher = request.args.get("finisher", "").strip()
     finisher_id = requested_finisher if requested_finisher in FINISHERS else ""
@@ -3477,7 +3484,7 @@ def battle():
     resolved_map = story_script.resolve_battle_map(
         story_battle_config,
         story_battle=is_story_battle,
-        game_mode=game_mode,
+        game_mode=("rogue" if training_mode else game_mode),
         has_room=bool(room_id),
         chooser=secrets.choice,
     )
@@ -3546,6 +3553,7 @@ def battle():
         roster=hero_roster(lang),
         multiplayer=multiplayer_config,
         game_mode=game_mode,
+        training_mode=training_mode,
         defense=base_defense,
         map_theme=map_theme,
         arena=story_arena,

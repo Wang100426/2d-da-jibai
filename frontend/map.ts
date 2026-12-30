@@ -50,6 +50,7 @@ interface MapConfig {
   skills: SkillConfig[];
   locale: LocalePackage;
   duel: boolean;
+  training?: boolean;
   /** 剧情战斗使用 1V1 竞技场：1400×900、无建筑无道路（地图主题仍是 city 配色）。 */
   arena?: boolean;
   defense: number;
@@ -751,13 +752,15 @@ interface EnemyUnit {
   attackTimer: number;
   attack: number;
   speed: number;
-  kind: "grunt" | "runner" | "brute" | "doctor";
+  kind: "grunt" | "runner" | "brute" | "doctor" | "dummy";
   /** 随机刷出的敌人武器型号；召唤物继承玩家型号。 */
   weaponType?: string;
   poisonDamage: number;
   poisonTimer: number;
   effects: Record<string, number>;
   experienceAwarded: boolean;
+  trainingDummy?: boolean;
+  damageTaken?: number;
   tornadoInvulnerable?: boolean;
   tornadoLift?: { remaining: number; x: number; y: number };
   duelBot?: boolean;
@@ -1160,6 +1163,7 @@ const baseSkillNumbers = new Map<string, Record<string, number>>(
 );
 const locale = config.locale;
 const onlineDuel = config.multiplayer?.mode === "duel";
+const trainingMode = config.training === true;
 const duelArena = config.duel || onlineDuel;
 
 /**
@@ -1677,6 +1681,11 @@ let skillExperienceLevel = 1;
 let skillExperienceThreshold = 60;
 let pendingSkillChoices = 0;
 let runEnded = false;
+let trainingDamageTotal = 0;
+let trainingDummySerial = 0;
+let trainingAiEnabled = true;
+let trainingInfiniteCooldown = false;
+let trainingDamageLabel: HTMLElement | null = null;
 let deathEffectStartedAt = 0;
 let duelRound = 1;
 let duelPlayerScore = 0;
@@ -1685,6 +1694,7 @@ let duelRoundActive = true;
 let duelBreakRemaining = 0;
 let duelUpgradePicked = false;
 let duelUpgradeChoicesCurrent: UpgradeChoice[] = [];
+let duelSelectedChoice: UpgradeChoice | null = null;
 let basicAttackTimer = 0;
 /** 触控/鼠标按住普攻键时为 true，与按住空格等价。 */
 let basicAttackHeld = false;
@@ -1697,6 +1707,8 @@ const touchKeys = new Set<Direction>();
 const joystickVector = { x: 0, y: 0 };
 let joystickActive = false;
 const skillCooldowns = new Map<string, number>();
+/** 记录每次冷却的峰值，供触屏模式环形冷却进度条归一化。 */
+const skillCooldownTotals = new Map<string, number>();
 const skillProgress = new Map<string, SkillProgress>(
   config.skills.map((skill) => [skill.id, { tier: 1, minorUpgrades: 0 }]),
 );
@@ -1983,8 +1995,10 @@ const waveTitle = requireElement<HTMLElement>("#wave-title");
 const waveSubtitle = requireElement<HTMLElement>("#wave-subtitle");
 const upgradeOverlay = requireElement<HTMLElement>("#upgrade-overlay");
 const upgradeChoices = requireElement<HTMLDivElement>("#upgrade-choices");
+const upgradeDetail = requireElement<HTMLElement>("#upgrade-detail");
 const skillUpgradeOverlay = requireElement<HTMLElement>("#skill-upgrade-overlay");
 const skillUpgradeChoices = requireElement<HTMLDivElement>("#skill-upgrade-choices");
+const skillUpgradeDetail = requireElement<HTMLElement>("#skill-upgrade-detail");
 const skillUpgradeTitle = requireElement<HTMLElement>("#skill-upgrade-title");
 const skillUpgradeSubtitle = requireElement<HTMLElement>("#skill-upgrade-subtitle");
 const pauseOverlay = document.querySelector<HTMLElement>("#pause-overlay");
@@ -2006,10 +2020,67 @@ const runOverCoins = document.querySelector<HTMLElement>("#run-over-coins");
 const runKillStats = document.querySelector<HTMLElement>("#run-kill-stats");
 const runKillList = document.querySelector<HTMLUListElement>("#run-kill-list");
 const retryRunButton = requireElement<HTMLButtonElement>("#retry-run");
+const trainingAiToggle = document.querySelector<HTMLButtonElement>("#training-ai-toggle");
+const trainingCooldownToggle = document.querySelector<HTMLButtonElement>("#training-cooldown-toggle");
+const trainingDummyAdd = document.querySelector<HTMLButtonElement>("#training-dummy-add");
+const trainingUpgrade = document.querySelector<HTMLButtonElement>("#training-upgrade");
+const trainingSuicide = document.querySelector<HTMLButtonElement>("#training-suicide");
+trainingDamageLabel = document.querySelector<HTMLElement>("#training-damage-label");
+if (trainingMode) {
+  spawnTrainingDummy();
+  const trainingAiAdd = document.querySelector<HTMLButtonElement>("#training-ai-add");
+  trainingAiAdd?.addEventListener("click", () => spawnTrainingAi(player.x + 320, player.y));
+  trainingAiToggle?.addEventListener("click", () => {
+    trainingAiEnabled = !trainingAiEnabled;
+    trainingAiToggle.textContent = trainingAiEnabled ? (locale.ui.TRAINING_AI_ON || "AI：开启") : (locale.ui.TRAINING_AI_OFF || "AI：关闭");
+  });
+  trainingCooldownToggle?.addEventListener("click", () => {
+    trainingInfiniteCooldown = !trainingInfiniteCooldown;
+    trainingCooldownToggle.textContent = trainingInfiniteCooldown
+      ? (locale.ui.TRAINING_COOLDOWN_ON || "无限冷却：开启")
+      : (locale.ui.TRAINING_COOLDOWN_OFF || "无限冷却：关闭");
+    if (trainingInfiniteCooldown) {
+      basicAttackTimer = 0;
+      skillCooldowns.clear();
+      updateHud();
+    }
+  });
+  trainingDummyAdd?.addEventListener("click", () => spawnTrainingDummy(player.x + 180, player.y));
+  trainingUpgrade?.addEventListener("click", () => {
+    const choices = getAvailableUpgrades();
+    upgradeChoices.replaceChildren();
+    choices.forEach((choice) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "upgrade-choice";
+      const name = document.createElement("b");
+      name.textContent = choice.name;
+      const description = document.createElement("span");
+      description.textContent = choice.description;
+      button.append(name, description);
+      button.addEventListener("click", () => {
+        pickUpgrade(choice);
+        runLevel += 1;
+        runLevelLabel.textContent = `Lv.${String(runLevel).padStart(2, "0")}`;
+        upgradeOverlay.hidden = true;
+        updateHud();
+      });
+      upgradeChoices.append(button);
+    });
+    upgradeOverlay.hidden = choices.length === 0;
+  });
+  trainingSuicide?.addEventListener("click", () => {
+    if (runEnded) return;
+    playerState.hp = 0;
+    updateHud();
+    finishRun(locale.ui.TRAINING_SUICIDE_CAUSE || "训练场自杀测试");
+  });
+}
 const duelUpgradeOverlay = document.querySelector<HTMLElement>("#duel-upgrade-overlay");
 const duelUpgradeTitle = document.querySelector<HTMLElement>("#duel-upgrade-title");
 const duelUpgradeSubtitle = document.querySelector<HTMLElement>("#duel-upgrade-subtitle");
 const duelUpgradeChoices = document.querySelector<HTMLDivElement>("#duel-upgrade-choices");
+const duelUpgradeDetail = document.querySelector<HTMLElement>("#duel-upgrade-detail");
 const duelCountdown = document.querySelector<HTMLElement>("#duel-countdown");
 const duelOpponentName = document.querySelector<HTMLElement>("#duel-opponent-name");
 const duelOpponentHp = document.querySelector<HTMLElement>("#duel-opponent-hp");
@@ -3199,6 +3270,27 @@ function startDuelRound(): void {
   updateDuelHud();
 }
 
+function spawnTrainingDummy(x = player.x + 180, y = player.y): void {
+  const point = clampToMap(x, y);
+  enemies.push({
+    id: `training-dummy-${++trainingDummySerial}`,
+    x: point.x, y: point.y, hp: 999999, maxHp: 999999,
+    attackTimer: 999999, attack: 0, speed: 0, kind: "dummy",
+    weaponType: config.weaponType, poisonDamage: 0, poisonTimer: 0, effects: {},
+    experienceAwarded: true, trainingDummy: true, damageTaken: 0,
+  });
+}
+
+function spawnTrainingAi(x = player.x + 320, y = player.y): void {
+  const point = clampToMap(x, y);
+  enemies.push({
+    id: `training-ai-${++trainingDummySerial}`,
+    x: point.x, y: point.y, hp: 120, maxHp: 120, attackTimer: 0,
+    attack: 8, speed: 48, kind: "grunt", weaponType: rollWeaponType(),
+    poisonDamage: 0, poisonTimer: 0, effects: {}, experienceAwarded: false,
+  });
+}
+
 function spawnEnemyForWave(): void {
   if (storyWaves.length > 0) {
     spawnStoryEnemy();
@@ -3356,41 +3448,525 @@ function startWave(): void {
   showToast(tx(t("wave.incoming", { wave })), "warning");
 }
 
+function playUpgradeChoiceSound(): void {
+  battleAudio?.play("/static/audio-upgrade-bonus.mp3");
+}
+
+/* ── 升级工作台：沙盒试算 + 全属性 / 技能数值差异渲染 ──
+ * 预览时先捕获状态快照，临时执行真实的 apply，再完整还原；
+ * 玩家看到的「当前 → 升级后」与实际确认后的结果完全一致，
+ * 且预览绝不污染战斗状态。
+ */
+const tu = (key: string): string => locale.ui[key] || key;
+const fmtInt = (v: number): string => String(Math.round(v));
+const fmtPct = (v: number): string => `${Math.round(v * 100)}%`;
+const fmtMult = (v: number): string => `×${v.toFixed(2)}`;
+const fmtDec1 = (v: number): string => String(Math.round(v * 10) / 10);
+const fmtDec2 = (v: number): string => String(Math.round(v * 100) / 100);
+
+interface UpgradeSnapshot {
+  player: Record<string, number>;
+  skills: Map<string, Record<string, number>>;
+  boolFlags: boolean[];
+  numFlags: Array<number | undefined>;
+  speed: number;
+  cooldowns: Map<string, number>;
+}
+
+const UPGRADE_BOOL_FLAGS: Array<{ name: string; get: () => boolean; set: (v: boolean) => void }> = [
+  { name: "candyBombSurprise", get: () => candyBombSurprise, set: (v) => { candyBombSurprise = v; } },
+  { name: "candyMarshmallowCard", get: () => candyMarshmallowCard, set: (v) => { candyMarshmallowCard = v; } },
+  { name: "candyRapidFire", get: () => candyRapidFire, set: (v) => { candyRapidFire = v; } },
+  { name: "candySuperLollipop", get: () => candySuperLollipop, set: (v) => { candySuperLollipop = v; } },
+  { name: "candySuperSugar", get: () => candySuperSugar, set: (v) => { candySuperSugar = v; } },
+  { name: "dualbladeArrow", get: () => dualbladeArrow, set: (v) => { dualbladeArrow = v; } },
+  { name: "dualbladeBig", get: () => dualbladeBig, set: (v) => { dualbladeBig = v; } },
+  { name: "dualbladeCyclone", get: () => dualbladeCyclone, set: (v) => { dualbladeCyclone = v; } },
+  { name: "dualbladeSoul", get: () => dualbladeSoul, set: (v) => { dualbladeSoul = v; } },
+  { name: "dualbladeWound", get: () => dualbladeWound, set: (v) => { dualbladeWound = v; } },
+  { name: "itFlyAway", get: () => itFlyAway, set: (v) => { itFlyAway = v; } },
+  { name: "itGratitude", get: () => itGratitude, set: (v) => { itGratitude = v; } },
+  { name: "itSuperCounter", get: () => itSuperCounter, set: (v) => { itSuperCounter = v; } },
+  { name: "itTaciturn", get: () => itTaciturn, set: (v) => { itTaciturn = v; } },
+  { name: "itTailwind", get: () => itTailwind, set: (v) => { itTailwind = v; } },
+  { name: "ldChargeExpand", get: () => ldChargeExpand, set: (v) => { ldChargeExpand = v; } },
+  { name: "ldConfessionSpread", get: () => ldConfessionSpread, set: (v) => { ldConfessionSpread = v; } },
+  { name: "ldFateActive", get: () => ldFateActive, set: (v) => { ldFateActive = v; } },
+  { name: "ldGratitude", get: () => ldGratitude, set: (v) => { ldGratitude = v; } },
+  { name: "ldInterweave", get: () => ldInterweave, set: (v) => { ldInterweave = v; } },
+  { name: "soulReapActive", get: () => soulReapActive, set: (v) => { soulReapActive = v; } },
+  { name: "techDamageTakenDoubled", get: () => techDamageTakenDoubled, set: (v) => { techDamageTakenDoubled = v; } },
+  { name: "techElectrocuteActive", get: () => techElectrocuteActive, set: (v) => { techElectrocuteActive = v; } },
+  { name: "techHologramActive", get: () => techHologramActive, set: (v) => { techHologramActive = v; } },
+  { name: "techZoneActive", get: () => techZoneActive, set: (v) => { techZoneActive = v; } },
+  { name: "volt2BigWave", get: () => volt2BigWave, set: (v) => { volt2BigWave = v; } },
+  { name: "volt2DiscFlood", get: () => volt2DiscFlood, set: (v) => { volt2DiscFlood = v; } },
+  { name: "volt2DjActive", get: () => volt2DjActive, set: (v) => { volt2DjActive = v; } },
+  { name: "volt2FreeDiscs", get: () => volt2FreeDiscs, set: (v) => { volt2FreeDiscs = v; } },
+  { name: "volt2OctaWave", get: () => volt2OctaWave, set: (v) => { volt2OctaWave = v; } },
+];
+
+const UPGRADE_NUM_FLAGS: Array<{ name: string; get: () => number | undefined; set: (v: number | undefined) => void }> = [
+  { name: "bloodExecuteCostRatio", get: () => bloodExecuteCostRatio, set: (v) => { bloodExecuteCostRatio = v; } },
+  { name: "bloodExecuteRatioScale", get: () => bloodExecuteRatioScale, set: (v) => { bloodExecuteRatioScale = v ?? 1; } },
+  { name: "bloodScytheChainCount", get: () => bloodScytheChainCount, set: (v) => { bloodScytheChainCount = v ?? 1; } },
+  { name: "deathSongCharges", get: () => deathSongCharges, set: (v) => { deathSongCharges = v ?? 0; } },
+  { name: "ldChargeDuration", get: () => ldChargeDuration, set: (v) => { ldChargeDuration = v ?? 30; } },
+  { name: "ldChargeMax", get: () => ldChargeMax, set: (v) => { ldChargeMax = v ?? 1; } },
+  { name: "ldDarkChargeTimer", get: () => ldDarkChargeTimer, set: (v) => { ldDarkChargeTimer = v ?? 0; } },
+  { name: "ldLightChargeTimer", get: () => ldLightChargeTimer, set: (v) => { ldLightChargeTimer = v ?? 0; } },
+  { name: "lifestealCapOverride", get: () => lifestealCapOverride, set: (v) => { lifestealCapOverride = v; } },
+  { name: "techUltimateCharges", get: () => techUltimateCharges, set: (v) => { techUltimateCharges = v ?? 0; } },
+];
+
+const UPGRADE_FLAG_LABELS: Record<string, string> = {
+  bloodExecuteCostRatio: "FLAG_BLOOD_EXECUTE_COST",
+  bloodExecuteRatioScale: "FLAG_BLOOD_EXECUTE_SCALE",
+  bloodScytheChainCount: "FLAG_BLOOD_CHAIN",
+  deathSongCharges: "FLAG_DEATH_SONG",
+  ldChargeMax: "FLAG_LD_CHARGE_MAX",
+  ldChargeDuration: "FLAG_LD_CHARGE_DURATION",
+  lifestealCapOverride: "STAT_LIFESTEAL_CAP",
+  techUltimateCharges: "FLAG_TECH_ULT_CHARGES",
+};
+
+/** 升阶 patch 中常见字段的可读标签。 */
+const TIER_FIELD_LABELS: Record<string, string> = {
+  damage: "FLAG_DAMAGE",
+  radius: "FLAG_RADIUS",
+  cooldown: "FLAG_COOLDOWN",
+  effect_turns: "FLAG_DURATION",
+  duration: "FLAG_DURATION",
+  empower_count: "FLAG_COUNT",
+  empower_count_max: "FLAG_COUNT",
+  rush_count: "FLAG_COUNT",
+  blast_count: "FLAG_COUNT",
+  bomb_count: "FLAG_COUNT",
+  max_targets: "FLAG_COUNT",
+  target_count: "FLAG_COUNT",
+  suppression_bursts: "FLAG_COUNT",
+  dash_count: "FLAG_COUNT",
+  stack_gain: "FLAG_COUNT",
+  grab_max: "FLAG_COUNT",
+  leap_charges: "FLAG_COUNT",
+  shadow_count: "FLAG_COUNT",
+  dream_count: "FLAG_COUNT",
+};
+
+interface OverviewStat {
+  label: string;
+  read: (snap: UpgradeSnapshot) => number;
+  format: (v: number) => string;
+}
+
+const OVERVIEW_PLAYER_KEYS = new Set([
+  "maxHp", "hp", "maxEnergy", "damageMultiplier", "attackSpeed", "critChance",
+  "critMultiplier", "damageReduction", "lifesteal", "dodgeChance", "energyRegen",
+  "cooldownReduction", "passiveRangeBonus", "equipmentAttackBonus",
+]);
+
+const OVERVIEW_STATS: OverviewStat[] = [
+  { label: "STAT_MAX_HP", read: (s) => s.player.maxHp, format: fmtInt },
+  { label: "STAT_HP", read: (s) => s.player.hp, format: fmtInt },
+  { label: "STAT_MAX_ENERGY", read: (s) => s.player.maxEnergy, format: fmtInt },
+  { label: "STAT_SPEED", read: (s) => s.speed, format: fmtInt },
+  { label: "STAT_DAMAGE_MULT", read: (s) => s.player.damageMultiplier, format: fmtMult },
+  { label: "STAT_ATTACK_SPEED", read: (s) => s.player.attackSpeed, format: fmtDec2 },
+  { label: "STAT_CRIT_CHANCE", read: (s) => s.player.critChance, format: fmtPct },
+  { label: "STAT_CRIT_MULT", read: (s) => s.player.critMultiplier, format: fmtMult },
+  { label: "STAT_DAMAGE_REDUCTION", read: (s) => s.player.damageReduction, format: fmtPct },
+  { label: "STAT_LIFESTEAL", read: (s) => s.player.lifesteal, format: fmtPct },
+  { label: "STAT_DODGE", read: (s) => s.player.dodgeChance, format: fmtPct },
+  { label: "STAT_ENERGY_REGEN", read: (s) => s.player.energyRegen, format: fmtDec2 },
+  { label: "STAT_COOLDOWN_REDUCTION", read: (s) => s.player.cooldownReduction, format: fmtPct },
+  { label: "STAT_BASIC_RANGE", read: (s) => s.player.passiveRangeBonus, format: fmtInt },
+  { label: "STAT_BASIC_DAMAGE", read: (s) => s.player.equipmentAttackBonus, format: fmtInt },
+];
+
+interface SkillMetric {
+  label: string;
+  key: string;
+  format: (v: number) => string;
+}
+
+const SKILL_METRICS: SkillMetric[] = [
+  { label: "STAT_SKILL_DAMAGE", key: "damage", format: fmtInt },
+  { label: "STAT_SKILL_RADIUS", key: "radius", format: fmtInt },
+  { label: "STAT_SKILL_COOLDOWN", key: "cooldown", format: fmtDec1 },
+  { label: "STAT_EFFECT_TURNS", key: "effect_turns", format: fmtDec1 },
+  { label: "STAT_DASH_RANGE", key: "dash_range", format: fmtInt },
+  { label: "STAT_SHIELD", key: "shield", format: fmtInt },
+];
+
+function captureUpgradeSnapshot(): UpgradeSnapshot {
+  return {
+    player: { ...(playerState as unknown as Record<string, number>) },
+    skills: new Map(config.skills.map((skill) => [
+      skill.id,
+      Object.fromEntries(Object.entries(skill).filter(([, v]) => typeof v === "number")) as Record<string, number>,
+    ])),
+    boolFlags: UPGRADE_BOOL_FLAGS.map((flag) => flag.get()),
+    numFlags: UPGRADE_NUM_FLAGS.map((flag) => flag.get()),
+    speed: player.speed,
+    cooldowns: new Map(skillCooldowns),
+  };
+}
+
+function restoreUpgradeSnapshot(snap: UpgradeSnapshot): void {
+  Object.assign(playerState, snap.player);
+  snap.skills.forEach((numbers, id) => {
+    const skill = config.skills.find((item) => item.id === id);
+    if (skill) Object.assign(skill, numbers);
+  });
+  UPGRADE_BOOL_FLAGS.forEach((flag, index) => flag.set(snap.boolFlags[index]));
+  UPGRADE_NUM_FLAGS.forEach((flag, index) => flag.set(snap.numFlags[index]));
+  player.speed = snap.speed;
+  skillCooldowns.clear();
+  snap.cooldowns.forEach((value, id) => skillCooldowns.set(id, value));
+}
+
+interface UpgradePreview {
+  before: UpgradeSnapshot;
+  after: UpgradeSnapshot;
+  description: string;
+  boostLines: string[];
+  tierDescription?: { before: string; after: string };
+  tierDiffLines: string[];
+}
+
+function previewUpgradeEffect(apply: () => void, description: string): UpgradePreview {
+  const before = captureUpgradeSnapshot();
+  apply();
+  const after = captureUpgradeSnapshot();
+  restoreUpgradeSnapshot(before);
+
+  const boostLines: string[] = [];
+  const numFlags = UPGRADE_NUM_FLAGS.map((flag, index) => ({ flag, before: before.numFlags[index], after: after.numFlags[index] }));
+  numFlags.forEach(({ flag, before: oldValue, after: newValue }) => {
+    if (oldValue === newValue || newValue === undefined) return;
+    const labelKey = UPGRADE_FLAG_LABELS[flag.name];
+    if (!labelKey) return;
+    const format = labelKey === "STAT_LIFESTEAL_CAP" || labelKey === "FLAG_BLOOD_EXECUTE_COST"
+      ? fmtPct : labelKey === "FLAG_BLOOD_EXECUTE_SCALE" ? fmtMult : fmtInt;
+    const left = oldValue === undefined ? "—" : format(oldValue);
+    boostLines.push(`${tu(labelKey)}：${left} → ${format(newValue)}`);
+  });
+  config.skills.forEach((skill) => {
+    const prev = before.skills.get(skill.id);
+    const next = after.skills.get(skill.id);
+    if (!prev || !next) return;
+    SKILL_METRICS.forEach((metric) => {
+      if (prev[metric.key] === next[metric.key]) return;
+      const oldValue = prev[metric.key];
+      const newValue = next[metric.key];
+      if (oldValue === undefined || newValue === undefined) return;
+      boostLines.push(`${skill.name} · ${tu(metric.label)}：${metric.format(oldValue)} → ${metric.format(newValue)}`);
+    });
+  });
+  Object.entries(after.player).forEach(([key, newValue]) => {
+    const oldValue = before.player[key];
+    if (oldValue === newValue || oldValue === undefined || newValue === undefined) return;
+    if (OVERVIEW_PLAYER_KEYS.has(key)) return;
+    boostLines.push(`${key}：${fmtDec2(oldValue)} → ${fmtDec2(newValue)}`);
+  });
+  return { before, after, description, boostLines, tierDiffLines: [] };
+}
+
+function createDetailHead(title: string, subtitle: string): HTMLElement {
+  const head = document.createElement("div");
+  head.className = "upgrade-detail-head";
+  const h3 = document.createElement("h3");
+  h3.textContent = title;
+  const span = document.createElement("span");
+  span.textContent = subtitle;
+  head.append(h3, span);
+  return head;
+}
+
+function appendDetailHint(detail: HTMLElement, text: string): void {
+  const hint = document.createElement("p");
+  hint.className = "upgrade-detail-hint";
+  hint.textContent = text;
+  detail.append(hint);
+}
+
+function appendStatGrid(detail: HTMLElement, preview: UpgradePreview): void {
+  const grid = document.createElement("div");
+  grid.className = "upgrade-stat-grid";
+  OVERVIEW_STATS.forEach((stat) => {
+    const before = stat.read(preview.before);
+    const after = stat.read(preview.after);
+    const changed = before !== after;
+    const row = document.createElement("div");
+    row.className = changed ? "upgrade-stat buffed" : "upgrade-stat";
+    const label = document.createElement("span");
+    label.className = "stat-label";
+    label.textContent = tu(stat.label);
+    const value = document.createElement("span");
+    value.className = "stat-value";
+    value.textContent = changed
+      ? `${stat.format(before)} → ${stat.format(after)}`
+      : stat.format(before);
+    row.append(label, value);
+    grid.append(row);
+  });
+  detail.append(grid);
+}
+
+function appendChangeList(detail: HTMLElement, title: string, lines: string[], buffed = true): void {
+  if (!lines.length) return;
+  const section = document.createElement("div");
+  section.className = "upgrade-detail-section";
+  const h4 = document.createElement("h4");
+  h4.textContent = title;
+  const list = document.createElement("ul");
+  list.className = "upgrade-change-list";
+  lines.forEach((line) => {
+    const item = document.createElement("li");
+    item.className = buffed ? "upgrade-change buffed" : "upgrade-change";
+    const text = document.createElement("span");
+    text.textContent = line;
+    item.append(text);
+    list.append(item);
+  });
+  section.append(h4, list);
+  detail.append(section);
+}
+
+function renderUpgradeOverview(detail: HTMLElement, preview: UpgradePreview | null, confirmed = false): void {
+  detail.replaceChildren();
+  detail.append(createDetailHead(
+    tu("UPGRADE_OVERVIEW"),
+    preview ? preview.description : tu("UPGRADE_NO_PREVIEW"),
+  ));
+  appendDetailHint(detail, confirmed ? tu("UPGRADE_CONFIRM_HINT") : tu("UPGRADE_SELECT_HINT"));
+  appendStatGrid(detail, preview || {
+    before: captureUpgradeSnapshot(),
+    after: captureUpgradeSnapshot(),
+    description: "",
+    boostLines: [],
+    tierDiffLines: [],
+  });
+  if (!preview) return;
+  const boostLines = [tx(preview.description), ...preview.boostLines];
+  appendChangeList(detail, tu("UPGRADE_SKILL_BOOST"), boostLines);
+}
+
+function renderSkillOverview(
+  detail: HTMLElement,
+  skill: SkillConfig,
+  progress: SkillProgress,
+  preview: UpgradePreview | null,
+  confirmed = false,
+): void {
+  detail.replaceChildren();
+  const requirement = smallUpgradeRequirement(progress.tier);
+  detail.append(createDetailHead(
+    `${skill.name} · ${progress.tier} 阶`,
+    requirement > 0 ? `${tu("STAT_MINOR_UPGRADES")} ${progress.minorUpgrades}/${requirement}` : `${tu("STAT_TIER")} 3`,
+  ));
+  appendDetailHint(detail, confirmed ? tu("UPGRADE_CONFIRM_HINT") : tu("UPGRADE_SELECT_HINT"));
+
+  const before = preview ? preview.before : captureUpgradeSnapshot();
+  const after = preview ? preview.after : before;
+  const skillBefore = before.skills.get(skill.id) || {};
+  const skillAfter = after.skills.get(skill.id) || {};
+  const grid = document.createElement("div");
+  grid.className = "upgrade-stat-grid";
+  SKILL_METRICS.forEach((metric) => {
+    const oldValue = skillBefore[metric.key];
+    const newValue = skillAfter[metric.key];
+    const changed = oldValue !== newValue;
+    const row = document.createElement("div");
+    row.className = changed ? "upgrade-stat buffed" : "upgrade-stat";
+    const label = document.createElement("span");
+    label.className = "stat-label";
+    label.textContent = tu(metric.label);
+    const value = document.createElement("span");
+    value.className = "stat-value";
+    value.textContent = oldValue === undefined && newValue === undefined
+      ? "—"
+      : changed && oldValue !== undefined && newValue !== undefined
+        ? `${metric.format(oldValue)} → ${metric.format(newValue)}`
+        : metric.format(newValue ?? oldValue ?? 0);
+    row.append(label, value);
+    grid.append(row);
+  });
+  detail.append(grid);
+  if (!preview) return;
+  appendChangeList(detail, tu("UPGRADE_SKILL_BOOST"), [tx(preview.description), ...preview.boostLines]);
+  if (preview.tierDescription) {
+    const section = document.createElement("div");
+    section.className = "upgrade-detail-section";
+    const h4 = document.createElement("h4");
+    h4.textContent = tu("UPGRADE_TIER_CHANGE");
+    const box = document.createElement("div");
+    box.className = "upgrade-tier-diff";
+    const current = document.createElement("div");
+    current.className = "tier-line";
+    current.textContent = `${tu("UPGRADE_BEFORE")}：${preview.tierDescription.before}`;
+    const next = document.createElement("div");
+    next.className = "tier-line";
+    next.textContent = `${tu("UPGRADE_AFTER")}：${preview.tierDescription.after}`;
+    box.append(current, next);
+    preview.tierDiffLines.forEach((line) => {
+      const row = document.createElement("div");
+      row.className = "tier-line";
+      row.textContent = `· ${line}`;
+      box.append(row);
+    });
+    section.append(h4, box);
+    detail.append(section);
+  }
+}
+
+function buildSkillUpgradePreview(skill: SkillConfig, progress: SkillProgress): UpgradePreview {
+  const requirement = smallUpgradeRequirement(progress.tier);
+  const willTier = requirement > 0 && progress.minorUpgrades + 1 >= requirement;
+  const nextTier = willTier ? (progress.tier === 1 ? 2 : 3) : null;
+  const tierEffect = nextTier ? skill.tier_effects?.[String(nextTier)] : undefined;
+  const tierLabel = nextTier ? describeSkillTierEffect(skill, nextTier) : "";
+  const description = describeSmallSkillUpgrade(skill, progress);
+  const preview = previewUpgradeEffect(() => {
+    applySmallSkillUpgrade(skill, progress);
+    if (nextTier) applySkillTierEffect(skill, nextTier);
+  }, description);
+  if (willTier && nextTier) {
+    preview.tierDescription = {
+      before: localizeBattleText(skill.description || ""),
+      after: localizeBattleText(tierLabel),
+    };
+    const beforeSkill = preview.before.skills.get(skill.id) || {};
+    const afterSkill = preview.after.skills.get(skill.id) || {};
+    preview.tierDiffLines.push(`${tu("STAT_TIER")}：${progress.tier} → ${nextTier}`);
+    Object.entries(tierEffect?.patch || {}).forEach(([key, operation]) => {
+      const labelKey = TIER_FIELD_LABELS[key];
+      if (!labelKey) return;
+      const oldValue = beforeSkill[key] ?? operation.base ?? (labelKey === "FLAG_COUNT" ? 1 : 0);
+      const newValue = afterSkill[key] ?? oldValue;
+      if (oldValue === newValue) return;
+      const format = labelKey === "FLAG_COOLDOWN" || labelKey === "FLAG_DURATION" ? fmtDec1 : fmtInt;
+      preview.tierDiffLines.push(`${tu(labelKey)}：${format(oldValue)} → ${format(newValue)}`);
+    });
+    Object.entries(tierEffect?.player_patch || {}).forEach(([key, operation]) => {
+      const oldValue = preview.before.player[key] ?? operation.base ?? 0;
+      const newValue = preview.after.player[key] ?? oldValue;
+      if (oldValue === newValue) return;
+      preview.tierDiffLines.push(`${key}：${fmtDec2(oldValue)} → ${fmtDec2(newValue)}`);
+    });
+  }
+  return preview;
+}
+
+/** 两阶段确认：第一次点选只预览，再点同一项才真正升级。 */
+function bindUpgradeSelection(
+  container: HTMLElement,
+  button: HTMLButtonElement,
+  onPreview: () => void,
+  onConfirm: () => void,
+): void {
+  button.addEventListener("click", () => {
+    if (container.classList.contains("upgrade-choice-locked")) return;
+    const active = Array.from(container.querySelectorAll<HTMLButtonElement>("button"))
+      .find((item) => item.classList.contains("is-selected"));
+    if (active !== button) {
+      container.classList.add("has-selection");
+      container.querySelectorAll<HTMLButtonElement>("button").forEach((item) => {
+        item.classList.toggle("is-selected", item === button);
+        const confirm = item.querySelector<HTMLElement>(".upgrade-choice-confirm");
+        if (confirm) confirm.hidden = item !== button;
+      });
+      onPreview();
+      return;
+    }
+    animateUpgradeChoice(container, button);
+    onConfirm();
+  });
+}
+
+function resetUpgradeChoices(container: HTMLElement): void {
+  container.classList.remove("upgrade-choice-locked", "has-selection");
+  container.querySelectorAll<HTMLButtonElement>("button").forEach((item) => {
+    item.disabled = false;
+    item.classList.remove("upgrade-choice-selected", "upgrade-choice-rejected", "is-selected");
+    const confirm = item.querySelector<HTMLElement>(".upgrade-choice-confirm");
+    if (confirm) confirm.hidden = true;
+  });
+}
+
+function animateUpgradeChoice(container: HTMLElement, selected: HTMLButtonElement): void {
+  container.classList.add("upgrade-choice-locked");
+  container.querySelectorAll<HTMLButtonElement>("button").forEach((item) => {
+    item.disabled = true;
+    item.classList.toggle("upgrade-choice-selected", item === selected);
+    item.classList.toggle("upgrade-choice-rejected", item !== selected);
+  });
+  playUpgradeChoiceSound();
+}
+
+function createUpgradeCard(choice: { name: string; description: string; once?: boolean }): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "upgrade-choice";
+  const name = document.createElement("b");
+  name.textContent = choice.name;
+  if (choice.once) {
+    const tag = document.createElement("i");
+    tag.className = "upgrade-choice-tag";
+    tag.textContent = tu("UPGRADE_CARD_TAG");
+    name.append(tag);
+  }
+  const description = document.createElement("span");
+  description.textContent = choice.description;
+  const confirm = document.createElement("span");
+  confirm.className = "upgrade-choice-confirm";
+  confirm.textContent = tu("UPGRADE_CONFIRM_HINT");
+  confirm.hidden = true;
+  button.append(name, description, confirm);
+  return button;
+}
+
 function showWaveUpgrade(): void {
+  resetUpgradeChoices(upgradeChoices);
   waveState = "upgrade";
   updateWaveHud();
   const choices = getAvailableUpgrades()
     .sort(() => Math.random() - 0.5)
     .slice(0, 3);
   upgradeChoices.replaceChildren();
+  renderUpgradeOverview(upgradeDetail, null);
   choices.forEach((choice) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "upgrade-choice";
-    const name = document.createElement("b");
-    name.textContent = choice.name;
-    const description = document.createElement("span");
-    description.textContent = choice.description;
-    button.append(name, description);
-    button.addEventListener("click", () => {
-      pickUpgrade(choice);
-      runLevel += 1;
-      runLevelLabel.textContent = `Lv.${String(runLevel).padStart(2, "0")}`;
-      playerState.energy = Math.min(playerState.maxEnergy, playerState.energy + 25);
-      upgradeOverlay.hidden = true;
-      updateHud();
-      showToast(tx(t("upgrade.wave_chosen", { name: choice.name })));
-      waveState = "starting";
-      breakTimer = 2;
-      updateWaveHud();
-    });
+    const button = createUpgradeCard(choice);
+    let preview: UpgradePreview | null = null;
+    bindUpgradeSelection(
+      upgradeChoices,
+      button,
+      () => {
+        preview = previewUpgradeEffect(choice.apply, choice.description);
+        renderUpgradeOverview(upgradeDetail, preview);
+      },
+      () => {
+        animateUpgradeChoice(upgradeChoices, button);
+        pickUpgrade(choice);
+        renderUpgradeOverview(upgradeDetail, preview, true);
+        runLevel += 1;
+        runLevelLabel.textContent = `Lv.${String(runLevel).padStart(2, "0")}`;
+        playerState.energy = Math.min(playerState.maxEnergy, playerState.energy + 25);
+        window.setTimeout(() => { upgradeOverlay.hidden = true; }, 360);
+        updateHud();
+        showToast(tx(t("upgrade.wave_chosen", { name: choice.name })));
+        waveState = "starting";
+        breakTimer = 2;
+        updateWaveHud();
+      },
+    );
     upgradeChoices.append(button);
   });
   upgradeOverlay.hidden = false;
 }
 
 function updateWaveSpawner(dt: number): void {
-  if (duelArena) return;
+  if (duelArena || trainingMode) return;
   if (waveState === "starting") {
     breakTimer -= dt;
     if (breakTimer <= 0) startWave();
@@ -3603,7 +4179,7 @@ let coinsSettled = false;
 
 /** 人机对抗、联机与剧情战斗都不结算肉鸽金币（剧情奖励走 /api/story/reward）。 */
 function coinSettlementEnabled(): boolean {
-  return !config.duel && !config.multiplayer && !storyBattle;
+  return !config.duel && !config.multiplayer && !storyBattle && !trainingMode;
 }
 
 function renderRunKillBreakdown(): void {
@@ -3753,36 +4329,43 @@ function finishDuelRound(playerWon: boolean): void {
 }
 
 function showDuelUpgrade(): void {
+  if (duelUpgradeChoices) resetUpgradeChoices(duelUpgradeChoices);
   if (!duelUpgradeOverlay || !duelUpgradeChoices || !duelUpgradeTitle || !duelUpgradeSubtitle || !duelCountdown) {
     throw new Error("Duel upgrade interface is missing from the battle page.");
   }
   duelBreakRemaining = 10;
   duelUpgradePicked = false;
+  duelSelectedChoice = null;
   duelUpgradeTitle.textContent = tx(t("duel.round_over", { round: duelRound }));
   duelUpgradeSubtitle.textContent = tx("选择一项强化，十秒后自动开始下一回合。");
   duelUpgradeChoicesCurrent = getAvailableUpgrades(true)
     .sort(() => Math.random() - 0.5)
     .slice(0, 3);
   duelUpgradeChoices.replaceChildren();
+  if (duelUpgradeDetail) renderUpgradeOverview(duelUpgradeDetail, null);
   duelUpgradeChoicesCurrent.forEach((choice) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "upgrade-choice";
-    const name = document.createElement("b");
-    name.textContent = choice.name;
-    const description = document.createElement("span");
-    description.textContent = choice.description;
-    button.append(name, description);
-    button.addEventListener("click", () => {
-      if (duelUpgradePicked || duelRoundActive) return;
-      pickUpgrade(choice);
-      duelUpgradePicked = true;
-      duelUpgradeSubtitle.textContent = tx(t("duel.upgrade_chosen", { name: choice.name }));
-      duelUpgradeChoices.querySelectorAll<HTMLButtonElement>("button").forEach((item) => {
-        item.disabled = true;
-      });
-      updateHud();
-    });
+    const button = createUpgradeCard(choice);
+    let preview: UpgradePreview | null = null;
+    bindUpgradeSelection(
+      duelUpgradeChoices,
+      button,
+      () => {
+        duelSelectedChoice = choice;
+        preview = previewUpgradeEffect(choice.apply, choice.description);
+        if (duelUpgradeDetail) renderUpgradeOverview(duelUpgradeDetail, preview);
+      },
+      () => {
+        if (duelUpgradePicked || duelRoundActive) return;
+        animateUpgradeChoice(duelUpgradeChoices, button);
+        pickUpgrade(choice);
+        duelUpgradePicked = true;
+        duelSelectedChoice = null;
+        if (duelUpgradeDetail) renderUpgradeOverview(duelUpgradeDetail, preview, true);
+        duelUpgradeSubtitle.textContent = tx(t("duel.upgrade_chosen", { name: choice.name }));
+        window.setTimeout(() => { duelUpgradeOverlay.hidden = true; }, 360);
+        updateHud();
+      },
+    );
     duelUpgradeChoices.append(button);
   });
   duelUpgradeOverlay.hidden = false;
@@ -3795,8 +4378,10 @@ function updateDuelBreak(dt: number): void {
   if (duelCountdown) duelCountdown.textContent = String(Math.ceil(duelBreakRemaining));
   if (duelBreakRemaining === 0) {
     if (!duelUpgradePicked && duelUpgradeChoicesCurrent.length) {
-      pickUpgrade(duelUpgradeChoicesCurrent[Math.floor(Math.random() * duelUpgradeChoicesCurrent.length)]);
+      const fallback = duelSelectedChoice || duelUpgradeChoicesCurrent[Math.floor(Math.random() * duelUpgradeChoicesCurrent.length)];
+      pickUpgrade(fallback);
     }
+    duelSelectedChoice = null;
     duelRound += 1;
     startDuelRound();
   }
@@ -4078,12 +4663,18 @@ function applySmallSkillUpgrade(skill: SkillConfig, progress: SkillProgress): st
 }
 
 function showSkillUpgrade(): void {
+  resetUpgradeChoices(skillUpgradeChoices);
   keys.clear();
   touchKeys.clear();
   skillUpgradeTitle.textContent = tx(t("skill.upgrade_title", { level: skillExperienceLevel }));
   skillUpgradeSubtitle.textContent = tx(
     t("skill.upgrade_help", { count: pendingSkillChoices }));
   skillUpgradeChoices.replaceChildren();
+  const firstSkill = config.skills.find((item) => skillProgress.has(item.id)) || config.skills[0];
+  const firstProgress = firstSkill
+    ? skillProgress.get(firstSkill.id) || { tier: 1 as const, minorUpgrades: 0 }
+    : { tier: 1 as const, minorUpgrades: 0 };
+  if (firstSkill) renderSkillOverview(skillUpgradeDetail, firstSkill, firstProgress, null);
   config.skills.forEach((skill) => {
     const progress = skillProgress.get(skill.id);
     if (!progress) return;
@@ -4092,36 +4683,53 @@ function showSkillUpgrade(): void {
     button.type = "button";
     button.className = "upgrade-choice skill-upgrade-choice";
     const title = document.createElement("b");
-    title.textContent = `${skill.name} · ${progress.tier}`;
+    title.textContent = `${skill.name} · ${progress.tier} 阶`;
     const description = document.createElement("span");
     description.textContent = localizeBattleText(requirement
       ? progress.minorUpgrades + 1 >= requirement
         ? `小强化：${describeSmallSkillUpgrade(skill, progress)}。本次升阶将解锁：${describeSkillTierEffect(skill, (progress.tier + 1) as 2 | 3)}。`
         : `小强化：${describeSmallSkillUpgrade(skill, progress)}（${progress.minorUpgrades + 1}/${requirement}），逐步解锁新的技能效果。`
       : "技能已达 3 阶；本次继续获得一项小强化。");
-    button.append(title, description);
-    button.addEventListener("click", () => {
-      const improvement = applySmallSkillUpgrade(skill, progress);
-      let message = `${skill.name}：${improvement}`;
-      if (requirement > 0) {
-        progress.minorUpgrades += 1;
-        if (progress.minorUpgrades >= requirement) {
-          const newTier: 2 | 3 = progress.tier === 1 ? 2 : 3;
-          progress.tier = newTier;
-          progress.minorUpgrades = 0;
-          const tierEffect = applySkillTierEffect(skill, newTier);
-          message += `；升至 ${progress.tier} 阶，解锁：${tierEffect}`;
+    const confirm = document.createElement("span");
+    confirm.className = "upgrade-choice-confirm";
+    confirm.textContent = tu("UPGRADE_CONFIRM_HINT");
+    confirm.hidden = true;
+    button.append(title, description, confirm);
+    let preview: UpgradePreview | null = null;
+    bindUpgradeSelection(
+      skillUpgradeChoices,
+      button,
+      () => {
+        preview = buildSkillUpgradePreview(skill, progress);
+        renderSkillOverview(skillUpgradeDetail, skill, progress, preview);
+      },
+      () => {
+        animateUpgradeChoice(skillUpgradeChoices, button);
+        const improvement = applySmallSkillUpgrade(skill, progress);
+        let message = `${skill.name}：${improvement}`;
+        if (requirement > 0) {
+          progress.minorUpgrades += 1;
+          if (progress.minorUpgrades >= requirement) {
+            const newTier: 2 | 3 = progress.tier === 1 ? 2 : 3;
+            progress.tier = newTier;
+            progress.minorUpgrades = 0;
+            const tierEffect = applySkillTierEffect(skill, newTier);
+            message += `；升至 ${progress.tier} 阶，解锁：${tierEffect}`;
+          }
         }
-      }
-      pendingSkillChoices = Math.max(0, pendingSkillChoices - 1);
-      updateHud();
-      if (pendingSkillChoices > 0) {
-        showSkillUpgrade();
-      } else {
-        skillUpgradeOverlay.hidden = true;
-        showToast(tx(t("skill.upgrade_done", { message })));
-      }
-    });
+        renderSkillOverview(skillUpgradeDetail, skill, progress, preview, true);
+        pendingSkillChoices = Math.max(0, pendingSkillChoices - 1);
+        updateHud();
+        window.setTimeout(() => {
+          if (pendingSkillChoices > 0) {
+            showSkillUpgrade();
+          } else {
+            skillUpgradeOverlay.hidden = true;
+            showToast(tx(t("skill.upgrade_done", { message })));
+          }
+        }, 360);
+      },
+    );
     skillUpgradeChoices.append(button);
   });
   skillUpgradeOverlay.hidden = false;
@@ -5844,6 +6452,23 @@ function drawEnemy(enemy: EnemyUnit): void {
     context.restore();
     return;
   }
+  if (enemy.trainingDummy) {
+    context.save();
+    context.translate(enemy.x, enemy.y);
+    context.fillStyle = "#9b6b45";
+    context.strokeStyle = "#f1c27d";
+    context.lineWidth = 3;
+    context.fillRect(-18, -28, 36, 56);
+    context.strokeRect(-18, -28, 36, 56);
+    context.fillStyle = "#f1c27d";
+    context.font = "bold 12px sans-serif";
+    context.textAlign = "center";
+    context.fillText(locale.code === "en" ? "DUMMY" : locale.code === "ja" ? "木人" : "木桩", 0, -38);
+    context.fillStyle = "#fff2b2";
+    context.fillText(String(Math.round(enemy.damageTaken || 0)), 0, 4);
+    context.restore();
+    return;
+  }
   if (enemy.anesthetist) {
     context.save();
     context.translate(enemy.x, enemy.y);
@@ -6081,8 +6706,8 @@ function combatTargetRadius(target: CombatTarget): number {
   return target.unit.kind === "brute" ? 25 : target.unit.kind === "runner" ? 14 : 20;
 }
 
-function applyEventDamage(target: CombatTarget, damage: number): boolean {
-  if (target.player) return applyPlayerDamage(damage);
+function applyEventDamage(target: CombatTarget, damage: number, deathCause?: string): boolean {
+  if (target.player) return applyPlayerDamage(damage, undefined, deathCause);
   if (!target.unit || target.unit.hp <= 0) return false;
   return damageEnemyByNpc(target.unit, damage);
 }
@@ -6209,7 +6834,7 @@ function updateGymRushers(dt: number): void {
           32 + combatTargetRadius(victim)) continue;
       rusher.hitTargets.add(victim.id);
       const damage = 112 + Math.min(190, eventWave() * 11);
-      if (applyEventDamage(victim, damage)) {
+      if (applyEventDamage(victim, damage, locale.ui.RUN_DEATH_GYM_RUSHER)) {
         applyKnockback(victim, rusher.vx, rusher.vy, 150);
         addFloatingText(victim.x, victim.y - 48, t("event.gym_rusher_damage", { damage }), "#ff795d");
         spawnImpact(victim.x, victim.y, "#ff795d");
@@ -6323,7 +6948,7 @@ function updateAirportFlights(dt: number): void {
           38 + combatTargetRadius(target)) continue;
       plane.hitTargets.add(target.id);
       const damage = 96 + Math.min(190, eventWave() * 11);
-      if (applyEventDamage(target, damage)) {
+      if (applyEventDamage(target, damage, locale.ui.RUN_DEATH_PLANE)) {
         applyKnockback(target, plane.startX - plane.endX, plane.startY - plane.endY, 230);
         addFloatingText(target.x, target.y - 50, t("event.plane_damage", { damage }), "#ffe68a");
         spawnImpact(target.x, target.y, "#ffe68a");
@@ -7768,9 +8393,9 @@ function addEnemyLoot(enemy: EnemyUnit, source: "player" | "minion" | "frenzy" =
     runKills += 1;
     const category: RunKillCategory = enemy.anesthetist
       ? "anesthetist"
-      : enemy.gymRusher
+        : enemy.gymRusher
         ? "gymRusher"
-        : enemy.kind;
+        : (enemy.kind === "dummy" ? "grunt" : enemy.kind);
     runKillBreakdown[category] += 1;
   }
   registerKill(source === "frenzy" || (enemy.effects["狂舞"] || 0) > 0, source === "minion");
@@ -7944,7 +8569,13 @@ function hitEnemy(enemy: EnemyUnit, damage: number, effect = "", effectTurns = 0
   const executed = rollExecute(enemy);
   if (executed) damage = Math.max(damage, enemy.hp);
   const actualDamage = Math.min(enemy.hp, damage);
+  if (trainingMode && enemy.trainingDummy) {
+    enemy.damageTaken = (enemy.damageTaken || 0) + actualDamage;
+    trainingDamageTotal += actualDamage;
+    if (trainingDamageLabel) trainingDamageLabel.textContent = `${locale.ui.TRAINING_DAMAGE || "木桩伤害"} ${Math.round(trainingDamageTotal)}`;
+  }
   enemy.hp = Math.max(0, enemy.hp - actualDamage);
+  if (trainingMode && enemy.trainingDummy) enemy.hp = enemy.maxHp;
   if (actualDamage > 0) bandRegisterHit();
   bankAdrenalineDamage(actualDamage);
   if (itTaciturn && !itTaciturnBasicResolving && actualDamage > 0) {
@@ -13312,7 +13943,7 @@ function castSkill(index: number): void {
     showControlBlocked(skill.name);
     return;
   }
-  const remaining = skillCooldowns.get(skill.id) || 0;
+  const remaining = trainingInfiniteCooldown ? 0 : (skillCooldowns.get(skill.id) || 0);
   // 无限能源：大招可连续释放 3 次，期间无视冷却；第 2/3 次反向释放。
   const techFreeUltimate = skill.action === "tech_overdrive" && techUltimateCasts < techUltimateCharges;
   if (remaining > 0 && !techFreeUltimate) {
@@ -13743,7 +14374,7 @@ function basicAttack(): boolean {
 
 function performBasicAttack(): boolean {
   if (runEnded || skillIsPaused()) return false;
-  if (basicAttackTimer > 0) return false;
+  if (!trainingInfiniteCooldown && basicAttackTimer > 0) return false;
   if (playerActionsLocked()) {
     showControlBlocked("普通攻击");
     return false;
@@ -14071,6 +14702,20 @@ function spawnPipaMinions(bonusMinions = 0): number {
   return spawned;
 }
 
+function setCooldownRatio(button: HTMLElement, ratio: number | null): void {
+  const style = button.style as unknown as Record<string, unknown>;
+  if (ratio === null) {
+    if (typeof style.removeProperty === "function") style.removeProperty("--cd-ratio");
+    else delete style["--cd-ratio"];
+    return;
+  }
+  if (typeof style.setProperty === "function") {
+    style.setProperty("--cd-ratio", String(ratio));
+  } else {
+    style["--cd-ratio"] = String(ratio);
+  }
+}
+
 function updateSkillButtons(): void {
   skillButtons.forEach((button, index) => {
     const skill = config.skills[index];
@@ -14081,6 +14726,14 @@ function updateSkillButtons(): void {
     const cooldownText = remaining > 0 ? `${remaining.toFixed(1)}s` : "";
     if (label && label.textContent !== cooldownText) label.textContent = cooldownText;
     if (button.classList.contains("cooling") !== active) button.classList.toggle("cooling", active);
+    if (active) {
+      const total = Math.max(skillCooldownTotals.get(skill.id) || 0, remaining);
+      skillCooldownTotals.set(skill.id, total);
+      setCooldownRatio(button, Math.max(0, Math.min(1, remaining / total)));
+    } else {
+      skillCooldownTotals.delete(skill.id);
+      setCooldownRatio(button, null);
+    }
     const lowEnergy = playerState.energy < skill.cost;
     if (button.classList.contains("low-energy") !== lowEnergy) button.classList.toggle("low-energy", lowEnergy);
     const ready = !button.disabled && remaining <= 0 && !lowEnergy && !runEnded && !skillIsPaused() &&
@@ -14106,6 +14759,21 @@ function updateSkillButtons(): void {
       }
     }
   });
+  const basicCooling = basicAttackTimer > 0;
+  if (basicAttackButton.classList.contains("cooling") !== basicCooling) {
+    basicAttackButton.classList.toggle("cooling", basicCooling);
+  }
+  const basicCooldownLabel = basicAttackButton.querySelector<HTMLElement>(".skill-cooldown");
+  const basicCooldownText = basicCooling ? `${basicAttackTimer.toFixed(1)}s` : "";
+  if (basicCooldownLabel && basicCooldownLabel.textContent !== basicCooldownText) {
+    basicCooldownLabel.textContent = basicCooldownText;
+  }
+  if (basicCooling) {
+    const interval = Math.max(0.15, 1 / getEffectiveAttackSpeed());
+    setCooldownRatio(basicAttackButton, Math.max(0, Math.min(1, basicAttackTimer / Math.max(interval, basicAttackTimer))));
+  } else {
+    setCooldownRatio(basicAttackButton, null);
+  }
   const basicReady = !basicAttackButton.disabled && basicAttackTimer <= 0 &&
     !runEnded && !skillIsPaused() && !playerActionsLocked();
   if (basicAttackButton.dataset.ready !== String(basicReady)) {
@@ -14175,6 +14843,10 @@ function updateCombat(dt: number): void {
   skillVisuals.forEach((visual) => { visual.age += dt; });
   for (let i = skillVisuals.length - 1; i >= 0; i -= 1) {
     if (skillVisuals[i].age >= skillVisuals[i].duration) skillVisuals.splice(i, 1);
+  }
+  if (trainingInfiniteCooldown) {
+    skillCooldowns.clear();
+    basicAttackTimer = 0;
   }
   skillCooldowns.forEach((remaining, id) => {
     const next = Math.max(0, remaining - dt);
@@ -14376,6 +15048,8 @@ function updateCombat(dt: number): void {
         return;
       }
     }
+    if (trainingMode && !enemy.trainingDummy && !trainingAiEnabled) return;
+    if (enemy.trainingDummy) return;
     if (enemy.duelBot) {
       if (enemy.effects["狂舞"] > 0) updateDuelBotFrenzy(enemy, dt);
       else updateDuelBot(enemy, dt);
@@ -14448,7 +15122,7 @@ function updateCombat(dt: number): void {
   nearestSupply = closest;
   const dinnerNearby = Boolean(yearEndDinner && distanceTo(yearEndDinner.x, yearEndDinner.y) < 76);
   if (dinnerNearby) {
-    pickupKey.textContent = "E";
+    pickupKey.textContent = "F";
     pickupLabel.textContent = t("PICKUP_DINNER");
   } else {
     pickupKey.textContent = "F";
@@ -15644,6 +16318,7 @@ function drawMinimap(): void {
 
 /** 战斗 BGM：独立循环通道，与选人页共用静音/音量设置。 */
 interface BattleAudioApi {
+  play(src: string): HTMLAudioElement | null;
   playBgm(src: string): HTMLAudioElement | null;
   pauseBgm(): void;
   resumeBgm(): void;
@@ -15770,7 +16445,11 @@ document.addEventListener("keydown", (event: KeyboardEvent) => {
     event.preventDefault();
   }
   if (event.repeat) return;
-  if (key === "e" && collectYearEndDinner()) return;
+  if (key === "f") {
+    if (collectYearEndDinner()) return;
+    collectSupply();
+    return;
+  }
   const skillIndex: Record<string, number> = { q: 0, e: 1, r: 2 };
   if (skillIndex[key] !== undefined) {
     // 糖糖糖糖糖：按住 Q 持续发射毒糖果，而不是一次性施放大招。
@@ -15784,10 +16463,6 @@ document.addEventListener("keydown", (event: KeyboardEvent) => {
   }
   if (key === "z") {
     triggerFinisher();
-    return;
-  }
-  if (key === "f") {
-    collectSupply();
     return;
   }
   if (key === " ") {
@@ -16269,6 +16944,13 @@ if ((window as unknown as { __GRAPPLE_TEST_HOOK__?: boolean }).__GRAPPLE_TEST_HO
     getWave(): number { return wave; },
     setWaveState(state: "starting" | "active" | "upgrade"): void { waveState = state; },
     getWaveState(): string { return waveState; },
+    /* ---------- 升级工作台 ---------- */
+    showWaveUpgradeForTest(): void { showWaveUpgrade(); },
+    grantSkillExperienceForTest(amount: number): void { grantSkillExperience(amount, player.x, player.y); },
+    getSkillDamageForTest(index: number): number { return config.skills[index]?.damage ?? 0; },
+    getSkillRadiusForTest(index: number): number { return config.skills[index]?.radius ?? 0; },
+    getSkillCooldownForTest(index: number): number { return config.skills[index]?.cooldown ?? 0; },
+    getPlayerStatsForTest(): Record<string, number> { return { ...playerState }; },
     startMapEvent(): void { triggerMapEvent(); },
     getEventVolleyCount(): number { return eventVolleyQueue.length; },
     getEventVolleyActive(): boolean { return eventVolleyActive; },

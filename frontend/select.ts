@@ -51,7 +51,8 @@ function requireSelectionElement<T extends HTMLElement>(id: string): T {
 
 const heroes: SelectionHero[] = (window as Window & Partial<{ HERO_SELECTION: SelectionHero[] }>).HERO_SELECTION || [];
 if (!heroes.length) throw new Error("Hero selection data was not provided by the Flask page.");
-const gameMode = (window as Window & Partial<{ GAME_MODE: string }>).GAME_MODE === "duel" ? "duel" : "rogue";
+const rawGameMode = (window as Window & Partial<{ GAME_MODE: string }>).GAME_MODE;
+const gameMode = rawGameMode === "duel" || rawGameMode === "training" ? rawGameMode : "rogue";
 const tierLabels: Record<string, string> =
   (window as Window & Partial<{ SELECT_TIER_LABELS: Record<string, string> }>).SELECT_TIER_LABELS || {};
 
@@ -76,6 +77,8 @@ const indexLabel = requireSelectionElement<HTMLElement>("detail-index");
 const selectedName = requireSelectionElement<HTMLElement>("selected-name");
 const enterBattle = requireSelectionElement<HTMLAnchorElement>("enter-battle");
 const enterShop = requireSelectionElement<HTMLAnchorElement>("enter-shop");
+const entryFade = document.getElementById("select-entry-fade") as HTMLDivElement | null;
+let enteringBattle = false;
 const lockedBanner = requireSelectionElement<HTMLDivElement>("detail-locked");
 const lockedPrice = requireSelectionElement<HTMLElement>("detail-locked-price");
 const voiceButton = requireSelectionElement<HTMLButtonElement>("voice-play");
@@ -87,6 +90,9 @@ const voiceStopLabel = voiceButton.dataset.stopLabel || "停止播放";
 interface GameAudioApi {
   play(src: string): HTMLAudioElement | null;
   stop(): void;
+  setMuted?(muted: boolean): void;
+  getVolume?(): number;
+  setVolume?(volume: number): number;
   isMuted(): boolean;
   playBgm(src: string): HTMLAudioElement | null;
   resumeBgm(): void;
@@ -306,7 +312,7 @@ function updateEnterUrl(heroId: string): void {
   const hero = heroes.find((item) => item.id === heroId);
   if (!hero || !enterBattle) return;
   const parts = [`hero=${encodeURIComponent(hero.id)}`];
-  if (gameMode === "duel") parts.push("mode=duel");
+  if (gameMode === "duel" || gameMode === "training") parts.push(`mode=${gameMode}`);
   if (selectedFinisher) parts.push(`finisher=${encodeURIComponent(selectedFinisher)}`);
   enterBattle.href = `/battle?${parts.join("&")}`;
 }
@@ -349,7 +355,7 @@ function selectHero(heroId: string, autoPlayVoice = false): void {
   selectedName.textContent = hero.name;
   updateEnterUrl(hero.id);
   // 未解锁的英雄：详情照常能看，但入场按钮换成「前往商店」。
-  const locked = hero.locked === true;
+  const locked = hero.locked === true && gameMode !== "training";
   lockedBanner.hidden = !locked;
   lockedPrice.textContent = String(hero.price);
   enterBattle.hidden = locked;
@@ -393,6 +399,18 @@ roster?.addEventListener("keydown", (event: KeyboardEvent) => {
 voiceButton.addEventListener("click", () => {
   const hero = heroes.find((item) => item.id === activeHeroId);
   if (hero) toggleVoice(hero);
+});
+
+enterBattle.addEventListener("click", (event) => {
+  if (enteringBattle || enterBattle.hidden) return;
+  event.preventDefault();
+  enteringBattle = true;
+  enterBattle.classList.add("select-enter-leave");
+  gameAudio?.play("/static/audio-enter-clear-combo.mp3");
+  window.setTimeout(() => entryFade?.classList.add("active"), 170);
+  window.setTimeout(() => {
+    window.location.assign(enterBattle.href);
+  }, 620);
 });
 
 // 页面切到后台时停掉，别在别的标签页里继续放

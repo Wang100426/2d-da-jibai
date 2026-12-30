@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='map.css') }}">
 </head>
-<body class="map-page{% if game_mode == 'duel' %} duel-page{% endif %}">
+<body class="map-page{% if game_mode == 'duel' %} duel-page{% elif training_mode %} training-page{% endif %}">
   <canvas id="world" aria-label="{{ tr('MAP_ACCESSIBLE') }}"></canvas>
   <section class="map-transition{% if battle_entry_selected_effect != 'classic' %} entry-cinematic{% endif %}" id="map-transition" aria-live="polite" aria-label="{{ tr('MAP_TRANSITION_TITLE') }}">
     <img class="map-transition-art" src="{{ url_for('static', filename='game_loading_1.png') }}" alt="">
@@ -83,6 +83,18 @@
     <div class="map-portrait {{ player.accent }}" style="--hero-main:{{ player.palette.main }};--hero-light:{{ player.palette.light }};--hero-dark:{{ player.palette.dark }}">{{ player.initial }}</div>
     <div><small>{{ player.class_name }}</small><b>{{ player.name }}</b><span>{{ tr("DUELIST" if game_mode == "duel" else "EXPLORER") }} · <span id="run-level">Lv.01</span></span></div>
   </aside>
+  {% if training_mode %}
+  <aside class="training-panel" id="training-panel">
+    <b>{{ tr('TRAINING_TITLE') }}</b>
+    <span id="training-damage-label">{{ tr('TRAINING_DAMAGE') }} 0</span>
+    <button type="button" id="training-ai-toggle">{{ tr('TRAINING_AI_ON') }}</button>
+    <button type="button" id="training-cooldown-toggle">{{ tr('TRAINING_COOLDOWN_OFF') }}</button>
+    <button type="button" id="training-ai-add">{{ tr('TRAINING_ADD_AI') }}</button>
+    <button type="button" id="training-dummy-add">{{ tr('TRAINING_ADD_DUMMY') }}</button>
+    <button type="button" id="training-upgrade">{{ tr('TRAINING_UPGRADE') }}</button>
+    <button type="button" id="training-suicide">{{ tr('TRAINING_SUICIDE') }}</button>
+  </aside>
+  {% endif %}
   <aside class="map-vitals">
     <div><span>{{ tr("HEALTH_SHIELD") }}</span><b id="hp-label">100 / 100</b></div><i class="vital-bar"><em id="hp-bar"></em><em id="shield-bar"></em></i>
     <div><span>{{ tr("ENERGY") }}</span><b id="energy-label">100 / 100</b></div><i class="vital-bar energy"><em id="energy-bar"></em></i>
@@ -131,11 +143,14 @@
     <span id="duel-opponent-vitals">100 / 100</span>
   </aside>
   <section class="duel-upgrade-overlay" id="duel-upgrade-overlay" hidden>
-    <div class="upgrade-panel duel-upgrade-panel">
+    <div class="upgrade-panel duel-upgrade-panel upgrade-workbench">
       <p class="eyebrow">{{ tr("ROUND_BREAK_PICK") }}</p>
       <h2 id="duel-upgrade-title">{{ tr("ROUND_BREAK") }}</h2>
       <p id="duel-upgrade-subtitle">{{ tr("ROUND_BREAK_HELP") }}</p>
-      <div id="duel-upgrade-choices" class="upgrade-choices"></div>
+      <div class="upgrade-layout">
+        <div id="duel-upgrade-choices" class="upgrade-choices upgrade-choice-list"></div>
+        <div id="duel-upgrade-detail" class="upgrade-detail"></div>
+      </div>
       <div class="duel-countdown">{{ tr("NEXT_ROUND") }} <b id="duel-countdown">10</b> {{ tr("SECONDS") }}</div>
     </div>
   </section>
@@ -143,25 +158,31 @@
   <aside class="peer-list" id="peer-list" hidden></aside>
   <div class="map-toast" id="map-toast" role="status" aria-live="polite"></div>
   <section class="upgrade-overlay" id="upgrade-overlay" hidden>
-    <div class="upgrade-panel">
+    <div class="upgrade-panel upgrade-workbench">
       <p class="eyebrow">{{ tr("WAVE_CLEARED") }}</p>
       <h2>{{ tr("BATTLE_ADAPT") }}</h2>
-      <p>{{ tr("PICK_UPGRADE_NEXT_WAVE") }}</p>
-      <div id="upgrade-choices" class="upgrade-choices"></div>
+      <p>{{ tr("PICK_UPGRADE_NEXT_WAVE") }} · {{ tr("UPGRADE_SELECT_HINT") }}</p>
+      <div class="upgrade-layout">
+        <div id="upgrade-choices" class="upgrade-choices upgrade-choice-list"></div>
+        <div id="upgrade-detail" class="upgrade-detail"></div>
+      </div>
     </div>
   </section>
   <section class="skill-upgrade-overlay" id="skill-upgrade-overlay" hidden>
-    <div class="upgrade-panel skill-upgrade-panel">
+    <div class="upgrade-panel skill-upgrade-panel upgrade-workbench">
       <p class="eyebrow">{{ tr("SKILL_EXP") }}</p>
       <h2 id="skill-upgrade-title">{{ tr("CHOOSE_SKILL_UPGRADE") }}</h2>
       <p id="skill-upgrade-subtitle">{{ tr("SKILL_EXP_HELP") }}</p>
-      <div id="skill-upgrade-choices" class="upgrade-choices"></div>
+      <div class="upgrade-layout">
+        <div id="skill-upgrade-choices" class="upgrade-choices upgrade-choice-list"></div>
+        <div id="skill-upgrade-detail" class="upgrade-detail"></div>
+      </div>
     </div>
   </section>
   <section class="run-over-overlay" id="run-over-overlay" hidden>
     <div class="upgrade-panel run-over-panel">
       <div class="run-death-hero" id="run-death-hero" aria-hidden="true"><span style="--hero-main:{{ player.palette.main }};--hero-light:{{ player.palette.light }};--hero-dark:{{ player.palette.dark }}">{{ player.initial }}</span></div>
-      <p class="eyebrow">{{ tr("RUN_ENDED_EYEBROW") }}</p>
+      <p class="eyebrow">{{ tr("TRAINING_TITLE") if training_mode else tr("RUN_ENDED_EYEBROW") }}</p>
       <h2 id="run-over-title">{{ tr("RUN_ENDED") }}</h2>
       <p id="run-over-description">{{ tr("RUN_OVER") }}<b id="final-wave">1</b>{{ tr("RUN_OVER_AFTER") }}</p>
       <p class="run-death-description" id="run-death-description" hidden></p>
@@ -173,7 +194,7 @@
       <p class="run-over-coins" id="run-over-coins" hidden></p>
       <div class="run-over-actions">
         <button id="retry-run" class="button button-primary" type="button">{{ tr("RETRY") }}</button>
-        <a class="button button-ghost" id="run-over-home" href="{% if multiplayer and multiplayer.mode == 'duel' %}/multiplayer?mode=duel{% elif game_mode == 'duel' %}/select?mode=duel{% else %}/select{% endif %}">{{ tr("BACK_SELECT") }}</a>
+        <a class="button button-ghost" id="run-over-home" href="{% if multiplayer and multiplayer.mode == 'duel' %}/multiplayer?mode=duel{% elif game_mode == 'duel' %}/select?mode=duel{% elif training_mode %}/select?mode=training{% else %}/select{% endif %}">{{ tr("BACK_SELECT") }}</a>
       </div>
     </div>
   </section>
@@ -218,6 +239,7 @@
       skills: {{ player.skills|tojson }},
       multiplayer: {{ multiplayer|tojson }},
       duel: {{ (game_mode == "duel" and not multiplayer)|tojson }},
+      training: {{ training_mode|tojson }},
       arena: {{ arena|tojson }},
       defense: {{ defense|tojson }},
       equipmentBonuses: {{ equipment_bonuses|tojson }},

@@ -43,6 +43,7 @@
 .bookshelf{left:25%;top:35%}
 .bookshelf .object-icon{width:43px;height:53px;border:3px solid #6e5038;background:repeating-linear-gradient(0deg,#d2ac70 0 5px,#62492f 5px 8px);color:#39291d}
 .phone{left:43%;top:52%}
+.training-table{left:47%;top:63%;--cyan:#ffcf63}
 .computer{left:63%;top:18%}
 .codex-map{right:6%;top:43%;width:12%;min-width:150px;height:27%;background:linear-gradient(145deg,#243b48,#15202c)}
 .codex-map .object-icon{width:100%;height:calc(100% - 23px);font-size:clamp(30px,5vw,58px);background:repeating-linear-gradient(45deg,#4c777055 0 8px,transparent 8px 16px),linear-gradient(135deg,#244051,#162432)}

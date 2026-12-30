@@ -591,7 +591,7 @@ html[lang="en"] .mode-card p{max-width:340px}
 .detail-footer>span b{font-size:12px}
 .detail-footer>span small{margin-top:3px;color:#7f88a1;font-size:9px}
 .enter-trapezoid{width:150px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 14px 0 26px;clip-path:polygon(16% 0,100% 0,100% 100%,0 100%);background:linear-gradient(100deg,#49e6e0,#a2fff7);color:#091317;font-weight:900;font-size:13px;letter-spacing:2px;transition:filter .15s,transform .15s}
-.enter-trapezoid:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.enter-trapezoid:hover{filter:brightness(1.12);transform:translateY(-2px)}.select-entry-fade{position:fixed;z-index:100;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .42s ease}.select-entry-fade.active{opacity:1}.select-cta.select-enter-leave{animation:select-enter-leave .45s cubic-bezier(.16,.8,.26,1) forwards;pointer-events:none}@keyframes select-enter-leave{to{transform:translateX(120vw);opacity:0}}
 .enter-trapezoid b{font:700 15px 'Chakra Petch';letter-spacing:0}
 .select-page footer{height:34px;padding:0 clamp(24px,5vw,72px);align-items:center;font-size:9px}
 

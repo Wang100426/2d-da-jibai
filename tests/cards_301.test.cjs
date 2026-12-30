@@ -100,6 +100,7 @@ const ELEMENT_IDS = [
   "run-over-title", "run-over-description", "run-death-description", "run-over-home", "run-death-hero",
   "skill-exp-bar", "skill-exp-label", "skill-upgrade-choices", "skill-upgrade-overlay",
   "skill-upgrade-subtitle", "skill-upgrade-title", "touch-mode-toggle", "upgrade-choices",
+  "upgrade-detail", "skill-upgrade-detail", "duel-upgrade-detail",
   "upgrade-overlay", "wave-subtitle", "wave-title", "pause-overlay", "pause-toggle", "pause-stats", "pause-upgrade-section", "pause-upgrade-list", "pause-hero-upgrade-list", "resume-run", "exit-run",
 ];
 

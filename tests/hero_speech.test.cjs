@@ -92,6 +92,7 @@ const ELEMENT_IDS = [
   "pickup-key", "pickup-label", "pickup-prompt", "retry-run", "run-level", "run-over-overlay", "run-over-title", "run-over-description", "run-death-description", "run-death-quote", "run-over-home", "shield-bar",
   "skill-exp-bar", "skill-exp-label", "skill-upgrade-choices", "skill-upgrade-overlay",
   "skill-upgrade-subtitle", "skill-upgrade-title", "touch-mode-toggle", "upgrade-choices",
+  "upgrade-detail", "skill-upgrade-detail", "duel-upgrade-detail",
   "upgrade-overlay", "wave-subtitle", "wave-title",
 ];
 
