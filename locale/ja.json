@@ -537,7 +537,7 @@
     "STAT_ENERGY_REGEN": "エネルギー回復",
     "STAT_COOLDOWN_REDUCTION": "クールダウン短縮",
     "STAT_BASIC_RANGE": "通常攻撃範囲ボーナス",
-    "STAT_BASIC_DAMAGE": "装備攻撃ボーナス",
+    "STAT_BASIC_DAMAGE": "テック攻撃ボーナス",
     "STAT_SKILL_DAMAGE": "スキルダメージ",
     "STAT_SKILL_RADIUS": "効果範囲",
     "STAT_SKILL_COOLDOWN": "クールダウン",
@@ -557,7 +557,34 @@
     "FLAG_RADIUS": "範囲",
     "FLAG_COOLDOWN": "クールダウン",
     "FLAG_DURATION": "持続時間",
-    "FLAG_DAMAGE": "ダメージ"
+    "FLAG_DAMAGE": "ダメージ",
+    "TECH_TITLE": "テックツリー",
+    "TECH_KICKER": "メタテック",
+    "TECH_SUBTITLE": "コインで恒久テックノードを点灯。五つの系統がそれぞれ成長し、隣り合う系統は交会ノードを作ります。一階の特異点コアを点灯すると、より強力な二階テックが自動解放されます。テックボーナスはソロ・ストーリー・トレーニングで有効です（オンライン対戦では無効）。",
+    "HOME_TECH": "テックツリー",
+    "TECH_LEVEL": "レベル",
+    "TECH_CURRENT": "現在",
+    "TECH_NEXT": "次レベル",
+    "TECH_MAXED": "最大",
+    "TECH_LOCKED": "前提未達",
+    "TECH_PREREQ": "前提",
+    "TECH_UPGRADE": "強化",
+    "TECH_TOTAL_BONUS": "テックボーナス",
+    "TECH_NO_BONUS": "まだテックノードが未解放です",
+    "TECH_SELECT_HINT": "ノードを選択して詳細を表示",
+    "TECH_UPGRADE_OK": "{name} を Lv.{level} に強化",
+    "TECH_POOR": "コイン不足",
+    "TECH_LOCKED_TOAST": "前提条件を満たしていません",
+    "TECH_MAXED_TOAST": "すでに最大レベルです",
+    "TECH_FAILED": "強化に失敗しました",
+    "TECH_CORE_EFFECT": "テックボーナス倍率",
+    "TECH_JUNCTION": "交会",
+    "TECH_OWNED": "解放済み",
+    "TECH_LAYER_SWITCH": "テック階層切替",
+    "TECH_LAYER_LOCKED": "「{node}」を点灯すると自動解放されます",
+    "TECH_LAYER_UNLOCKED": "「{layer}」が解放されました！",
+    "TECH_LAYER_LOCKED_TAB": "未解放",
+    "RUN_KILL_BOSS": "ボス"
   },
   "heroes": {
     "volt": {
@@ -1746,7 +1773,8 @@
       "停靠中": "停車中",
       "离站中": "出発中",
       "引燃": "着火",
-      "糖果": "キャンディ"
+      "糖果": "キャンディ",
+      "首领": "ボス"
     },
     "patterns": [
       [
@@ -2532,7 +2560,6 @@
       "pause_stats.range": "通常攻撃距離",
       "pause_stats.energy_regen": "エネルギー回復",
       "pause_stats.supplies": "補給回収",
-      "pause_stats.equipment_attack": "装備攻撃",
       "story.tag": "ストーリー戦",
       "story.tag_arena": "ストーリー戦 · 1V1 アリーナ",
       "story.hint": "目標ウェーブを殲滅すると、この記憶から離脱できる。",
@@ -2570,7 +2597,9 @@
       "float.death_song": "死の歌！",
       "skill.blood_chain_refund": "魂の連鎖：クールダウン{seconds}秒を返還",
       "skill.blood_death_song": "死の歌：最大HPが{maxHp}に倍増！",
-      "pause_stats.crit": "クリティカル率"
+      "pause_stats.crit": "クリティカル率",
+      "pause_stats.tech_attack": "テック攻撃",
+      "event.boss_arrives": "ウェーブ {wave}：ボス襲来！撃破で大量のスキル経験値を獲得。"
     }
   },
   "lobby": {
@@ -3187,6 +3216,322 @@
         "ライブ……アンコール前だったのに……",
         "ドラムの音……止まっちゃった……"
       ]
+    }
+  },
+  "tech": {
+    "branches": {
+      "firepower": {
+        "name": "火力",
+        "desc": "攻めこそ守り。攻撃力・会心率・最終ダメージ倍率。"
+      },
+      "tactics": {
+        "name": "戦術",
+        "desc": "攻撃速度と吸血。振るうたびに取り返す。"
+      },
+      "mobility": {
+        "name": "機動",
+        "desc": "移動速度と回避。生き残ってこそ火力になる。"
+      },
+      "energy": {
+        "name": "エネルギー",
+        "desc": "最大エネルギー・回復・クールダウン短縮でスキルを回す。"
+      },
+      "armor": {
+        "name": "装甲",
+        "desc": "最大HPとダメージ軽減。耐えてこそ次がある。"
+      },
+      "core": {
+        "name": "コア",
+        "desc": "五系統が集う最終ノード。"
+      }
+    },
+    "tiers": {
+      "1": "基礎",
+      "2": "発展",
+      "3": "最終",
+      "4": "交会",
+      "5": "コア"
+    },
+    "stats": {
+      "attack": {
+        "label": "攻撃",
+        "format": "flat"
+      },
+      "max_hp": {
+        "label": "最大HP",
+        "format": "flat"
+      },
+      "speed": {
+        "label": "移動速度",
+        "format": "flat"
+      },
+      "max_energy": {
+        "label": "最大エネルギー",
+        "format": "flat"
+      },
+      "attack_speed": {
+        "label": "攻撃速度",
+        "format": "decimal"
+      },
+      "crit_chance": {
+        "label": "会心率",
+        "format": "percent"
+      },
+      "damage_reduction": {
+        "label": "ダメージ軽減",
+        "format": "percent"
+      },
+      "dodge_chance": {
+        "label": "回避率",
+        "format": "percent"
+      },
+      "energy_regen": {
+        "label": "エネルギー回復",
+        "format": "decimal"
+      },
+      "cooldown_reduction": {
+        "label": "クールダウン短縮",
+        "format": "percent"
+      },
+      "lifesteal": {
+        "label": "吸血",
+        "format": "percent"
+      },
+      "damage_multiplier": {
+        "label": "ダメージ倍率",
+        "format": "percent"
+      }
+    },
+    "nodes": {
+      "caliber": {
+        "name": "ライフル調整",
+        "glyph": "銃",
+        "desc": "レベルごとに攻撃力 +3。火力系の起点。"
+      },
+      "crit_matrix": {
+        "name": "会心マトリクス",
+        "glyph": "会",
+        "desc": "レベルごとに会心率 +3%。"
+      },
+      "overload": {
+        "name": "オーバーロード",
+        "glyph": "超",
+        "desc": "火力系の最終ノード：全ダメージ +10%。"
+      },
+      "plating": {
+        "name": "複合装甲",
+        "glyph": "甲",
+        "desc": "レベルごとに最大HP +20。"
+      },
+      "reactive_armor": {
+        "name": "反応装甲",
+        "glyph": "反",
+        "desc": "レベルごとにダメージ軽減 +2%。"
+      },
+      "undying": {
+        "name": "不滅の壁",
+        "glyph": "壁",
+        "desc": "装甲系の最終ノード：最大HP +50、ダメージ軽減 +3%。"
+      },
+      "thruster": {
+        "name": "サーボスラスター",
+        "glyph": "推",
+        "desc": "レベルごとに移動速度 +4。"
+      },
+      "evade_field": {
+        "name": "回避フィールド",
+        "glyph": "避",
+        "desc": "レベルごとに回避率 +2%。"
+      },
+      "phase_jump": {
+        "name": "フェーズシフト",
+        "glyph": "移",
+        "desc": "機動系の最終ノード：移動速度 +8、回避率 +3%。"
+      },
+      "battery": {
+        "name": "高密度バッテリー",
+        "glyph": "電",
+        "desc": "レベルごとに最大エネルギー +12。"
+      },
+      "regen_loop": {
+        "name": "充電回路",
+        "glyph": "充",
+        "desc": "レベルごとにエネルギー回復 +0.2/秒。"
+      },
+      "overclock": {
+        "name": "オーバークロック",
+        "glyph": "頻",
+        "desc": "エネルギー系の最終ノード：クールダウン短縮 +8%。"
+      },
+      "trigger": {
+        "name": "トリガーユニット",
+        "glyph": "引",
+        "desc": "レベルごとに攻撃速度 +0.1。"
+      },
+      "blood_loop": {
+        "name": "吸血回路",
+        "glyph": "血",
+        "desc": "レベルごとに吸血 +1.5%。"
+      },
+      "combat_mastery": {
+        "name": "戦闘統率",
+        "glyph": "統",
+        "desc": "戦術系の最終ノード：攻撃速度 +0.25、吸血 +3%。"
+      },
+      "juggernaut": {
+        "name": "重装火力",
+        "glyph": "重",
+        "desc": "装甲 × 火力の交会：レベルごとに攻撃 +5、最大HP +30、ダメージ軽減 +1%。攻めて守れる。"
+      },
+      "berserker": {
+        "name": "狂戦士コア",
+        "glyph": "狂",
+        "desc": "火力 × 戦術の交会：レベルごとに攻撃 +4、攻撃速度 +0.1、会心率 +2%。"
+      },
+      "predator": {
+        "name": "狩猟本能",
+        "glyph": "狩",
+        "desc": "戦術 × 機動の交会：レベルごとに移動速度 +5、吸血 +1.5%、攻撃速度 +0.05。"
+      },
+      "phase_reactor": {
+        "name": "フェーズリアクター",
+        "glyph": "炉",
+        "desc": "機動 × エネルギーの交会：レベルごとに移動速度 +5、最大エネルギー +30、クールダウン短縮 +2.5%。"
+      },
+      "aegis": {
+        "name": "エネルギー障壁",
+        "glyph": "障",
+        "desc": "エネルギー × 装甲の交会：レベルごとに最大HP +25、ダメージ軽減 +1.5%、エネルギー回復 +0.15/秒。"
+      },
+      "singularity": {
+        "name": "特異点コア",
+        "glyph": "核",
+        "desc": "五系統の最終ノードをすべて点灯すると解放：全テックボーナスをさらに 10% 強化し、二階テックを自動解放します。"
+      },
+      "asc_firepower": {
+        "name": "湮滅調整",
+        "glyph": "湮",
+        "desc": "二階火力：レベルごとに攻撃 +10、会心率 +4%。"
+      },
+      "asc_armor": {
+        "name": "特異点装甲",
+        "glyph": "盾",
+        "desc": "二階装甲：レベルごとに最大HP +130、ダメージ軽減 +2.5%。"
+      },
+      "asc_mobility": {
+        "name": "遷移エンジン",
+        "glyph": "躍",
+        "desc": "二階機動：レベルごとに移動速度 +14、回避 +3%。"
+      },
+      "asc_energy": {
+        "name": "零点炉",
+        "glyph": "炉",
+        "desc": "二階エネルギー：レベルごとに最大エネルギー +55、エネルギー回復 +0.45、クールダウン短縮 +3%。"
+      },
+      "asc_tactics": {
+        "name": "主宰律動",
+        "glyph": "律",
+        "desc": "二階戦術：レベルごとに攻撃 +4、攻撃速度 +0.05、吸血 +3%。"
+      },
+      "asc_juggernaut": {
+        "name": "天罰重装",
+        "glyph": "罰",
+        "desc": "二階交会 · 装甲 × 火力：レベルごとに攻撃 +12、最大HP +90、ダメージ軽減 +2%。"
+      },
+      "asc_berserker": {
+        "name": "融合狂潮",
+        "glyph": "聚",
+        "desc": "二階交会 · 火力 × 戦術：レベルごとに攻撃 +10、攻撃速度 +0.02、会心率 +3%。"
+      },
+      "asc_predator": {
+        "name": "シャドウハント",
+        "glyph": "狩",
+        "desc": "二階交会 · 戦術 × 機動：レベルごとに移動速度 +12、吸血 +3%、攻撃速度 +0.02。"
+      },
+      "asc_phase_reactor": {
+        "name": "虚数炉",
+        "glyph": "虚",
+        "desc": "二階交会 · 機動 × エネルギー：レベルごとに移動速度 +12、最大エネルギー +65、クールダウン短縮 +2.5%。"
+      },
+      "asc_aegis": {
+        "name": "永昼の障壁",
+        "glyph": "昼",
+        "desc": "二階交会 · エネルギー × 装甲：レベルごとに最大HP +90、ダメージ軽減 +2%、エネルギー回復 +0.4。"
+      },
+      "asc_singularity": {
+        "name": "収束特異点",
+        "glyph": "収",
+        "desc": "二階五分岐すべてを最大にすると解放：二階のテックボーナスをさらに 25% 強化。"
+      },
+      "ult_firepower": {
+        "name": "終焉調整",
+        "glyph": "終",
+        "desc": "三階火力：レベルごとに攻撃 +22、会心率 +5%、ダメージ倍率 +2%。"
+      },
+      "ult_armor": {
+        "name": "不滅の障壁",
+        "glyph": "壁",
+        "desc": "三階装甲：レベルごとに最大HP +280、ダメージ軽減 +2%。"
+      },
+      "ult_mobility": {
+        "name": "超限遷移",
+        "glyph": "超",
+        "desc": "三階機動：レベルごとに移動速度 +26、回避 +4%。"
+      },
+      "ult_energy": {
+        "name": "永劫炉",
+        "glyph": "永",
+        "desc": "三階エネルギー：レベルごとに最大エネルギー +120、エネルギー回復 +0.9、クールダウン短縮 +1.5%。"
+      },
+      "ult_tactics": {
+        "name": "終焉律動",
+        "glyph": "律",
+        "desc": "三階戦術：レベルごとに攻撃 +10、吸血 +2.5%、ダメージ倍率 +1.5%。"
+      },
+      "ult_juggernaut": {
+        "name": "終焉重装",
+        "glyph": "御",
+        "desc": "三階交会 · 装甲 × 火力：レベルごとに攻撃 +28、最大HP +220、ダメージ軽減 +2%、ダメージ倍率 +2%。"
+      },
+      "ult_berserker": {
+        "name": "融合終潮",
+        "glyph": "潮",
+        "desc": "三階交会 · 火力 × 戦術：レベルごとに攻撃 +22、会心率 +3%、ダメージ倍率 +3%。"
+      },
+      "ult_predator": {
+        "name": "シャドウ終猟",
+        "glyph": "猟",
+        "desc": "三階交会 · 戦術 × 機動：レベルごとに移動速度 +24、吸血 +3%、ダメージ倍率 +2.5%。"
+      },
+      "ult_phase_reactor": {
+        "name": "虚数終炉",
+        "glyph": "宙",
+        "desc": "三階交会 · 機動 × エネルギー：レベルごとに移動速度 +24、最大エネルギー +150、クールダウン短縮 +1.5%。"
+      },
+      "ult_aegis": {
+        "name": "永昼終壁",
+        "glyph": "暁",
+        "desc": "三階交会 · エネルギー × 装甲：レベルごとに最大HP +220、ダメージ軽減 +2%、エネルギー回復 +0.9、吸血 +1%。"
+      },
+      "ult_singularity": {
+        "name": "終焉特異点",
+        "glyph": "極",
+        "desc": "三階五分岐すべてを最大にすると解放：三階のテックボーナスをさらに 50% 強化。"
+      }
+    },
+    "layers": {
+      "1": {
+        "name": "一階テック",
+        "desc": "基本ツリー：五系統の分岐、交会ノード、特異点コア。"
+      },
+      "2": {
+        "name": "二階テック",
+        "desc": "特異点コア点灯で自動解放：より強力な分岐・交会・収束特異点。"
+      },
+      "3": {
+        "name": "三階テック",
+        "desc": "二階の収束特異点を点灯すると自動解放：究極分岐・究極交会・終焉特異点。"
+      }
     }
   }
 }

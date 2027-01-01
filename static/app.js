@@ -770,7 +770,7 @@ const battleSpace = resolveBattleSpace({ duel: duelArena, arena, mapTheme });
 const map = { width: battleSpace.width, height: battleSpace.height };
 // Keep static geometry off the per-frame path; actors and map events remain dynamic.
 let staticMapLayer;
-const equipmentBonuses = config.equipmentBonuses || {};
+const techBonuses = config.techBonuses || {};
 /**
  * 「无敌」剩余时间（秒）。0 表示没有无敌。
  *
@@ -783,7 +783,7 @@ const player = {
     x: config.multiplayer?.x ?? battleSpace.spawnX,
     y: config.multiplayer?.y ?? battleSpace.spawnY,
     radius: 19,
-    speed: heroCombat.speed + (equipmentBonuses.speed || 0),
+    speed: heroCombat.speed + (techBonuses.speed || 0),
     /** 无敌状态：读写统一走 `invulnerableTimer`，保证状态环能同步显示。 */
     get invulnerable() {
         return invulnerableTimer > 0;
@@ -818,26 +818,26 @@ const camera = {
 };
 const facing = { x: 1, y: 0 };
 const playerState = {
-    hp: config.multiplayer?.hp ?? 100 + (equipmentBonuses.max_hp || 0),
-    maxHp: config.multiplayer?.max_hp ?? 100 + (equipmentBonuses.max_hp || 0),
+    hp: config.multiplayer?.hp ?? 100 + (techBonuses.max_hp || 0),
+    maxHp: config.multiplayer?.max_hp ?? 100 + (techBonuses.max_hp || 0),
     shield: config.multiplayer?.shield ?? 0,
-    energy: config.multiplayer?.energy ?? 100 + (equipmentBonuses.max_energy || 0),
-    maxEnergy: config.multiplayer?.max_energy ?? 100 + (equipmentBonuses.max_energy || 0),
-    damageMultiplier: 1,
-    attackSpeed: 2,
-    damageReduction: Math.min(0.6, (config.defense + (equipmentBonuses.defense || 0)) / 250),
-    energyRegen: 1.5,
-    cooldownReduction: 0,
-    lifesteal: 0,
-    dodgeChance: 0,
+    energy: config.multiplayer?.energy ?? 100 + (techBonuses.max_energy || 0),
+    maxEnergy: config.multiplayer?.max_energy ?? 100 + (techBonuses.max_energy || 0),
+    damageMultiplier: 1 + (techBonuses.damage_multiplier || 0),
+    attackSpeed: 2 + (techBonuses.attack_speed || 0),
+    damageReduction: Math.min(0.6, config.defense / 250 + (techBonuses.damage_reduction || 0)),
+    energyRegen: 1.5 + (techBonuses.energy_regen || 0),
+    cooldownReduction: techBonuses.cooldown_reduction || 0,
+    lifesteal: techBonuses.lifesteal || 0,
+    dodgeChance: techBonuses.dodge_chance || 0,
     thornDamageMultiplier: 0.45,
     thornReturnDamage: 12,
     /** 被动累计的普攻范围加成（luna 每次击杀 +5，无上限）。 */
     passiveRangeBonus: 0,
-    /** 装备提供的攻击加成，加到普攻基础伤害上。 */
-    equipmentAttackBonus: equipmentBonuses.attack || 0,
-    /** 波次强化卡：暴击率与暴击倍率。 */
-    critChance: 0,
+    /** 科技树提供的攻击加成，加到普攻基础伤害上（字段名沿用旧名，避免大面积重命名）。 */
+    equipmentAttackBonus: techBonuses.attack || 0,
+    /** 波次强化卡与科技树：暴击率与暴击倍率。 */
+    critChance: techBonuses.crit_chance || 0,
     critMultiplier: 2,
 };
 const heroPassive = rosterById.get(config.heroId)?.passive || {
@@ -2471,11 +2471,55 @@ function spawnEnemyForWave() {
         experienceAwarded: false,
     });
 }
+/* ---------- Boss：第 5 波首现，之后每 3 波一只，血厚、伤害高、移速很慢，击败给大量技能经验 ---------- */
+const BOSS_FIRST_WAVE = 5;
+const BOSS_WAVE_INTERVAL = 3;
+const BOSS_BASE = { hp: 3000, attack: 46, speed: 20 };
+const BOSS_ATTACK_INTERVAL = 1.9;
+const BOSS_ATTACK_RANGE = 92;
+const BOSS_EXPERIENCE = 420;
+const BOSS_RADIUS = 44;
+function spawnBossForWave() {
+    const { x, y } = pickSpawnPoint(BOSS_RADIUS);
+    const waveStep = wave - 1;
+    // Boss 血量成长比小怪陡得多（二次项 0.05 vs 普通怪 0.02），越往后越像一堵墙。
+    const hpScale = 1 + waveStep * 0.24 + waveStep * waveStep * 0.05;
+    const maxHp = Math.round(BOSS_BASE.hp * hpScale);
+    enemies.push({
+        id: `boss-${++eventSerial}`,
+        x, y,
+        hp: maxHp,
+        maxHp,
+        attackTimer: 0,
+        attack: Math.round(BOSS_BASE.attack * (1 + (wave - 1) * 0.08)),
+        speed: BOSS_BASE.speed,
+        kind: "boss",
+        weaponType: rollWeaponType(),
+        poisonDamage: 0,
+        poisonTimer: 0,
+        effects: {},
+        experienceAwarded: false,
+    });
+}
+/** 敌人受击 / 碰撞半径：Boss 体型最大。 */
+function enemyBodyRadius(enemy) {
+    if (enemy.anesthetist)
+        return 19;
+    if (enemy.kind === "boss")
+        return BOSS_RADIUS;
+    if (enemy.kind === "brute")
+        return 25;
+    if (enemy.kind === "runner")
+        return 14;
+    if (enemy.kind === "doctor")
+        return 18;
+    return 20;
+}
 /** 刷怪点：离玩家够远、避开障碍，也尽量不叠在已有敌人身上。 */
-function spawnPointClear(x, y) {
+function spawnPointClear(x, y, clearance = 0) {
     if (!isSpawnPositionClear(x, y))
         return false;
-    return !enemies.some((enemy) => enemy.hp > 0 && Math.hypot(enemy.x - x, enemy.y - y) < 70);
+    return !enemies.some((enemy) => enemy.hp > 0 && Math.hypot(enemy.x - x, enemy.y - y) < 70 + clearance);
 }
 function clampToMap(x, y) {
     return {
@@ -2483,12 +2527,12 @@ function clampToMap(x, y) {
         y: Math.max(35, Math.min(map.height - 35, y)),
     };
 }
-function pickSpawnPoint() {
+function pickSpawnPoint(clearance = 0) {
     for (let attempt = 0; attempt < 60; attempt += 1) {
         const angle = Math.random() * Math.PI * 2;
         const distance = 340 + Math.random() * 260;
         const candidate = clampToMap(player.x + Math.cos(angle) * distance, player.y + Math.sin(angle) * distance);
-        if (spawnPointClear(candidate.x, candidate.y))
+        if (spawnPointClear(candidate.x, candidate.y, clearance))
             return candidate;
     }
     // 兜底：绕玩家八个方向找一个能站的点。**绝不返回玩家坐标**——
@@ -2496,7 +2540,7 @@ function pickSpawnPoint() {
     for (let step = 0; step < 8; step += 1) {
         const angle = (Math.PI * 2 * step) / 8 + Math.PI / 8;
         const candidate = clampToMap(player.x + Math.cos(angle) * 320, player.y + Math.sin(angle) * 320);
-        if (spawnPointClear(candidate.x, candidate.y))
+        if (spawnPointClear(candidate.x, candidate.y, clearance))
             return candidate;
     }
     return clampToMap(player.x + 320, player.y);
@@ -2587,9 +2631,13 @@ function startWave() {
         scheduleAirportFlightsForWave();
     // 数量成长：二次曲线且不设上限，波数越深人越多。
     enemiesToSpawn = 4 + wave * 2 + Math.floor((wave * wave) / 6);
+    // 第 5 波起每 3 波追加一只 Boss：不占小怪名额，击败给大量技能经验。
+    const bossWave = wave >= BOSS_FIRST_WAVE && (wave - BOSS_FIRST_WAVE) % BOSS_WAVE_INTERVAL === 0;
+    if (bossWave)
+        spawnBossForWave();
     spawnTimer = 0.3;
     updateWaveHud();
-    showToast(tx(t("wave.incoming", { wave })), "warning");
+    showToast(tx(t(bossWave ? "event.boss_arrives" : "wave.incoming", { wave })), "warning");
 }
 function playUpgradeChoiceSound() {
     battleAudio?.play("/static/audio-upgrade-bonus.mp3");
@@ -3261,6 +3309,7 @@ const runKillBreakdown = {
     doctor: 0,
     anesthetist: 0,
     gymRusher: 0,
+    boss: 0,
 };
 let coinsSettled = false;
 /** 人机对抗、联机与剧情战斗都不结算肉鸽金币（剧情奖励走 /api/story/reward）。 */
@@ -3277,6 +3326,7 @@ function renderRunKillBreakdown() {
         doctor: "RUN_KILL_DOCTOR",
         anesthetist: "RUN_KILL_ANESTHETIST",
         gymRusher: "RUN_KILL_GYM_RUSHER",
+        boss: "RUN_KILL_BOSS",
     };
     runKillList.replaceChildren();
     const entries = Object.entries(runKillBreakdown);
@@ -3619,7 +3669,7 @@ function renderPauseStats() {
         [t("pause_stats.range"), String(heroCombat.basic_range + playerState.passiveRangeBonus)],
         [t("pause_stats.energy_regen"), `${playerState.energyRegen.toFixed(1)} /s`],
         [t("pause_stats.supplies"), String(lootCollected)],
-        [t("pause_stats.equipment_attack"), `+${playerState.equipmentAttackBonus}`],
+        [t("pause_stats.tech_attack"), `+${playerState.equipmentAttackBonus}`],
     ];
     pauseStats.replaceChildren(...rows.map(([label, value]) => {
         const item = document.createElement("div");
@@ -5414,9 +5464,80 @@ function drawWeaponBadge(x, y, type) {
     context.fillText(type, x, y);
     context.restore();
 }
+/** Boss：体型最大、金色王冠 + 大血条，和普通杂兵一眼区分。 */
+function drawBossEnemy(enemy) {
+    const size = BOSS_RADIUS;
+    const ratio = Math.max(0, enemy.hp / enemy.maxHp);
+    context.save();
+    context.translate(enemy.x, enemy.y);
+    context.fillStyle = "#0009";
+    context.beginPath();
+    context.ellipse(2, size * 0.84, size + 8, size * 0.46, 0, 0, Math.PI * 2);
+    context.fill();
+    context.shadowColor = "#ffb347";
+    context.shadowBlur = 22;
+    context.strokeStyle = "#ffcf4d";
+    context.lineWidth = 4;
+    context.beginPath();
+    context.arc(0, 0, size, 0, Math.PI * 2);
+    context.stroke();
+    context.shadowBlur = 0;
+    context.fillStyle = "#3b0d16";
+    context.beginPath();
+    context.arc(0, 0, size - 2, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#b31b2c";
+    context.beginPath();
+    context.arc(0, 0, size * 0.74, 0, Math.PI * 2);
+    context.fill();
+    // 王冠
+    context.fillStyle = "#ffcf4d";
+    context.beginPath();
+    context.moveTo(-16, -size - 2);
+    context.lineTo(-11, -size - 14);
+    context.lineTo(-4, -size - 6);
+    context.lineTo(0, -size - 18);
+    context.lineTo(4, -size - 6);
+    context.lineTo(11, -size - 14);
+    context.lineTo(16, -size - 2);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#fff6d8";
+    context.font = `bold ${Math.round(size * 0.36)}px 'Chakra Petch', sans-serif`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText("BOSS", 0, 1);
+    // 名称 + 大血条
+    context.fillStyle = "#ffe6a8";
+    context.font = "bold 13px sans-serif";
+    context.textBaseline = "alphabetic";
+    context.fillText(tx("首领"), 0, -size - 38);
+    const barWidth = size * 2.2;
+    context.fillStyle = "#10131e";
+    context.fillRect(-barWidth / 2, -size - 32, barWidth, 7);
+    context.fillStyle = "#ff5a5a";
+    context.fillRect(-barWidth / 2, -size - 32, barWidth * ratio, 7);
+    context.strokeStyle = "#ffcf4d";
+    context.lineWidth = 1;
+    context.strokeRect(-barWidth / 2, -size - 32, barWidth, 7);
+    if (enemy.poisonDamage > 0) {
+        context.strokeStyle = "#9cff65";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(0, 0, size + 5, 0, Math.PI * 2);
+        context.stroke();
+    }
+    drawEffectIndicators(0, 0, enemy.effects);
+    drawWeaponBadge(0, -size - 50, enemy.weaponType);
+    context.restore();
+}
 function drawEnemy(enemy) {
     if (enemy.hp <= 0)
         return;
+    if (enemy.kind === "boss") {
+        drawBossEnemy(enemy);
+        return;
+    }
     if (enemy.storyUnit) {
         // 剧情敌人：英雄配色 + 头像字，和花名册同一套视觉
         const color = rosterPalette(enemy.heroId || "volt");
@@ -5742,9 +5863,7 @@ function getEventTargets() {
 function combatTargetRadius(target) {
     if (!target.unit)
         return player.radius;
-    if (target.unit.anesthetist)
-        return 19;
-    return target.unit.kind === "brute" ? 25 : target.unit.kind === "runner" ? 14 : 20;
+    return enemyBodyRadius(target.unit);
 }
 function applyEventDamage(target, damage, deathCause) {
     if (target.player)
@@ -6133,7 +6252,7 @@ function updateStationTrains(dt) {
             const key = enemy.id || `enemy-${enemies.indexOf(enemy)}`;
             if (train.hitTargets.has(key))
                 return;
-            const radius = enemy.kind === "brute" ? 25 : enemy.kind === "doctor" ? 18 : 20;
+            const radius = enemyBodyRadius(enemy);
             if (!circleHitsRect(enemy.x, enemy.y, radius, rect))
                 return;
             train.hitTargets.add(key);
@@ -6228,7 +6347,7 @@ function findTornadoLanding(x, y, tornadoX, tornadoY, enemy) {
     const awayY = y - tornadoY;
     const awayLength = Math.hypot(awayX, awayY) || 1;
     const baseAngle = Math.atan2(awayY / awayLength, awayX / awayLength);
-    const blocked = (px, py) => enemy ? isEnemyPositionBlocked(px, py, 22) : collides(px, py);
+    const blocked = (px, py) => enemy ? isEnemyPositionBlocked(px, py) : collides(px, py);
     for (let distance = 96; distance <= 336; distance += 24) {
         for (let index = 0; index < 12; index += 1) {
             const angle = baseAngle + index * Math.PI / 6;
@@ -6325,7 +6444,7 @@ function updateValleyTornadoes(dt) {
         enemies.forEach((enemy) => {
             if (enemy.hp <= 0 || enemy.tornadoLift || enemy.tornadoInvulnerable)
                 return;
-            const radius = enemy.kind === "brute" ? 25 : enemy.kind === "runner" ? 14 : 20;
+            const radius = enemyBodyRadius(enemy);
             if (Math.hypot(enemy.x - tornado.x, enemy.y - tornado.y) < radius + 34) {
                 beginTornadoLift({ id: enemy.id || "", x: enemy.x, y: enemy.y, player: false, unit: enemy }, tornado);
             }
@@ -6454,7 +6573,7 @@ function updateRandomMapEvents(dt) {
             for (const enemy of enemies) {
                 if (enemy.hp <= 0 || car.hitTargets.has(enemy.id || ""))
                     continue;
-                const radius = enemy.kind === "brute" ? 25 : enemy.kind === "doctor" ? 18 : 20;
+                const radius = enemyBodyRadius(enemy);
                 if (Math.abs(car.x - enemy.x) < car.width / 2 + radius &&
                     Math.abs(car.y - enemy.y) < car.height / 2 + radius) {
                     car.hitTargets.add(enemy.id || "");
@@ -7129,7 +7248,13 @@ function updateCamera(dt) {
 const pathCellSize = 64;
 const pathColumns = Math.ceil(map.width / pathCellSize);
 const pathRows = Math.ceil(map.height / pathCellSize);
-function isEnemyPositionBlocked(x, y, radius = 24) {
+/**
+ * 敌人行走碰撞半径。移动、寻路、击退、牵引、部署必须全部用这一个值：
+ * 旧实现击退用 17、移动判定用 24，敌人被击退到距墙 17~24 的位置后就落进
+ * 「移动判定认为被堵死、但击退又觉得可以站」的死角，从此每一步都被拒绝，永久卡墙。
+ */
+const ENEMY_PATH_RADIUS = 24;
+function isEnemyPositionBlocked(x, y, radius = ENEMY_PATH_RADIUS) {
     if (x < radius || y < radius || x > map.width - radius || y > map.height - radius)
         return true;
     return blockedByRects(x, y, radius);
@@ -7413,14 +7538,18 @@ function addEnemyLoot(enemy, source = "player") {
         return;
     enemy.experienceAwarded = true;
     supplies.push({ x: enemy.x, y: enemy.y, type: "energy", collected: false });
-    const experience = enemy.anesthetist ? 160 : enemy.kind === "brute" ? 30 : enemy.kind === "runner" ? 18 : 10;
+    const experience = enemy.kind === "boss"
+        ? BOSS_EXPERIENCE
+        : enemy.anesthetist ? 160 : enemy.kind === "brute" ? 30 : enemy.kind === "runner" ? 18 : 10;
     if (coinSettlementEnabled()) {
         runKills += 1;
-        const category = enemy.anesthetist
-            ? "anesthetist"
-            : enemy.gymRusher
-                ? "gymRusher"
-                : (enemy.kind === "dummy" ? "grunt" : enemy.kind);
+        const category = enemy.kind === "boss"
+            ? "boss"
+            : enemy.anesthetist
+                ? "anesthetist"
+                : enemy.gymRusher
+                    ? "gymRusher"
+                    : (enemy.kind === "dummy" ? "grunt" : enemy.kind);
         runKillBreakdown[category] += 1;
     }
     registerKill(source === "frenzy" || (enemy.effects["狂舞"] || 0) > 0, source === "minion");
@@ -7872,11 +8001,12 @@ function knockbackEnemyInDirection(enemy, distance, directionX, directionY) {
         const ratio = step / steps;
         const nextX = startX + directionX * distance * ratio;
         const nextY = startY + directionY * distance * ratio;
-        const blocked = nextX < 17 || nextY < 17 || nextX > map.width - 17 || nextY > map.height - 17 ||
-            !duelArena && blockedByRects(nextX, nextY, 17);
-        if (blocked)
+        // 与敌人移动共用同一套阻挡判定（含边界 + 建筑 + 停靠列车），绝不推进到移动判定走不出来的位置
+        if (isEnemyPositionBlocked(nextX, nextY))
             break;
         const resolved = constrainToStarCages(enemy, nextX, nextY);
+        if (isEnemyPositionBlocked(resolved.x, resolved.y))
+            break;
         enemy.x = resolved.x;
         enemy.y = resolved.y;
     }
@@ -8220,7 +8350,7 @@ function grappleHookHit(skill) {
             id: enemy.id || `grapple-${index}`,
             x: enemy.x,
             y: enemy.y,
-            radius: enemy.kind === "brute" ? 25 : enemy.kind === "runner" ? 14 : 20,
+            radius: enemyBodyRadius(enemy),
         }));
     return castGrappleRay(player.x, player.y, facing.x || 1, facing.y, skill.hook_range || 620, obstacles, targets, onlyStructure, map.width, map.height);
 }
@@ -8383,7 +8513,7 @@ function advanceGrappleHook(dt) {
         enemies.forEach((enemy) => {
             if (enemy.hp <= 0 || hook.hitEnemies.has(enemy))
                 return;
-            const enemyRadius = enemy.kind === "brute" ? 25 : enemy.kind === "runner" ? 14 : 20;
+            const enemyRadius = enemyBodyRadius(enemy);
             if (distanceToSegment(enemy.x, enemy.y, previousX, previousY, player.x, player.y) > player.radius + enemyRadius + 22)
                 return;
             hook.hitEnemies.add(enemy);
@@ -8703,7 +8833,7 @@ function advanceGrappleMyriad(dt) {
         const step = Math.min(distance, 420 * dt);
         const nextX = enemy.x + dx / distance * step;
         const nextY = enemy.y + dy / distance * step;
-        if (!isEnemyPositionBlocked(nextX, nextY, 17)) {
+        if (!isEnemyPositionBlocked(nextX, nextY, ENEMY_PATH_RADIUS)) {
             enemy.x = nextX;
             enemy.y = nextY;
         }
@@ -9105,7 +9235,7 @@ function advanceAfterimageDash(dt) {
         enemies.forEach((enemy) => {
             if (enemy.hp <= 0 || dash.hitEnemies.has(enemy))
                 return;
-            const enemyRadius = enemy.kind === "brute" ? 25 : enemy.kind === "runner" ? 14 : 18;
+            const enemyRadius = enemyBodyRadius(enemy);
             if (distanceToSegment(enemy.x, enemy.y, previousX, previousY, player.x, player.y) > player.radius + enemyRadius + 5)
                 return;
             dash.hitEnemies.add(enemy);
@@ -9394,7 +9524,7 @@ function castDualToneE(skill) {
                 const nextX = enemy.x + dx * step;
                 const nextY = enemy.y + dy * step;
                 const resolved = constrainToStarCages(enemy, nextX, nextY);
-                if (!isEnemyPositionBlocked(resolved.x, resolved.y, 18)) {
+                if (!isEnemyPositionBlocked(resolved.x, resolved.y, ENEMY_PATH_RADIUS)) {
                     enemy.x = resolved.x;
                     enemy.y = resolved.y;
                 }
@@ -9496,7 +9626,7 @@ function advanceDualToneLink(dt) {
             const nextX = enemy.x + (player.x - enemy.x) / distance * step;
             const nextY = enemy.y + (player.y - enemy.y) / distance * step;
             const resolved = constrainToStarCages(enemy, nextX, nextY);
-            if (!isEnemyPositionBlocked(resolved.x, resolved.y, 18)) {
+            if (!isEnemyPositionBlocked(resolved.x, resolved.y, ENEMY_PATH_RADIUS)) {
                 enemy.x = resolved.x;
                 enemy.y = resolved.y;
             }
@@ -10986,7 +11116,7 @@ function advanceHologramDash(dt) {
         enemies.forEach((enemy) => {
             if (enemy.hp <= 0 || dash.hitEnemies.has(enemy))
                 return;
-            const enemyRadius = enemy.kind === "brute" ? 25 : enemy.kind === "runner" ? 14 : 18;
+            const enemyRadius = enemyBodyRadius(enemy);
             if (distanceToSegment(enemy.x, enemy.y, previousX, previousY, dash.x, dash.y) > player.radius + enemyRadius + 5)
                 return;
             dash.hitEnemies.add(enemy);
@@ -12348,8 +12478,13 @@ function advanceDualbladeCharge(dt) {
             const pullY = player.y - enemy.y;
             const pullLength = Math.hypot(pullX, pullY) || 1;
             const pullStep = Math.min(Math.max(0, pullLength - 42), 520 * dt);
-            enemy.x = Math.max(24, Math.min(map.width - 24, enemy.x + pullX / pullLength * pullStep));
-            enemy.y = Math.max(24, Math.min(map.height - 24, enemy.y + pullY / pullLength * pullStep));
+            const nextX = Math.max(ENEMY_PATH_RADIUS, Math.min(map.width - ENEMY_PATH_RADIUS, enemy.x + pullX / pullLength * pullStep));
+            const nextY = Math.max(ENEMY_PATH_RADIUS, Math.min(map.height - ENEMY_PATH_RADIUS, enemy.y + pullY / pullLength * pullStep));
+            // 不再直接穿越建筑：目标位置被挡就这一帧不拉，避免把敌人塞进移动死角和墙体内部
+            if (!isEnemyPositionBlocked(nextX, nextY)) {
+                enemy.x = nextX;
+                enemy.y = nextY;
+            }
             enemy.effects["眩晕"] = Math.max(enemy.effects["眩晕"] || 0, 0.25);
             if (state.skill.pull_damage)
                 hitEnemy(enemy, state.skill.pull_damage * dt);
@@ -12410,8 +12545,13 @@ function castDualbladeRush(skill) {
         }
         victims.forEach((enemy, index) => {
             allVictims.add(enemy);
-            enemy.x = Math.max(24, Math.min(map.width - 24, player.x - facing.x * 32 + (index % 3 - 1) * 18));
-            enemy.y = Math.max(24, Math.min(map.height - 24, player.y - facing.y * 32 + (Math.floor(index / 3) - 1) * 18));
+            // 换位到玩家身侧时先确认落点可行走：旧实现无条件写坐标，会把敌人塞进建筑里
+            const nextX = Math.max(ENEMY_PATH_RADIUS, Math.min(map.width - ENEMY_PATH_RADIUS, player.x - facing.x * 32 + (index % 3 - 1) * 18));
+            const nextY = Math.max(ENEMY_PATH_RADIUS, Math.min(map.height - ENEMY_PATH_RADIUS, player.y - facing.y * 32 + (Math.floor(index / 3) - 1) * 18));
+            if (!isEnemyPositionBlocked(nextX, nextY)) {
+                enemy.x = nextX;
+                enemy.y = nextY;
+            }
             hitEnemy(enemy, skill.damage, skill.stun_turns ? "眩晕" : "", skill.stun_turns || 0);
             knockbackEnemyInDirection(enemy, skill.knockback || 170, facing.x * direction, facing.y * direction);
         });
@@ -12631,15 +12771,23 @@ function advanceSuperThrow(dt) {
         // 举起阶段：敌人悬在玩家头顶，方向键照常控制玩家 = 控制落点。
         state.remaining = Math.max(0, state.remaining - dt);
         grabbedAlive.forEach((enemy, index) => {
-            enemy.x = Math.max(24, Math.min(map.width - 24, player.x + Math.cos(index * 2.1 + performance.now() / 300) * 26));
-            enemy.y = Math.max(24, Math.min(map.height - 24, player.y - 58 + Math.sin(index * 2.1 + performance.now() / 300) * 8));
+            const nextX = Math.max(ENEMY_PATH_RADIUS, Math.min(map.width - ENEMY_PATH_RADIUS, player.x + Math.cos(index * 2.1 + performance.now() / 300) * 26));
+            const nextY = Math.max(ENEMY_PATH_RADIUS, Math.min(map.height - ENEMY_PATH_RADIUS, player.y - 58 + Math.sin(index * 2.1 + performance.now() / 300) * 8));
+            if (!isEnemyPositionBlocked(nextX, nextY)) {
+                enemy.x = nextX;
+                enemy.y = nextY;
+            }
         });
         return;
     }
     state.fallRemaining -= dt;
     grabbedAlive.forEach((enemy) => {
-        enemy.x = Math.max(24, Math.min(map.width - 24, player.x + (enemy.x - player.x) * 0.6));
-        enemy.y = Math.max(24, Math.min(map.height - 24, player.y + Math.max(0, enemy.y - player.y) + 240 * dt));
+        const nextX = Math.max(ENEMY_PATH_RADIUS, Math.min(map.width - ENEMY_PATH_RADIUS, player.x + (enemy.x - player.x) * 0.6));
+        const nextY = Math.max(ENEMY_PATH_RADIUS, Math.min(map.height - ENEMY_PATH_RADIUS, player.y + Math.max(0, enemy.y - player.y) + 240 * dt));
+        if (!isEnemyPositionBlocked(nextX, nextY)) {
+            enemy.x = nextX;
+            enemy.y = nextY;
+        }
     });
     if (state.fallRemaining > 0)
         return;
@@ -13678,7 +13826,7 @@ function onPlayerBasicAttack() {
     // 滑板小子被动：每次普攻永久 +0.5% 移速
     if (heroPassive.id === "skater_momentum") {
         skaterSpeedMultiplier += heroPassive.speed_per_attack || 0.005;
-        player.speed = heroCombat.speed * skaterSpeedMultiplier + (equipmentBonuses.speed || 0);
+        player.speed = heroCombat.speed * skaterSpeedMultiplier + (techBonuses.speed || 0);
         addFloatingText(player.x, player.y - 44, `+${Math.round((skaterSpeedMultiplier - 1) * 100)}%`, "#ff8a00");
     }
     if (heroPassive.id === "star_energy" && !starEmpowered) {
@@ -13760,16 +13908,16 @@ function spawnPipaMinions(bonusMinions = 0) {
         const angle = Math.PI * 2 * index / count;
         let x = player.x + Math.cos(angle) * 62;
         let y = player.y + Math.sin(angle) * 62;
-        if (isEnemyPositionBlocked(x, y, 14)) {
+        if (isEnemyPositionBlocked(x, y, ENEMY_PATH_RADIUS)) {
             x = player.x;
             y = player.y;
-            for (let attempt = 0; attempt < 8 && isEnemyPositionBlocked(x, y, 14); attempt += 1) {
+            for (let attempt = 0; attempt < 8 && isEnemyPositionBlocked(x, y, ENEMY_PATH_RADIUS); attempt += 1) {
                 const fallbackAngle = angle + attempt * Math.PI / 4;
                 x = player.x + Math.cos(fallbackAngle) * 78;
                 y = player.y + Math.sin(fallbackAngle) * 78;
             }
         }
-        if (isEnemyPositionBlocked(x, y, 14))
+        if (isEnemyPositionBlocked(x, y, ENEMY_PATH_RADIUS))
             continue;
         pipaMinions.push({
             id: `pipa-${eventSerial++}`,
@@ -14201,7 +14349,9 @@ function updateCombat(dt) {
         if (!target)
             return;
         const distance = Math.hypot(target.x - enemy.x, target.y - enemy.y);
-        const attackRange = enemy.anesthetist ? 54 : enemy.kind === "brute" ? 70 : 48;
+        const attackRange = enemy.kind === "boss"
+            ? BOSS_ATTACK_RANGE
+            : enemy.anesthetist ? 54 : enemy.kind === "brute" ? 70 : 48;
         const dreamTarget = enemy.effects["忏悔"] > 0 ? undefined : starDreamTargetFor(enemy);
         // 糖果女孩的毒糖果和星梦一样会把敌人吸引过去，优先选更近的那个。
         const candyTarget = enemy.effects["忏悔"] > 0 ? undefined : candyLureTargetFor(enemy);
@@ -14222,7 +14372,9 @@ function updateCombat(dt) {
         enemy.attackTimer = Math.max(0, enemy.attackTimer - dt * terrainAttackSpeedMultiplier(enemy.x, enemy.y) *
             (schoolClassDuration > 0 ? 0.5 : 1) * frenzySpeed * enemyAttackSpeedMultiplier(enemy));
         if (distance < attackRange && enemy.attackTimer === 0 && !enemy.effects["眩晕"]) {
-            enemy.attackTimer = enemy.anesthetist ? 1.3 : enemy.kind === "runner" ? 1.05 : 1.35;
+            enemy.attackTimer = enemy.kind === "boss"
+                ? BOSS_ATTACK_INTERVAL
+                : enemy.anesthetist ? 1.3 : enemy.kind === "runner" ? 1.05 : 1.35;
             attackEnemyTarget(enemy, target);
         }
     });
@@ -15355,8 +15507,10 @@ function drawMinimap() {
         miniContext.fillRect(supply.x * sx - 1, supply.y * sy - 1, 3, 3);
     });
     enemies.filter((enemy) => enemy.hp > 0 && !enemy.gymRusher).forEach((enemy) => {
-        miniContext.fillStyle = enemy.anesthetist ? "#82f2e8" : "#ff637c";
-        miniContext.fillRect(enemy.x * sx - (enemy.anesthetist ? 2 : 1), enemy.y * sy - (enemy.anesthetist ? 2 : 1), enemy.anesthetist ? 5 : 3, enemy.anesthetist ? 5 : 3);
+        const boss = enemy.kind === "boss";
+        miniContext.fillStyle = boss ? "#ffcf4d" : enemy.anesthetist ? "#82f2e8" : "#ff637c";
+        const dot = boss ? 7 : enemy.anesthetist ? 5 : 3;
+        miniContext.fillRect(enemy.x * sx - dot / 2, enemy.y * sy - dot / 2, dot, dot);
     });
     trafficCars.forEach((car) => {
         miniContext.fillStyle = "#ffe45c";
@@ -15777,16 +15931,42 @@ if (window.__GRAPPLE_TEST_HOOK__) {
         },
         getMyriadActive() { return !!grappleMyriad; },
         spawnEnemy(x, y, hp, special) {
+            const isBoss = special === "boss";
             enemies.push({
                 id: `test-enemy-${enemies.length}`,
                 x, y, hp, maxHp: hp,
-                attackTimer: 1, attack: 10, speed: 100,
-                kind: special === "anesthetist" ? "doctor" : special === "gymRusher" ? "brute" : "grunt",
+                attackTimer: 1, attack: isBoss ? BOSS_BASE.attack : 10, speed: isBoss ? BOSS_BASE.speed : 100,
+                kind: isBoss ? "boss" : special === "anesthetist" ? "doctor" : special === "gymRusher" ? "brute" : "grunt",
                 anesthetist: special === "anesthetist",
                 gymRusher: special === "gymRusher",
                 weaponType: rollWeaponType(), poisonDamage: 0, poisonTimer: 0,
                 effects: {}, experienceAwarded: false,
             });
+        },
+        getEnemyRoster() {
+            return enemies.filter((enemy) => enemy.hp > 0).map((enemy) => ({
+                kind: enemy.kind, hp: enemy.hp, maxHp: enemy.maxHp,
+                attack: enemy.attack, speed: enemy.speed, x: enemy.x, y: enemy.y,
+            }));
+        },
+        /** 按指定方向击退指定敌人，用于验证击退不会把敌人推进障碍死角。 */
+        knockbackEnemyForTest(index, distance, directionX = 0, directionY = 0) {
+            const enemy = enemies[index];
+            if (!enemy)
+                return;
+            if (directionX || directionY) {
+                const length = Math.hypot(directionX, directionY) || 1;
+                knockbackEnemyInDirection(enemy, distance, directionX / length, directionY / length);
+            }
+            else {
+                knockbackEnemy(enemy, distance);
+            }
+        },
+        isEnemyBlockedForTest(x, y, radius = ENEMY_PATH_RADIUS) {
+            return isEnemyPositionBlocked(x, y, radius);
+        },
+        getSkillExperienceForTest() {
+            return { experience: skillExperience, level: skillExperienceLevel, threshold: skillExperienceThreshold };
         },
         damageEnemy(index, damage) {
             const enemy = enemies[index];

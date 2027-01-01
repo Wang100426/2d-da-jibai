@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="{{ {'en': 'en', 'ja': 'ja'}.get(lang, 'zh-CN') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="{{ url_for('favicon', lang=lang) }}">
+  <title>{{ tr("TECH_TITLE") }} · {{ tr("PRODUCT_NAME") }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='tech.css') }}">
+</head>
+<body class="tech-page">
+  <div class="scanlines"></div>
+  <header class="tech-topbar">
+    <a class="tech-back" href="/" aria-label="{{ tr('BACK_HOME') }}">← <span>{{ tr("BACK_HOME") }}</span></a>
+    <div class="tech-heading">
+      <small>{{ tr("TECH_KICKER") }}</small>
+      <h1>{{ tr("TECH_TITLE") }}</h1>
+    </div>
+    <div class="tech-top-actions">
+      <a class="coin-pill" href="/shop" title="{{ tr('SHOP') }}">
+        <span class="coin-pill-icon" aria-hidden="true">◈</span>
+        <b data-coin-balance>{{ "∞" if profile.infinite_coins else "{:,}".format(profile.coins) }}</b>
+      </a>
+      <div class="language-switch" data-language-switch></div>
+    </div>
+  </header>
+
+  <div class="tech-layer-bar">
+    <nav class="tech-layer-switch" id="tech-layer-switch" aria-label="{{ tr('TECH_LAYER_SWITCH') }}"></nav>
+  </div>
+
+  <main class="tech-main">
+    <section class="tech-canvas-wrap" id="tech-canvas-wrap" aria-label="{{ tr('TECH_TITLE') }}">
+      <div class="tech-stage" id="tech-stage">
+        <div class="tech-canvas" id="tech-canvas">
+          <svg class="tech-links" id="tech-links" viewBox="0 0 1120 760" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+          <div class="tech-nodes" id="tech-nodes"></div>
+        </div>
+      </div>
+      <p class="tech-legend" id="tech-legend">{{ tr("TECH_SUBTITLE") }}</p>
+    </section>
+    <aside class="tech-side">
+      <section class="tech-detail" id="tech-detail"></section>
+      <section class="tech-summary-panel">
+        <h3>{{ tr("TECH_TOTAL_BONUS") }}</h3>
+        <div class="tech-summary" id="tech-summary"></div>
+      </section>
+    </aside>
+  </main>
+
+  <div class="tech-toast" id="tech-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    window.TECH_STATE = {{ tech_state|tojson }};
+    window.TECH_STRINGS = {
+      level: {{ tr("TECH_LEVEL")|tojson }},
+      current: {{ tr("TECH_CURRENT")|tojson }},
+      next: {{ tr("TECH_NEXT")|tojson }},
+      maxed: {{ tr("TECH_MAXED")|tojson }},
+      locked: {{ tr("TECH_LOCKED")|tojson }},
+      prereq: {{ tr("TECH_PREREQ")|tojson }},
+      upgrade: {{ tr("TECH_UPGRADE")|tojson }},
+      total_bonus: {{ tr("TECH_TOTAL_BONUS")|tojson }},
+      no_bonus: {{ tr("TECH_NO_BONUS")|tojson }},
+      select_hint: {{ tr("TECH_SELECT_HINT")|tojson }},
+      upgrade_ok: {{ tr("TECH_UPGRADE_OK")|tojson }},
+      poor: {{ tr("TECH_POOR")|tojson }},
+      locked_toast: {{ tr("TECH_LOCKED_TOAST")|tojson }},
+      maxed_toast: {{ tr("TECH_MAXED_TOAST")|tojson }},
+      failed: {{ tr("TECH_FAILED")|tojson }},
+      core_effect: {{ tr("TECH_CORE_EFFECT")|tojson }},
+      junction: {{ tr("TECH_JUNCTION")|tojson }},
+      owned: {{ tr("TECH_OWNED")|tojson }},
+      layer_locked_toast: {{ tr("TECH_LAYER_LOCKED")|tojson }},
+      layer_unlocked: {{ tr("TECH_LAYER_UNLOCKED")|tojson }},
+      layer_locked_tab: {{ tr("TECH_LAYER_LOCKED_TAB")|tojson }},
+      tiers: {{ locale_pack.tech.tiers|tojson }}
+    };
+  </script>
+  <script src="{{ url_for('static', filename='tech.js') }}"></script>
+  <script src="{{ url_for('static', filename='language.js') }}"></script>
+  <script src="{{ url_for('static', filename='page-transition.js') }}" defer></script>
+</body>
+</html>

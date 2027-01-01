@@ -447,7 +447,7 @@ function makeApi(heroId, mapTheme = "city") {
   sandbox.window.MAP_CONFIG = {
     heroId, name: hero.name, playerName: "测试", initial: hero.initial, accent: hero.accent,
     roster: [hero], mapTheme, skills: JSON.parse(JSON.stringify(hero.skills)), locale: LOCALE,
-    duel: false, arena: false, defense: hero.defense, equipmentBonuses: {}, multiplayer: null,
+    duel: false, arena: false, defense: hero.defense, techBonuses: {}, multiplayer: null,
     weaponType: "MS",
     weaponTypes: [], // 既有数值用例不带随机型号，避免断言被克制倍率污染
     weaponRelations: WEAPON_RELATIONS,

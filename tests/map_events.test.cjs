@@ -181,7 +181,7 @@ function makeApi(mapTheme) {
   sandbox.window.MAP_CONFIG = {
     heroId: hero.id, name: hero.name, playerName: "测试", initial: hero.initial, accent: hero.accent,
     roster: [hero], mapTheme, skills: hero.skills.map((s) => ({ ...s })), locale: LOCALE,
-    duel: false, arena: false, defense: hero.defense, equipmentBonuses: {}, multiplayer: null,
+    duel: false, arena: false, defense: hero.defense, techBonuses: {}, multiplayer: null,
     finisherId: "", finisher: {},
     finisherLabels: { ready: "就绪", cd: "冷却 {s}s", call: "击败技！" },
   };

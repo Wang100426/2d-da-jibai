@@ -212,7 +212,7 @@ const MAP_CONFIG = {
   duel: false,
   arena: false,
   defense: 58,
-  equipmentBonuses: {},
+  techBonuses: {},
   multiplayer: null,
 };
 

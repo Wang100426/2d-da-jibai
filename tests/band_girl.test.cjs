@@ -218,7 +218,7 @@ function makeApi() {
   sandbox.window.MAP_CONFIG = {
     heroId: clonedHero.id, name: clonedHero.name, playerName: "测试", initial: clonedHero.initial, accent: clonedHero.accent,
     roster: [clonedHero], mapTheme: "city", skills: clonedSkills, locale: LOCALE,
-    duel: false, arena: false, defense: clonedHero.defense, equipmentBonuses: {}, multiplayer: null,
+    duel: false, arena: false, defense: clonedHero.defense, techBonuses: {}, multiplayer: null,
     finisherId: "", finisher: {},
     finisherLabels: { ready: "就绪", cd: "冷却 {s}s", call: "击败技！" },
   };

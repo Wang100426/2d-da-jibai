@@ -60,16 +60,21 @@ class UserProfileTests(unittest.TestCase):
     def test_home_map_links_each_room_object_to_its_existing_page(self):
         player_save.set_username("Apartment Player")
         home = self.client.get("/")
-        self.assertIn(b'data-home-href="/backpack"', home.data)
+        self.assertIn(b'data-home-href="/tech"', home.data)
         self.assertIn(b'data-home-action="save"', home.data)
         self.assertIn(b'data-home-href="/shop"', home.data)
         self.assertIn(b'data-home-href="/story/choose"', home.data)
         self.assertIn(b'data-home-href="/codex"', home.data)
         self.assertIn(b'data-home-action="destinations"', home.data)
 
-        wardrobe = self.client.get("/wardrobe")
-        self.assertEqual(wardrobe.status_code, 200)
-        self.assertIn("衣柜".encode(), wardrobe.data)
+        tech = self.client.get("/tech")
+        self.assertEqual(tech.status_code, 200)
+        self.assertIn("科技树".encode(), tech.data)
+        # 旧装备/背包/衣柜入口统一重定向到科技树
+        for legacy in ("/equipment", "/backpack", "/wardrobe"):
+            redirect = self.client.get(legacy)
+            self.assertEqual(redirect.status_code, 302, legacy)
+            self.assertTrue(redirect.headers["Location"].endswith("/tech"), legacy)
 
     def test_roguelike_battle_displays_saved_username_above_hero(self):
         player_save.set_username("Battle Name")

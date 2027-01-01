@@ -207,7 +207,7 @@ function makeRuntime() {
   sandbox.window.MAP_CONFIG = {
     heroId: HERO.id, name: HERO.name, playerName: "测试", initial: HERO.initial, accent: HERO.accent,
     roster: [HERO], mapTheme: "city", skills: HERO.skills.map((s) => ({ ...s })), locale: ZH,
-    duel: false, arena: false, defense: HERO.defense, equipmentBonuses: {}, multiplayer: null,
+    duel: false, arena: false, defense: HERO.defense, techBonuses: {}, multiplayer: null,
     finisherId: "", finisher: {},
     finisherLabels: { ready: "就绪", cd: "冷却 {s}s", call: "击败技！" },
   };

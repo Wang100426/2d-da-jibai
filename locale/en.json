@@ -537,7 +537,7 @@
     "STAT_ENERGY_REGEN": "Energy Regen",
     "STAT_COOLDOWN_REDUCTION": "Cooldown Reduction",
     "STAT_BASIC_RANGE": "Basic Range Bonus",
-    "STAT_BASIC_DAMAGE": "Gear Attack Bonus",
+    "STAT_BASIC_DAMAGE": "Tech Attack Bonus",
     "STAT_SKILL_DAMAGE": "Skill Damage",
     "STAT_SKILL_RADIUS": "Area Radius",
     "STAT_SKILL_COOLDOWN": "Cooldown",
@@ -557,7 +557,34 @@
     "FLAG_RADIUS": "Radius",
     "FLAG_COOLDOWN": "Cooldown",
     "FLAG_DURATION": "Duration",
-    "FLAG_DAMAGE": "Damage"
+    "FLAG_DAMAGE": "Damage",
+    "TECH_TITLE": "TECH TREE",
+    "TECH_KICKER": "META TECH",
+    "TECH_SUBTITLE": "Spend coins to light permanent tech nodes. Each of the five branches grows on its own, and neighboring branches fuse into junction nodes. Lighting the Tier 1 Singularity Core auto-unlocks the stronger Tier 2 tree. Tech bonuses apply in solo, story, and training battles — not in online multiplayer.",
+    "HOME_TECH": "TECH TREE",
+    "TECH_LEVEL": "Level",
+    "TECH_CURRENT": "Current",
+    "TECH_NEXT": "Next",
+    "TECH_MAXED": "MAXED",
+    "TECH_LOCKED": "LOCKED",
+    "TECH_PREREQ": "Requires",
+    "TECH_UPGRADE": "Upgrade",
+    "TECH_TOTAL_BONUS": "TECH BONUSES",
+    "TECH_NO_BONUS": "No tech nodes unlocked yet",
+    "TECH_SELECT_HINT": "Select a node to inspect it",
+    "TECH_UPGRADE_OK": "{name} upgraded to Lv.{level}",
+    "TECH_POOR": "Not enough coins",
+    "TECH_LOCKED_TOAST": "Prerequisites not met",
+    "TECH_MAXED_TOAST": "Already maxed",
+    "TECH_FAILED": "Upgrade failed",
+    "TECH_CORE_EFFECT": "Tech bonus multiplier",
+    "TECH_JUNCTION": "FUSION",
+    "TECH_OWNED": "UNLOCKED",
+    "TECH_LAYER_SWITCH": "Tech tier switch",
+    "TECH_LAYER_LOCKED": "Light {node} to unlock this tier automatically",
+    "TECH_LAYER_UNLOCKED": "{layer} unlocked!",
+    "TECH_LAYER_LOCKED_TAB": "LOCKED",
+    "RUN_KILL_BOSS": "Boss"
   },
   "heroes": {
     "volt": {
@@ -1746,7 +1773,8 @@
       "停靠中": "BOARDING",
       "离站中": "DEPARTING",
       "引燃": "Ignite",
-      "糖果": "Candy"
+      "糖果": "Candy",
+      "首领": "BOSS"
     },
     "patterns": [
       [
@@ -2532,7 +2560,6 @@
       "pause_stats.range": "Attack range",
       "pause_stats.energy_regen": "Energy regen",
       "pause_stats.supplies": "Supplies",
-      "pause_stats.equipment_attack": "Gear Attack",
       "story.tag": "STORY BATTLE",
       "story.tag_arena": "STORY BATTLE · 1V1 ARENA",
       "story.hint": "Clear the target waves to leave this memory.",
@@ -2570,7 +2597,9 @@
       "float.death_song": "DEATH SONG!",
       "skill.blood_chain_refund": "Chain of Souls: {seconds}s cooldown refunded",
       "skill.blood_death_song": "Death Song: max HP doubled to {maxHp}!",
-      "pause_stats.crit": "Crit chance"
+      "pause_stats.crit": "Crit chance",
+      "pause_stats.tech_attack": "Tech Attack",
+      "event.boss_arrives": "Wave {wave}: BOSS incoming! Defeat it for a huge amount of skill experience."
     }
   },
   "lobby": {
@@ -3187,6 +3216,322 @@
         "The show... never reached the encore...",
         "The drums... went quiet..."
       ]
+    }
+  },
+  "tech": {
+    "branches": {
+      "firepower": {
+        "name": "Firepower",
+        "desc": "Offense is defense: attack power, crit chance, and final damage multiplier."
+      },
+      "tactics": {
+        "name": "Tactics",
+        "desc": "Attack speed and lifesteal — every swing pays you back."
+      },
+      "mobility": {
+        "name": "Mobility",
+        "desc": "Move speed and dodge. You deal no damage when you are dead."
+      },
+      "energy": {
+        "name": "Energy",
+        "desc": "Max energy, regen, and cooldown reduction keep skills firing."
+      },
+      "armor": {
+        "name": "Armor",
+        "desc": "Max HP and damage reduction. Staying power comes first."
+      },
+      "core": {
+        "name": "Core",
+        "desc": "The final node where all five branches meet."
+      }
+    },
+    "tiers": {
+      "1": "BASIC",
+      "2": "ADVANCED",
+      "3": "CAPSTONE",
+      "4": "FUSION",
+      "5": "CORE"
+    },
+    "stats": {
+      "attack": {
+        "label": "Attack",
+        "format": "flat"
+      },
+      "max_hp": {
+        "label": "Max HP",
+        "format": "flat"
+      },
+      "speed": {
+        "label": "Move Speed",
+        "format": "flat"
+      },
+      "max_energy": {
+        "label": "Max Energy",
+        "format": "flat"
+      },
+      "attack_speed": {
+        "label": "Attack Speed",
+        "format": "decimal"
+      },
+      "crit_chance": {
+        "label": "Crit Chance",
+        "format": "percent"
+      },
+      "damage_reduction": {
+        "label": "Damage Reduction",
+        "format": "percent"
+      },
+      "dodge_chance": {
+        "label": "Dodge Chance",
+        "format": "percent"
+      },
+      "energy_regen": {
+        "label": "Energy Regen",
+        "format": "decimal"
+      },
+      "cooldown_reduction": {
+        "label": "Cooldown Reduction",
+        "format": "percent"
+      },
+      "lifesteal": {
+        "label": "Lifesteal",
+        "format": "percent"
+      },
+      "damage_multiplier": {
+        "label": "Damage Multiplier",
+        "format": "percent"
+      }
+    },
+    "nodes": {
+      "caliber": {
+        "name": "Caliber Calibration",
+        "glyph": "C",
+        "desc": "Each level grants +3 attack power. Where the Firepower branch begins."
+      },
+      "crit_matrix": {
+        "name": "Crit Matrix",
+        "glyph": "C+",
+        "desc": "Each level grants +3% crit chance."
+      },
+      "overload": {
+        "name": "Overload Protocol",
+        "glyph": "O",
+        "desc": "Firepower capstone: +10% to all damage."
+      },
+      "plating": {
+        "name": "Composite Plating",
+        "glyph": "A",
+        "desc": "Each level grants +20 max HP."
+      },
+      "reactive_armor": {
+        "name": "Reactive Armor",
+        "glyph": "R",
+        "desc": "Each level grants +2% damage reduction."
+      },
+      "undying": {
+        "name": "Undying Bulwark",
+        "glyph": "U",
+        "desc": "Armor capstone: +50 max HP and +3% damage reduction."
+      },
+      "thruster": {
+        "name": "Servo Thruster",
+        "glyph": "T",
+        "desc": "Each level grants +4 move speed."
+      },
+      "evade_field": {
+        "name": "Evade Field",
+        "glyph": "E",
+        "desc": "Each level grants +2% dodge chance."
+      },
+      "phase_jump": {
+        "name": "Phase Shift",
+        "glyph": "P",
+        "desc": "Mobility capstone: +8 move speed and +3% dodge chance."
+      },
+      "battery": {
+        "name": "High-Density Battery",
+        "glyph": "B",
+        "desc": "Each level grants +12 max energy."
+      },
+      "regen_loop": {
+        "name": "Recharge Loop",
+        "glyph": "+",
+        "desc": "Each level grants +0.2 energy regen per second."
+      },
+      "overclock": {
+        "name": "Overclock Core",
+        "glyph": "OC",
+        "desc": "Energy capstone: +8% cooldown reduction."
+      },
+      "trigger": {
+        "name": "Trigger Assembly",
+        "glyph": "G",
+        "desc": "Each level grants +0.1 attack speed."
+      },
+      "blood_loop": {
+        "name": "Bloodthirst Loop",
+        "glyph": "L",
+        "desc": "Each level grants +1.5% lifesteal."
+      },
+      "combat_mastery": {
+        "name": "Combat Mastery",
+        "glyph": "M",
+        "desc": "Tactics capstone: +0.25 attack speed and +3% lifesteal."
+      },
+      "juggernaut": {
+        "name": "Juggernaut Doctrine",
+        "glyph": "J",
+        "desc": "Armor × Firepower fusion: each level grants +5 attack, +30 max HP, and +1% damage reduction. Hits hard and takes hits."
+      },
+      "berserker": {
+        "name": "Berserker Core",
+        "glyph": "B+",
+        "desc": "Firepower × Tactics fusion: each level grants +4 attack, +0.1 attack speed, and +2% crit chance."
+      },
+      "predator": {
+        "name": "Predator Instinct",
+        "glyph": "H",
+        "desc": "Tactics × Mobility fusion: each level grants +5 move speed, +1.5% lifesteal, and +0.05 attack speed."
+      },
+      "phase_reactor": {
+        "name": "Phase Reactor",
+        "glyph": "PR",
+        "desc": "Mobility × Energy fusion: each level grants +5 move speed, +30 max energy, and +2.5% cooldown reduction."
+      },
+      "aegis": {
+        "name": "Aegis Field",
+        "glyph": "F",
+        "desc": "Energy × Armor fusion: each level grants +25 max HP, +1.5% damage reduction, and +0.15 energy regen per second."
+      },
+      "singularity": {
+        "name": "Singularity Core",
+        "glyph": "∞",
+        "desc": "Unlocks when all five branch capstones are lit: all tech bonuses are boosted by an extra 10%, and Tier 2 tech unlocks automatically."
+      },
+      "asc_firepower": {
+        "name": "Annihilation Calibration",
+        "glyph": "A",
+        "desc": "Tier 2 Firepower: each level grants +10 attack and +4% crit chance."
+      },
+      "asc_armor": {
+        "name": "Singularity Plating",
+        "glyph": "S",
+        "desc": "Tier 2 Armor: each level grants +130 max HP and +2.5% damage reduction."
+      },
+      "asc_mobility": {
+        "name": "Warp Engine",
+        "glyph": "W",
+        "desc": "Tier 2 Mobility: each level grants +14 speed and +3% dodge."
+      },
+      "asc_energy": {
+        "name": "Zero-Point Reactor",
+        "glyph": "Z",
+        "desc": "Tier 2 Energy: each level grants +55 max energy, +0.45 energy regen, and +3% cooldown reduction."
+      },
+      "asc_tactics": {
+        "name": "Dominion Rhythm",
+        "glyph": "D",
+        "desc": "Tier 2 Tactics: each level grants +4 attack, +0.05 attack speed, and +3% lifesteal."
+      },
+      "asc_juggernaut": {
+        "name": "Nemesis Juggernaut",
+        "glyph": "N",
+        "desc": "Tier 2 fusion · Armor × Firepower: each level grants +12 attack, +90 max HP, and +2% damage reduction."
+      },
+      "asc_berserker": {
+        "name": "Fusion Berserker",
+        "glyph": "F",
+        "desc": "Tier 2 fusion · Firepower × Tactics: each level grants +10 attack, +0.02 attack speed, and +3% crit chance."
+      },
+      "asc_predator": {
+        "name": "Shadow Predator",
+        "glyph": "H",
+        "desc": "Tier 2 fusion · Tactics × Mobility: each level grants +12 speed, +3% lifesteal, and +0.02 attack speed."
+      },
+      "asc_phase_reactor": {
+        "name": "Imaginary Reactor",
+        "glyph": "I",
+        "desc": "Tier 2 fusion · Mobility × Energy: each level grants +12 speed, +65 max energy, and +2.5% cooldown reduction."
+      },
+      "asc_aegis": {
+        "name": "Eternal Aegis",
+        "glyph": "E",
+        "desc": "Tier 2 fusion · Energy × Armor: each level grants +90 max HP, +2% damage reduction, and +0.4 energy regen."
+      },
+      "asc_singularity": {
+        "name": "Convergence Singularity",
+        "glyph": "Ω",
+        "desc": "Unlocks when all five Tier 2 branches are maxed: all Tier 2 tech bonuses are boosted by an extra 25%."
+      },
+      "ult_firepower": {
+        "name": "Terminal Calibration",
+        "glyph": "X",
+        "desc": "Tier 3 Firepower: each level grants +22 attack, +5% crit chance, and +2% damage multiplier."
+      },
+      "ult_armor": {
+        "name": "Immortal Bulwark",
+        "glyph": "B",
+        "desc": "Tier 3 Armor: each level grants +280 max HP and +2% damage reduction."
+      },
+      "ult_mobility": {
+        "name": "Transcendent Warp",
+        "glyph": "T",
+        "desc": "Tier 3 Mobility: each level grants +26 speed and +4% dodge."
+      },
+      "ult_energy": {
+        "name": "Eternal Reactor",
+        "glyph": "R",
+        "desc": "Tier 3 Energy: each level grants +120 max energy, +0.9 energy regen, and +1.5% cooldown reduction."
+      },
+      "ult_tactics": {
+        "name": "Final Rhythm",
+        "glyph": "L",
+        "desc": "Tier 3 Tactics: each level grants +10 attack, +2.5% lifesteal, and +1.5% damage multiplier."
+      },
+      "ult_juggernaut": {
+        "name": "Omega Juggernaut",
+        "glyph": "J",
+        "desc": "Tier 3 fusion · Armor × Firepower: each level grants +28 attack, +220 max HP, +2% damage reduction, and +2% damage multiplier."
+      },
+      "ult_berserker": {
+        "name": "Fusion Cataclysm",
+        "glyph": "K",
+        "desc": "Tier 3 fusion · Firepower × Tactics: each level grants +22 attack, +3% crit chance, and +3% damage multiplier."
+      },
+      "ult_predator": {
+        "name": "Shadow Finale",
+        "glyph": "Y",
+        "desc": "Tier 3 fusion · Tactics × Mobility: each level grants +24 speed, +3% lifesteal, and +2.5% damage multiplier."
+      },
+      "ult_phase_reactor": {
+        "name": "Infinity Reactor",
+        "glyph": "Q",
+        "desc": "Tier 3 fusion · Mobility × Energy: each level grants +24 speed, +150 max energy, and +1.5% cooldown reduction."
+      },
+      "ult_aegis": {
+        "name": "Eternal Dawn",
+        "glyph": "D",
+        "desc": "Tier 3 fusion · Energy × Armor: each level grants +220 max HP, +2% damage reduction, +0.9 energy regen, and +1% lifesteal."
+      },
+      "ult_singularity": {
+        "name": "Omega Singularity",
+        "glyph": "Ω",
+        "desc": "Unlocks when all five Tier 3 branches are maxed: all Tier 3 tech bonuses are boosted by an extra 50%."
+      }
+    },
+    "layers": {
+      "1": {
+        "name": "Tier 1 Tech",
+        "desc": "Base tree: five branches, fusion nodes, and the Singularity Core."
+      },
+      "2": {
+        "name": "Tier 2 Tech",
+        "desc": "Auto-unlocks once the Singularity Core is lit: stronger branches, fusions, and the Convergence Singularity."
+      },
+      "3": {
+        "name": "Tier 3 Tech",
+        "desc": "Auto-unlocks once the Convergence Singularity is lit: ultimate branches, fusions, and the Omega Singularity."
+      }
     }
   }
 }

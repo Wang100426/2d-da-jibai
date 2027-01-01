@@ -140,7 +140,7 @@
     "MAP_ANCIENT_TOWN": "古风小镇",
     "MAP_WINDY_VALLEY": "风起谷",
     "MAP_NEON_BEACH": "霓虹海滩",
-    "MAP_EVENT_CITY": "车辆会按道路依次冲出，波数越高车流越密、速度越快、伤害越高；第 5 波起每条路会连续冲出两辆车。", 
+    "MAP_EVENT_CITY": "车辆会按道路依次冲出，波数越高车流越密、速度越快、伤害越高；第 5 波起每条路会连续冲出两辆车。",
     "MAP_EVENT_HOSPITAL": "麻醉医生会分批突入，波数越高批次越多、速度越快；首次命中会注射麻药。",
     "MAP_EVENT_MUSIC": "竖琴随机坠落并演奏 5 秒，造成范围伤害与 60% 减速。",
     "MAP_EVENT_GYM": "肌肉壮汉从建筑冲出并追击附近单位；拥有生命值，击败可获得技能经验。",
@@ -537,7 +537,7 @@
     "STAT_ENERGY_REGEN": "回能速度",
     "STAT_COOLDOWN_REDUCTION": "冷却缩减",
     "STAT_BASIC_RANGE": "普攻范围加成",
-    "STAT_BASIC_DAMAGE": "装备攻击加成",
+    "STAT_BASIC_DAMAGE": "科技攻击加成",
     "STAT_SKILL_DAMAGE": "技能伤害",
     "STAT_SKILL_RADIUS": "作用范围",
     "STAT_SKILL_COOLDOWN": "技能冷却",
@@ -557,7 +557,34 @@
     "FLAG_RADIUS": "范围",
     "FLAG_COOLDOWN": "冷却",
     "FLAG_DURATION": "持续时间",
-    "FLAG_DAMAGE": "伤害"
+    "FLAG_DAMAGE": "伤害",
+    "TECH_TITLE": "科技树",
+    "TECH_KICKER": "生涯科技",
+    "TECH_SUBTITLE": "用金币点亮永久科技节点。五系分支各自成长，相邻两系还会交会出融合节点；点亮一阶奇点核心后自动开启更强的二阶科技。科技加成直接带入单机、剧情与训练场（联机对局不生效）。",
+    "HOME_TECH": "科技树",
+    "TECH_LEVEL": "等级",
+    "TECH_CURRENT": "当前",
+    "TECH_NEXT": "下一级",
+    "TECH_MAXED": "已满级",
+    "TECH_LOCKED": "前置未满足",
+    "TECH_PREREQ": "前置",
+    "TECH_UPGRADE": "升级",
+    "TECH_TOTAL_BONUS": "科技加成总览",
+    "TECH_NO_BONUS": "尚未点亮任何科技节点",
+    "TECH_SELECT_HINT": "点击节点查看详情",
+    "TECH_UPGRADE_OK": "{name} 升至 Lv.{level}",
+    "TECH_POOR": "金币不足",
+    "TECH_LOCKED_TOAST": "前置未满足",
+    "TECH_MAXED_TOAST": "已满级",
+    "TECH_FAILED": "升级失败",
+    "TECH_CORE_EFFECT": "科技加成倍率",
+    "TECH_JUNCTION": "交会",
+    "TECH_OWNED": "已解锁",
+    "TECH_LAYER_SWITCH": "科技树阶位切换",
+    "TECH_LAYER_LOCKED": "点亮「{node}」后自动解锁",
+    "TECH_LAYER_UNLOCKED": "「{layer}」已自动解锁！",
+    "TECH_LAYER_LOCKED_TAB": "未解锁",
+    "RUN_KILL_BOSS": "Boss · 首领"
   },
   "heroes": {
     "volt": {
@@ -1746,7 +1773,8 @@
       "进站中": "进站中",
       "停靠中": "停靠中",
       "离站中": "离站中",
-      "引燃": "引燃"
+      "引燃": "引燃",
+      "首领": "首领"
     },
     "patterns": [],
     "phrases": {
@@ -2151,7 +2179,6 @@
       "pause_stats.range": "普攻范围",
       "pause_stats.energy_regen": "能量回复",
       "pause_stats.supplies": "补给拾取",
-      "pause_stats.equipment_attack": "装备攻击",
       "story.tag": "剧情战斗",
       "story.tag_arena": "剧情战斗 · 1V1 竞技场",
       "story.hint": "清完目标波次即可脱离这段记忆。",
@@ -2189,7 +2216,9 @@
       "float.death_song": "死亡之歌！",
       "skill.blood_chain_refund": "连环夺魂：返还 {seconds} 秒冷却",
       "skill.blood_death_song": "死亡之歌：最大生命值翻倍至 {maxHp}！",
-      "pause_stats.crit": "暴击率"
+      "pause_stats.crit": "暴击率",
+      "pause_stats.tech_attack": "科技攻击",
+      "event.boss_arrives": "第 {wave} 波：Boss 来袭！击败可获得大量技能经验。"
     }
   },
   "lobby": {
@@ -2793,6 +2822,322 @@
         "演出……还没到安可……",
         "鼓点……停了……"
       ]
+    }
+  },
+  "tech": {
+    "branches": {
+      "firepower": {
+        "name": "火力",
+        "desc": "以攻代守：攻击力、暴击率与最终伤害倍率。"
+      },
+      "tactics": {
+        "name": "战术",
+        "desc": "攻速与吸血，把每一次出手都变成收益。"
+      },
+      "mobility": {
+        "name": "机动",
+        "desc": "移动速度与闪避，活着才有输出。"
+      },
+      "energy": {
+        "name": "能源",
+        "desc": "能量上限、回能与冷却缩减，让技能转得更快。"
+      },
+      "armor": {
+        "name": "装甲",
+        "desc": "生命上限与伤害减免，站得住才有后续。"
+      },
+      "core": {
+        "name": "核心",
+        "desc": "五系汇于一处的终极节点。"
+      }
+    },
+    "tiers": {
+      "1": "基础",
+      "2": "进阶",
+      "3": "终极",
+      "4": "交会",
+      "5": "核心"
+    },
+    "stats": {
+      "attack": {
+        "label": "攻击",
+        "format": "flat"
+      },
+      "max_hp": {
+        "label": "生命上限",
+        "format": "flat"
+      },
+      "speed": {
+        "label": "移动速度",
+        "format": "flat"
+      },
+      "max_energy": {
+        "label": "能量上限",
+        "format": "flat"
+      },
+      "attack_speed": {
+        "label": "攻击速度",
+        "format": "decimal"
+      },
+      "crit_chance": {
+        "label": "暴击率",
+        "format": "percent"
+      },
+      "damage_reduction": {
+        "label": "伤害减免",
+        "format": "percent"
+      },
+      "dodge_chance": {
+        "label": "闪避率",
+        "format": "percent"
+      },
+      "energy_regen": {
+        "label": "能量回复",
+        "format": "decimal"
+      },
+      "cooldown_reduction": {
+        "label": "冷却缩减",
+        "format": "percent"
+      },
+      "lifesteal": {
+        "label": "吸血",
+        "format": "percent"
+      },
+      "damage_multiplier": {
+        "label": "伤害倍率",
+        "format": "percent"
+      }
+    },
+    "nodes": {
+      "caliber": {
+        "name": "膛线校准",
+        "glyph": "膛",
+        "desc": "每级提升基础攻击力 +3。火力系一切的起点。"
+      },
+      "crit_matrix": {
+        "name": "暴击矩阵",
+        "glyph": "暴",
+        "desc": "每级提升暴击率 +3%。"
+      },
+      "overload": {
+        "name": "超载协议",
+        "glyph": "载",
+        "desc": "火力系终极节点：全部伤害额外提高 10%。"
+      },
+      "plating": {
+        "name": "复合装甲",
+        "glyph": "甲",
+        "desc": "每级提升生命上限 +20。"
+      },
+      "reactive_armor": {
+        "name": "反应装甲",
+        "glyph": "反",
+        "desc": "每级提升伤害减免 +2%。"
+      },
+      "undying": {
+        "name": "不灭壁垒",
+        "glyph": "垒",
+        "desc": "装甲系终极节点：生命上限 +50、伤害减免 +3%。"
+      },
+      "thruster": {
+        "name": "伺服推进器",
+        "glyph": "推",
+        "desc": "每级提升移动速度 +4。"
+      },
+      "evade_field": {
+        "name": "闪避力场",
+        "glyph": "闪",
+        "desc": "每级提升闪避率 +2%。"
+      },
+      "phase_jump": {
+        "name": "相位跃迁",
+        "glyph": "跃",
+        "desc": "机动系终极节点：移动速度 +8、闪避率 +3%。"
+      },
+      "battery": {
+        "name": "高能电池",
+        "glyph": "电",
+        "desc": "每级提升能量上限 +12。"
+      },
+      "regen_loop": {
+        "name": "回充回路",
+        "glyph": "充",
+        "desc": "每级提升能量回复 +0.2/秒。"
+      },
+      "overclock": {
+        "name": "超频核心",
+        "glyph": "频",
+        "desc": "能源系终极节点：冷却缩减 +8%。"
+      },
+      "trigger": {
+        "name": "扳机组件",
+        "glyph": "扳",
+        "desc": "每级提升攻击速度 +0.1。"
+      },
+      "blood_loop": {
+        "name": "嗜血回路",
+        "glyph": "血",
+        "desc": "每级提升吸血 +1.5%。"
+      },
+      "combat_mastery": {
+        "name": "战斗统御",
+        "glyph": "统",
+        "desc": "战术系终极节点：攻击速度 +0.25、吸血 +3%。"
+      },
+      "juggernaut": {
+        "name": "重装火力",
+        "glyph": "重",
+        "desc": "装甲 × 火力交会：每级攻击 +5、生命上限 +30、伤害减免 +1%。能打也能抗。"
+      },
+      "berserker": {
+        "name": "狂战核心",
+        "glyph": "狂",
+        "desc": "火力 × 战术交会：每级攻击 +4、攻击速度 +0.1、暴击率 +2%。"
+      },
+      "predator": {
+        "name": "猎杀本能",
+        "glyph": "猎",
+        "desc": "战术 × 机动交会：每级移动速度 +5、吸血 +1.5%、攻击速度 +0.05。"
+      },
+      "phase_reactor": {
+        "name": "相位反应堆",
+        "glyph": "堆",
+        "desc": "机动 × 能源交会：每级移动速度 +5、能量上限 +30、冷却缩减 +2.5%。"
+      },
+      "aegis": {
+        "name": "能量壁垒",
+        "glyph": "壁",
+        "desc": "能源 × 装甲交会：每级生命上限 +25、伤害减免 +1.5%、能量回复 +0.15/秒。"
+      },
+      "singularity": {
+        "name": "奇点核心",
+        "glyph": "核",
+        "desc": "五系终极节点全部点亮后解锁：全部科技加成额外提升 10%，并自动开启二阶科技。"
+      },
+      "asc_firepower": {
+        "name": "湮灭校准",
+        "glyph": "湮",
+        "desc": "二阶火力：每级攻击 +10、暴击率 +4%。"
+      },
+      "asc_armor": {
+        "name": "奇点装甲",
+        "glyph": "盾",
+        "desc": "二阶装甲：每级生命上限 +130、伤害减免 +2.5%。"
+      },
+      "asc_mobility": {
+        "name": "跃迁引擎",
+        "glyph": "跃",
+        "desc": "二阶机动：每级移速 +14、闪避 +3%。"
+      },
+      "asc_energy": {
+        "name": "零点反应炉",
+        "glyph": "炉",
+        "desc": "二阶能源：每级能量上限 +55、能量回复 +0.45、冷却缩减 +3%。"
+      },
+      "asc_tactics": {
+        "name": "主宰律动",
+        "glyph": "律",
+        "desc": "二阶战术：每级攻击 +4、攻速 +0.05、吸血 +3%。"
+      },
+      "asc_juggernaut": {
+        "name": "天罚重装",
+        "glyph": "罚",
+        "desc": "二阶交会 · 装甲 × 火力：每级攻击 +12、生命上限 +90、伤害减免 +2%。"
+      },
+      "asc_berserker": {
+        "name": "聚变狂潮",
+        "glyph": "聚",
+        "desc": "二阶交会 · 火力 × 战术：每级攻击 +10、攻速 +0.02、暴击率 +3%。"
+      },
+      "asc_predator": {
+        "name": "暗影猎杀",
+        "glyph": "猎",
+        "desc": "二阶交会 · 战术 × 机动：每级移速 +12、吸血 +3%、攻速 +0.02。"
+      },
+      "asc_phase_reactor": {
+        "name": "虚数反应堆",
+        "glyph": "虚",
+        "desc": "二阶交会 · 机动 × 能源：每级移速 +12、能量上限 +65、冷却缩减 +2.5%。"
+      },
+      "asc_aegis": {
+        "name": "永昼壁垒",
+        "glyph": "昼",
+        "desc": "二阶交会 · 能源 × 装甲：每级生命上限 +90、伤害减免 +2%、能量回复 +0.4。"
+      },
+      "asc_singularity": {
+        "name": "归一奇点",
+        "glyph": "归",
+        "desc": "二阶五条分支全部满级后解锁：二阶全部科技加成额外提升 25%。"
+      },
+      "ult_firepower": {
+        "name": "终焉校准",
+        "glyph": "终",
+        "desc": "三阶火力：每级攻击 +22、暴击率 +5%、伤害倍率 +2%。"
+      },
+      "ult_armor": {
+        "name": "不灭壁垒",
+        "glyph": "垒",
+        "desc": "三阶装甲：每级生命上限 +280、伤害减免 +2%。"
+      },
+      "ult_mobility": {
+        "name": "超限跃迁",
+        "glyph": "越",
+        "desc": "三阶机动：每级移速 +26、闪避 +4%。"
+      },
+      "ult_energy": {
+        "name": "永恒反应炉",
+        "glyph": "恒",
+        "desc": "三阶能源：每级能量上限 +120、能量回复 +0.9、冷却缩减 +1.5%。"
+      },
+      "ult_tactics": {
+        "name": "终焉律动",
+        "glyph": "诀",
+        "desc": "三阶战术：每级攻击 +10、吸血 +2.5%、伤害倍率 +1.5%。"
+      },
+      "ult_juggernaut": {
+        "name": "终焉重装",
+        "glyph": "御",
+        "desc": "三阶交会 · 装甲 × 火力：每级攻击 +28、生命上限 +220、伤害减免 +2%、伤害倍率 +2%。"
+      },
+      "ult_berserker": {
+        "name": "聚变终潮",
+        "glyph": "烬",
+        "desc": "三阶交会 · 火力 × 战术：每级攻击 +22、暴击率 +3%、伤害倍率 +3%。"
+      },
+      "ult_predator": {
+        "name": "暗影终猎",
+        "glyph": "噬",
+        "desc": "三阶交会 · 战术 × 机动：每级移速 +24、吸血 +3%、伤害倍率 +2.5%。"
+      },
+      "ult_phase_reactor": {
+        "name": "虚数终炉",
+        "glyph": "墟",
+        "desc": "三阶交会 · 机动 × 能源：每级移速 +24、能量上限 +150、冷却缩减 +1.5%。"
+      },
+      "ult_aegis": {
+        "name": "永昼终壁",
+        "glyph": "曦",
+        "desc": "三阶交会 · 能源 × 装甲：每级生命上限 +220、伤害减免 +2%、能量回复 +0.9、吸血 +1%。"
+      },
+      "ult_singularity": {
+        "name": "终焉奇点",
+        "glyph": "元",
+        "desc": "三阶五条分支全部满级后解锁：三阶全部科技加成额外提升 50%。"
+      }
+    },
+    "layers": {
+      "1": {
+        "name": "一阶科技",
+        "desc": "基础科技树：五系分支、交会节点与奇点核心。"
+      },
+      "2": {
+        "name": "二阶科技",
+        "desc": "解锁奇点核心后自动开启：更强的分支、交会与归一奇点。"
+      },
+      "3": {
+        "name": "三阶科技",
+        "desc": "点亮二阶归一奇点后自动开启：终极分支、终极交会与终焉奇点。"
+      }
     }
   }
 }

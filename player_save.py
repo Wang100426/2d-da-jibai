@@ -1,4 +1,4 @@
-"""玩家存档：金币、已解锁英雄、装备与已结算的对局。
+"""玩家存档：金币、已解锁英雄、科技树与已结算的对局。
 
 - 开发环境写入 `<仓库>/save/profile.json`（已 gitignore，方便随时维护测试存档）。
 - PyInstaller 打包后写入 `%LOCALAPPDATA%/2d-da-jibai/save.json`：安装目录通常在
@@ -7,13 +7,12 @@
 
 存档结构：
     {
-      "version": 5,
+      "version": 6,
       "username": "",             # 玩家在本地与联机中使用的名称
       "coins": 0,                 # 当前金币
       "infinite_coins": false,    # 测试存档：金币无限，购买不扣钱
       "unlocked_heroes": [],      # 额外解锁的英雄（免费英雄恒解锁，不入档）
-      "equipment_inventory": [],  # 已拥有的装备列表
-      "equipment_loadout": {},    # 当前装配的装备 {slot: equipment_id}
+      "tech_nodes": {},           # 科技树节点等级 {node_id: level}（旧装备存档读入时自动退币迁移）
       "battle_entry_transition_unlocked": false, # 是否永久解锁战场圆形入场动画
       "battle_entry_transition_enabled": false,  # 是否启用战场圆形入场动画
       "battle_entry_road_unlocked": false, # 是否永久解锁道路追击入场动画
@@ -26,7 +25,6 @@ from __future__ import annotations
 
 import json
 import os
-import random
 import re
 import sys
 import tempfile
@@ -34,6 +32,8 @@ import threading
 import time
 from contextvars import ContextVar
 from pathlib import Path
+
+import tech_tree
 
 # ---------- 存档作用域（本地单文件 / 云端按身份分档） ----------
 # 统一入口：应用层只调 bind_scope()，不直接碰路径。
@@ -60,7 +60,7 @@ def current_scope() -> str:
     """当前生效的存档身份；空字符串表示本地单文件档。"""
     return _ACTIVE_SCOPE.get()
 
-SAVE_VERSION = 5
+SAVE_VERSION = tech_tree.TECH_SAVE_VERSION
 BATTLE_ENTRY_TRANSITION_PRICE = 1500
 BATTLE_ENTRY_ROAD_PRICE = 1500
 # 结算公式：通过波次 × 10 + 击杀数 × 1，单局上限 500。
@@ -73,45 +73,6 @@ SETTLED_HISTORY = 120
 MAX_COINS = 999_999_999
 # 测试存档可以把金币直接写成这些词，表示无限金币。
 INFINITE_WORDS = {"infinity", "infinite", "inf", "∞", "无限", "무한"}
-
-# 装备系统（1.9.0）
-EQUIPMENT_SLOTS = ("weapon", "helmet", "armor", "boots", "accessory")
-EQUIPMENT_SLOT_LABELS = {
-    "weapon": "武器",
-    "helmet": "头盔",
-    "armor": "护甲",
-    "boots": "靴子",
-    "accessory": "饰品",
-}
-EQUIPMENT_QUALITIES = ("common", "uncommon", "rare", "epic", "legendary")
-EQUIPMENT_QUALITY_LABELS = {
-    "common": "普通",
-    "uncommon": "精良",
-    "rare": "稀有",
-    "epic": "史诗",
-    "legendary": "传说",
-}
-EQUIPMENT_QUALITY_COLORS = {
-    "common": "#d1d5db",
-    "uncommon": "#4ade80",
-    "rare": "#60a5fa",
-    "epic": "#c084fc",
-    "legendary": "#facc15",
-}
-# 品质倍率：白 / 绿 / 蓝 / 紫 / 金
-EQUIPMENT_QUALITY_MULTIPLIERS = {"common": 1.0, "uncommon": 1.5, "rare": 2.0, "epic": 2.5, "legendary": 3.0}
-# 抽取品质权重（总和不必为 1，内部归一化）
-EQUIPMENT_QUALITY_WEIGHTS = {"common": 40, "uncommon": 30, "rare": 20, "epic": 8, "legendary": 2}
-# 单抽价格
-EQUIPMENT_DRAW_PRICE = 100
-# 每件装备的基础属性值（白色），按品质倍率放大
-EQUIPMENT_BASE_STATS = {
-    "weapon": {"stat": "attack", "value": 5, "label": "攻击"},
-    "helmet": {"stat": "defense", "value": 3, "label": "防御"},
-    "armor": {"stat": "max_hp", "value": 20, "label": "生命上限"},
-    "boots": {"stat": "speed", "value": 5, "label": "移速"},
-    "accessory": {"stat": "max_energy", "value": 10, "label": "能量上限"},
-}
 
 _LOCK = threading.RLock()
 
@@ -193,8 +154,7 @@ def default_profile() -> dict:
         "coins": 0,
         "infinite_coins": False,
         "unlocked_heroes": [],
-        "equipment_inventory": [],
-        "equipment_loadout": {slot: None for slot in EQUIPMENT_SLOTS},
+        "tech_nodes": {},
         "battle_entry_transition_unlocked": False,
         "battle_entry_transition_enabled": False,
         "battle_entry_road_unlocked": False,
@@ -259,61 +219,21 @@ def _normalized(raw) -> dict:
     if isinstance(settled, list):
         profile["settled_runs"] = [str(item) for item in settled if isinstance(item, str)][-SETTLED_HISTORY:]
 
-    # 装备字段（1.9.0）：兼容旧版存档（无该字段时按空装备处理）
-    inventory = raw.get("equipment_inventory")
-    if isinstance(inventory, list):
-        valid = []
-        for item in inventory:
-            if not isinstance(item, dict):
-                continue
-            slot = str(item.get("slot", ""))
-            quality = str(item.get("quality", ""))
-            if slot not in EQUIPMENT_SLOTS or quality not in EQUIPMENT_QUALITIES:
-                continue
-            base = EQUIPMENT_BASE_STATS[slot]
-            multiplier = EQUIPMENT_QUALITY_MULTIPLIERS[quality]
-            value = int(round(base["value"] * multiplier))
-            valid.append({
-                "id": str(item.get("id", "")).strip() or _equipment_id(),
-                "slot": slot,
-                "quality": quality,
-                "stat": base["stat"],
-                "value": value,
-                "label": base["label"],
-            })
-        profile["equipment_inventory"] = valid
-
-    loadout = raw.get("equipment_loadout")
-    if isinstance(loadout, dict):
-        valid_ids = {item["id"] for item in profile["equipment_inventory"]}
-        for slot in EQUIPMENT_SLOTS:
-            equip_id = loadout.get(slot)
-            profile["equipment_loadout"][slot] = equip_id if equip_id in valid_ids else None
+    # 科技树（存档版本 6）：只保存节点等级；旧装备存档自动迁移——
+    # 背包里的旧装备按品质退还金币，装备字段自此不再保留，重复读档不会二次退币。
+    raw_nodes = raw.get("tech_nodes")
+    if isinstance(raw_nodes, dict):
+        profile["tech_nodes"] = tech_tree.normalize_levels(raw_nodes)
     else:
-        # 没有装配数据时，自动把第一件各槽位装备穿上（测试存档友好）
-        _auto_equip_first(profile)
+        profile["tech_nodes"] = {}
+        refund = tech_tree.legacy_equipment_refund(raw.get("equipment_inventory"))
+        if refund:
+            profile["coins"] = min(MAX_COINS, profile["coins"] + refund)
 
     # 剧情进度：独立子结构，旧存档没有时补默认值
     profile["story"] = _normalized_story(raw.get("story"))
 
     return profile
-
-
-def _equipment_id() -> str:
-    """生成装备唯一 id。"""
-    import secrets
-    return secrets.token_urlsafe(12)
-
-
-def _auto_equip_first(profile: dict) -> None:
-    """把每个槽位第一件拥有的装备自动装配（用于旧存档迁移）。"""
-    for slot in EQUIPMENT_SLOTS:
-        if profile["equipment_loadout"].get(slot):
-            continue
-        for item in profile["equipment_inventory"]:
-            if item["slot"] == slot:
-                profile["equipment_loadout"][slot] = item["id"]
-                break
 
 
 def write(profile: dict) -> None:
@@ -346,7 +266,16 @@ def load() -> dict:
         except (OSError, ValueError):
             raw = None
         profile = _normalized(raw)
-        if raw is None or not path.exists():
+        needs_write = raw is None or not path.exists()
+        if isinstance(raw, dict) and (
+            raw.get("version") != SAVE_VERSION
+            or not isinstance(raw.get("tech_nodes"), dict)
+            or "equipment_inventory" in raw
+            or "equipment_loadout" in raw
+        ):
+            # 旧存档（装备系统或更早版本）：写回迁移后的新结构，避免每次读档重复迁移
+            needs_write = True
+        if needs_write:
             try:
                 write(profile)
             except OSError:
@@ -500,125 +429,55 @@ def reset() -> dict:
         return fresh
 
 
-def _weighted_quality() -> str:
-    """按权重随机抽取一个装备品质。"""
-    import random
-    total = sum(EQUIPMENT_QUALITY_WEIGHTS.values())
-    pick = random.randint(1, total)
-    cumulative = 0
-    for quality, weight in EQUIPMENT_QUALITY_WEIGHTS.items():
-        cumulative += weight
-        if pick <= cumulative:
-            return quality
-    return EQUIPMENT_QUALITIES[-1]
+def calculate_tech_bonuses(profile: dict | None = None) -> dict:
+    """按当前科技树等级计算战斗属性加成。"""
+    if profile is None:
+        profile = load()
+    return tech_tree.calculate_bonuses(profile.get("tech_nodes", {}))
 
 
-def draw_equipment() -> dict:
-    """抽取一件随机装备并加入背包，返回该装备信息。"""
-    quality = _weighted_quality()
-    slot = EQUIPMENT_SLOTS[random.randint(0, len(EQUIPMENT_SLOTS) - 1)]
-    base = EQUIPMENT_BASE_STATS[slot]
-    multiplier = EQUIPMENT_QUALITY_MULTIPLIERS[quality]
-    item = {
-        "id": _equipment_id(),
-        "slot": slot,
-        "quality": quality,
-        "stat": base["stat"],
-        "value": int(round(base["value"] * multiplier)),
-        "label": base["label"],
-    }
-    return item
-
-
-def equipment_by_id(profile: dict, equip_id: str):
-    """在存档背包中查找指定装备。"""
-    for item in profile.get("equipment_inventory", []):
-        if item["id"] == equip_id:
-            return item
-    return None
-
-
-def purchase_draw() -> dict:
-    """支付 EQUIPMENT_DRAW_PRICE 金币抽取一件装备。
-
-    测试存档（infinite_coins）不扣金币。
-    """
+def purchase_tech_upgrade(node_id: str) -> dict:
+    """升级一个科技节点：校验前置与金币，扣费写档并返回最新等级与加成。"""
+    node_id = str(node_id or "").strip()
+    node = tech_tree.TECH_NODE_BY_ID.get(node_id)
     with _LOCK:
         profile = load()
-        if not profile["infinite_coins"] and profile["coins"] < EQUIPMENT_DRAW_PRICE:
-            return {
-                "ok": False,
-                "reason": "poor",
-                "coins": profile["coins"],
-                "infinite_coins": profile["infinite_coins"],
-            }
+        if node is None:
+            return {"ok": False, "reason": "unknown", "coins": profile["coins"],
+                    "infinite_coins": profile["infinite_coins"]}
+        levels = profile["tech_nodes"]
+        level = levels.get(node_id, 0)
+        cost = tech_tree.upgrade_cost(node, level)
+        if cost is None:
+            return {"ok": False, "reason": "maxed", "coins": profile["coins"],
+                    "infinite_coins": profile["infinite_coins"],
+                    "level": level, "levels": dict(levels)}
+        missing = tech_tree.missing_requirements(node, levels)
+        if missing:
+            return {"ok": False, "reason": "locked", "coins": profile["coins"],
+                    "infinite_coins": profile["infinite_coins"],
+                    "level": level, "levels": dict(levels),
+                    "missing": [{"node": item[0], "need": item[1], "have": item[2]} for item in missing]}
+        if not profile["infinite_coins"] and profile["coins"] < cost:
+            return {"ok": False, "reason": "poor", "cost": cost, "coins": profile["coins"],
+                    "infinite_coins": profile["infinite_coins"],
+                    "level": level, "levels": dict(levels)}
         if not profile["infinite_coins"]:
-            profile["coins"] -= EQUIPMENT_DRAW_PRICE
-        item = draw_equipment()
-        profile["equipment_inventory"].append(item)
+            profile["coins"] -= cost
+        levels[node_id] = level + 1
+        profile["tech_nodes"] = levels
         write(profile)
         return {
             "ok": True,
-            "item": item,
+            "reason": "",
+            "node_id": node_id,
+            "level": level + 1,
+            "cost": cost,
             "coins": profile["coins"],
             "infinite_coins": profile["infinite_coins"],
+            "levels": dict(levels),
+            "bonuses": tech_tree.calculate_bonuses(levels),
         }
-
-
-def equip_item(equip_id: str) -> dict:
-    """装配指定装备到对应槽位；同槽位旧装备会被替换卸下。"""
-    with _LOCK:
-        profile = load()
-        item = equipment_by_id(profile, equip_id)
-        if item is None:
-            return {"ok": False, "reason": "not_found", "coins": profile["coins"],
-                    "infinite_coins": profile["infinite_coins"]}
-        profile["equipment_loadout"][item["slot"]] = item["id"]
-        write(profile)
-        return {"ok": True, "loadout": profile["equipment_loadout"], "coins": profile["coins"],
-                "infinite_coins": profile["infinite_coins"]}
-
-
-def unequip_slot(slot: str) -> dict:
-    """卸下指定槽位的装备。"""
-    with _LOCK:
-        profile = load()
-        if slot not in EQUIPMENT_SLOTS:
-            return {"ok": False, "reason": "bad_slot", "coins": profile["coins"],
-                    "infinite_coins": profile["infinite_coins"]}
-        profile["equipment_loadout"][slot] = None
-        write(profile)
-        return {"ok": True, "loadout": profile["equipment_loadout"], "coins": profile["coins"],
-                "infinite_coins": profile["infinite_coins"]}
-
-
-def delete_equipment(equip_id: str) -> dict:
-    """从背包中删除一件装备；若已装配则先卸下。"""
-    with _LOCK:
-        profile = load()
-        item = equipment_by_id(profile, equip_id)
-        if item is None:
-            return {"ok": False, "reason": "not_found", "coins": profile["coins"],
-                    "infinite_coins": profile["infinite_coins"]}
-        profile["equipment_inventory"] = [i for i in profile["equipment_inventory"] if i["id"] != equip_id]
-        for slot, equipped_id in list(profile["equipment_loadout"].items()):
-            if equipped_id == equip_id:
-                profile["equipment_loadout"][slot] = None
-        write(profile)
-        return {"ok": True, "coins": profile["coins"], "infinite_coins": profile["infinite_coins"]}
-
-
-def calculate_equipment_bonuses(profile: dict | None = None) -> dict:
-    """根据当前装配计算战斗属性加成。"""
-    if profile is None:
-        profile = load()
-    bonuses = {"attack": 0, "defense": 0, "max_hp": 0, "speed": 0, "max_energy": 0}
-    valid_ids = {item["id"]: item for item in profile.get("equipment_inventory", [])}
-    for slot, equip_id in profile.get("equipment_loadout", {}).items():
-        item = valid_ids.get(equip_id)
-        if item and item["slot"] == slot:
-            bonuses[item["stat"]] = bonuses.get(item["stat"], 0) + item["value"]
-    return bonuses
 
 
 def export_text() -> str:

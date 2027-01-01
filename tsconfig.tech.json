@@ -5,9 +5,9 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "strict": true,
     "rootDir": "frontend",
-    "outFile": "static/equipment.js",
+    "outFile": "static/tech.js",
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "files": ["frontend/equipment.ts"]
+  "files": ["frontend/tech.ts"]
 }

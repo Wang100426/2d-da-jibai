@@ -1,5 +1,31 @@
 # 更新日志 / Updates
 
+## 3.2.0-ultra
+
+### 中文
+
+- **装备系统升级为科技树**：原装备页 / 背包 / 衣柜统一替换为 `/tech` 科技树（旧路由自动跳转）。五条分支（火力 / 战术 / 机动 / 能量 / 装甲）各 3 层共 15 个节点，相邻两系 tier2 满级后汇合成 5 个交会节点（重装火力、狂战核心、猎杀本能、相位反应堆、能量壁垒），五系终极节点全点亮后解锁奇点核心（全加成 ×1.1）。加成通过 `techBonuses` 带入单机 / 训练场 / 剧情战斗，联机对局不生效。旧存档读取时按装备品质自动退币并迁移为 `version: 6` 的 `tech_nodes`，重复读档不会二次退币。
+- **二阶科技**：科技树页面顶部中间新增阶位切换菜单（一阶科技 / 二阶科技）。点亮一阶奇点核心后二阶自动开启（未解锁时标签显示「未解锁」，解锁瞬间自动切到二阶）。二阶含 5 条更强的分支节点（3 级：攻击 +10、暴击 +4%、生命 +130、减伤 +2.5%、移速 +14、闪避 +3% 等）、5 个二阶交会节点（天罚重装、聚变狂潮、暗影猎杀、虚数反应堆、永昼壁垒）和归一奇点核心（二阶加成额外 ×1.25），共 11 个新节点。
+- **三阶科技**：点亮二阶归一奇点后三阶自动解锁，切顶菜单扩展为一阶 / 二阶 / 三阶三档（三阶标签为橙红色，解锁瞬间自动切到三阶）。三阶新增 5 条终局分支（3 级：9000 / 15000 / 25000，每级攻击 +22、暴击 +5%、伤害倍率 +2%、生命 +280、减伤 +2%、移速 +26、闪避 +4%、能量 +120、回能 +0.9、冷却缩减 +1.5%、吸血 +2.5% 等）、5 个三阶交会节点（终焉重装、聚变终潮、暗影终猎、虚数终炉、永昼终壁，2 级：19000 / 32000）和终焉奇点核心（60000 金币，三阶加成额外 ×1.5），共 11 个新节点，全树 43 个节点。
+- **新怪物 Boss**：第 5 波首现，之后每 3 波（5 / 8 / 11 / 14 …）追加一只不占小怪名额的 Boss，基础 3000 血 / 46 攻 / 20 移速，血量成长比小怪陡得多（第 5 波 8280 血、第 8 波 15390 血、第 15 波 42480 血）；体型巨大、戴金色王冠与大血条，血量与伤害极高但移速很慢。击败可获得 420 点技能经验（足够连升 4 级技能经验等级），死亡结算新增 Boss 击杀分类。
+- **怪物击退卡墙修复**：击退、牵引、落点与移动判定统一使用同一套碰撞半径（24），不再把敌人推进「距墙 17~24 像素」的移动死角；双刀换位、超投、三阶牵引等会直接改坐标的技能也改为先校验落点再写入，被击退或推挤到墙角的怪物不会再原地冻结。
+
+### English
+
+- **Equipment system upgraded to a Tech Tree:** the old equipment, backpack, and wardrobe pages are replaced by `/tech` (legacy routes redirect automatically). Five branches (Firepower / Tactics / Mobility / Energy / Armor) each have 3 tiers for 15 nodes; maxing the tier2 nodes of two adjacent branches converges into one of 5 junction nodes (Juggernaut, Berserker, Predator, Phase Reactor, Aegis), and lighting all five tier3 nodes unlocks the Singularity Core (all bonuses ×1.1). Bonuses reach solo / training / story battles via `techBonuses` and stay disabled in multiplayer. Old saves are refunded by equipment rarity and migrated to the `version: 6` `tech_nodes` format on load, with no double refund.
+- **Tier 2 Tech:** a tier switch menu now sits at the top center of the tech tree page (Tier 1 / Tier 2). Lighting the Tier 1 Singularity Core auto-unlocks Tier 2 (locked tab shows "LOCKED", and the page hops into Tier 2 the moment it unlocks). Tier 2 adds 5 stronger branch nodes (3 levels: +10 attack, +4% crit, +130 HP, +2.5% damage reduction, +14 speed, +3% dodge, etc.), 5 Tier 2 junctions (Nemesis Juggernaut, Fusion Berserker, Shadow Predator, Imaginary Reactor, Eternal Aegis), and the Convergence Singularity core (extra ×1.25 to Tier 2 bonuses) — 11 new nodes.
+- **Tier 3 Tech:** lighting the Tier 2 Convergence Singularity auto-unlocks Tier 3 and expands the top switch menu to Tier 1 / Tier 2 / Tier 3 (orange-red tab, auto-switches to Tier 3 on unlock). Tier 3 adds 5 endgame branches (3 levels: 9000 / 15000 / 25000; per level +22 attack, +5% crit, +2% damage multiplier, +280 HP, +2% damage reduction, +26 speed, +4% dodge, +120 energy, +0.9 energy regen, +1.5% cooldown reduction, +2.5% lifesteal, etc.), 5 Tier 3 junctions (Omega Juggernaut, Fusion Cataclysm, Shadow Finale, Infinity Reactor, Eternal Dawn; 2 levels: 19000 / 32000), and the Omega Singularity core (60000 coins, extra ×1.5 to Tier 3 bonuses) — 11 new nodes, 43 total.
+- **New Boss Enemy:** first appears on wave 5 and returns every 3 waves after that (5 / 8 / 11 / 14 …), adding one Boss on top of the regular spawn count. Base stats are 3000 HP / 46 attack / 20 speed, and its HP scales far more steeply than regular enemies (8280 HP on wave 5, 15390 on wave 8, 42480 on wave 15); it is huge, wears a golden crown and a big HP bar, hits and tanks hard, and crawls. Defeating it grants 420 skill experience (four early skill-EXP levels) and appears as its own Boss category in the run kill breakdown.
+- **Fixed enemies getting stuck in walls after knockback:** knockback, pulls, landing spots, and movement now share one collision radius (24) instead of pushing enemies into the 17–24 px dead zone, and skills that reposition enemies directly (dualblade swap, super throw, tier 3 pull) now validate the destination before writing coordinates, so nothing gets pinned and frozen against walls.
+
+### 日本語
+
+- **装備システムをテックツリーへ刷新**：従来の装備・バックパック・ワードローブ画面は `/tech` テックツリーに統合され、旧ルートは自動転送されます。5 系統（火力／戦術／機動／エネルギー／装甲）それぞれ 3 層の計 15 ノードに加え、隣接 2 系統の tier2 を満級にすると 5 つの交会ノード（重装火力・狂戦核心・狩猟本能・位相炉・エネルギー障壁）が開放され、5 系統の最終ノードをすべて点灯すると特異点コア（全ボーナス ×1.1）が解放されます。ボーナスは `techBonuses` 経由でソロ／トレーニング／ストーリー戦闘に反映され、マルチ対戦では無効です。旧セーブは読み込み時に装備レア度に応じて返金され、`version: 6` の `tech_nodes` 形式へ自動移行します（二重返金は発生しません）。
+- **二階テック**：テックツリーページ上部中央に階層切替メニュー（一階テック／二階テック）を追加しました。一階の特異点コアを点灯すると二階が自動解放され（未解放タブは「未解放」表示、解放の瞬間に二階へ自動切替）、より強力な 5 つの二階分岐ノード（3 レベル：攻撃 +10、会心 +4%、最大HP +130、軽減 +2.5%、移動 +14、回避 +3% など）、5 つの二階交会ノード（天罰重装・融合狂潮・シャドウハント・虚数炉・永昼の障壁）、収束特異点コア（二階ボーナスをさらに ×1.25）の計 11 ノードを追加しました。
+- **三階テック**：二階の収束特異点を点灯すると三階が自動解放され、上部メニューが一階／二階／三階の 3 段に拡張されます（三階タブはオレンジ色、解放の瞬間に三階へ自動切替）。三階では 5 つの終盤分岐ノード（3 レベル：9000／15000／25000、レベルごとに攻撃 +22、会心 +5%、ダメージ倍率 +2%、最大HP +280、軽減 +2%、移動 +26、回避 +4%、最大エネルギー +120、回復 +0.9、クールダウン短縮 +1.5%、吸血 +2.5% など）、5 つの三階交会ノード（終焉重装・融合終潮・シャドウ終猟・虚数終炉・永昼終壁、2 レベル：19000／32000）、終焉特異点コア（60000 ゴールド、三階ボーナスをさらに ×1.5）を追加し、計 11 ノード・全ツリー 43 ノードになりました。
+- **新モンスター「ボス」**：5 ウェーブ目に初出現し、以降は 3 ウェーブごと（5／8／11／14 …）に通常の出現数とは別枠でボスが 1 体追加されます。基礎値は HP 3000／攻撃 46／移動速度 20 で、HP の成長は通常の敵よりはるかに急で（5 ウェーブ目 8280、8 ウェーブ目 15390、15 ウェーブ目 42480）、巨体に金色の王冠と大きな HP バーを備え、HP と攻撃力は非常に高い一方で移動はとても遅いです。撃破するとスキル経験値 420 を獲得でき（序盤のスキル経験値レベルを 4 段階連続アップ）、リザルトの撃破内訳にもボス分類が追加されます。
+- **ノックバック後の敵が壁に挟まって動けなくなる不具合を修正**：ノックバック・引き寄せ・着地・移動の判定を同じ衝突半径（24）に統一し、壁から 17〜24 ピクセルの「動けない死角」に押し込まれないようにしました。さらに双刀の入れ替え・超投げ・三階引き寄せなど座標を直接書き換えるスキルは、書き込む前に着地点の通行可否を確認するようにしたので、壁際に押し込まれた敵が固まることはなくなりました。
+
 ## 3.2.0-bdn
 
 ### 中文

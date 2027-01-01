@@ -13,6 +13,7 @@ from flask import Flask, g, jsonify, redirect, render_template, request, send_fi
 
 import player_save
 import story_script
+import tech_tree
 from map_codex import codex_entries
 
 
@@ -1787,8 +1788,7 @@ def profile_snapshot():
         "coins": profile["coins"],
         "infinite_coins": profile["infinite_coins"],
         "unlocked_heroes": sorted(unlocked_hero_ids()),
-        "equipment_count": len(profile.get("equipment_inventory", [])),
-        "equipment_bonuses": player_save.calculate_equipment_bonuses(profile),
+        "tech_bonuses": player_save.calculate_tech_bonuses(profile),
         "battle_entry_transition_unlocked": profile["battle_entry_transition_unlocked"],
         "battle_entry_transition_enabled": profile["battle_entry_transition_enabled"],
         "battle_entry_road_unlocked": profile["battle_entry_road_unlocked"],
@@ -2069,36 +2069,117 @@ def shop():
     )
 
 
-@app.get("/equipment")
-def equipment_page():
-    """装备工坊：抽取与装配装备。"""
+def localized_tech_state(language="zh"):
+    """科技树页面 / 接口需要的完整状态：本地化节点文案 + 当前位置 + 当前等级与加成。"""
+    profile = player_save.load()
+    package = get_locale(language)
+    tech_locale = package.get("tech") or {}
+    branch_locale = tech_locale.get("branches") or {}
+    node_locale = tech_locale.get("nodes") or {}
+    stat_locale = tech_locale.get("stats") or {}
+
+    branches = []
+    for branch in tech_tree.TECH_BRANCHES:
+        meta = branch_locale.get(branch["id"], {})
+        branches.append({
+            "id": branch["id"],
+            "color": branch["color"],
+            "angle": branch["angle"],
+            "name": meta.get("name", branch["id"]),
+            "desc": meta.get("desc", ""),
+        })
+    core_meta = branch_locale.get("core", {})
+    branches.append({
+        "id": "core",
+        "color": "#ffe45c",
+        "angle": 0,
+        "name": core_meta.get("name", "core"),
+        "desc": core_meta.get("desc", ""),
+    })
+
+    nodes = []
+    for node in tech_tree.TECH_NODES:
+        meta = node_locale.get(node["id"], {})
+        x, y = tech_tree.node_position(node)
+        entry = {
+            "id": node["id"],
+            "branch": node["branch"],
+            "tier": node["tier"],
+            "layer": tech_tree.node_layer(node),
+            "max_level": node["max_level"],
+            "costs": node["costs"],
+            "per_level": node["per_level"],
+            "reqs": node["reqs"],
+            "junction": node["junction"],
+            "x": x,
+            "y": y,
+            "name": meta.get("name", node["id"]),
+            "glyph": meta.get("glyph", "◆"),
+            "desc": meta.get("desc", ""),
+        }
+        if node.get("multiplier"):
+            entry["special"] = tech_tree.TECH_CORE_SPECIAL
+            entry["multiplier"] = node["multiplier"]
+        nodes.append(entry)
+
+    levels = profile["tech_nodes"]
+    layer_locale = tech_locale.get("layers") or {}
+    layers = []
+    for layer in tech_tree.TECH_LAYERS:
+        meta = layer_locale.get(str(layer["id"]), {})
+        unlock = layer.get("unlock")
+        layers.append({
+            "id": layer["id"],
+            "name": meta.get("name", f"Layer {layer['id']}"),
+            "desc": meta.get("desc", ""),
+            "color": layer.get("color", "#49e6e0"),
+            "core_id": layer["core_id"],
+            "unlock": {"node": unlock[0], "level": unlock[1]} if unlock else None,
+            "unlocked": tech_tree.layer_unlocked(layer["id"], levels),
+        })
+
+    stats = {}
+    for key in tech_tree.BONUS_KEYS:
+        meta = stat_locale.get(key, {})
+        stats[key] = {
+            "label": meta.get("label", key),
+            "format": meta.get("format", "flat"),
+        }
+
+    return {
+        "coins": profile["coins"],
+        "infinite_coins": profile["infinite_coins"],
+        "levels": levels,
+        "bonuses": tech_tree.calculate_bonuses(levels),
+        "branches": branches,
+        "layers": layers,
+        "nodes": nodes,
+        "stats": stats,
+        "canvas": tech_tree.TECH_CANVAS,
+        "core_id": tech_tree.CORE_NODE_ID,
+        "core_multiplier": tech_tree.CORE_MULTIPLIER,
+    }
+
+
+@app.get("/tech")
+def tech_page():
+    """科技树：取代旧装备工坊 / 衣柜。"""
     language = request.args.get("lang", request.cookies.get("lang", "zh"))
+    if language not in LOCALE_PACKAGES:
+        language = "zh"
     return render_template(
-        "equipment.html",
+        "tech.html",
         profile=profile_snapshot(),
-        draw_price=player_save.EQUIPMENT_DRAW_PRICE,
-        slots=player_save.EQUIPMENT_SLOTS,
-        qualities=player_save.EQUIPMENT_QUALITIES,
-        quality_colors=player_save.EQUIPMENT_QUALITY_COLORS,
-        slot_labels=player_save.EQUIPMENT_SLOT_LABELS,
-        quality_labels=player_save.EQUIPMENT_QUALITY_LABELS,
+        tech_state=localized_tech_state(language),
     )
 
 
+@app.get("/equipment")
 @app.get("/backpack")
 @app.get("/wardrobe")
-def backpack_page():
-    """衣柜：查看与管理已拥有的装备。"""
-    language = request.args.get("lang", request.cookies.get("lang", "zh"))
-    return render_template(
-        "backpack.html",
-        profile=profile_snapshot(),
-        slots=player_save.EQUIPMENT_SLOTS,
-        qualities=player_save.EQUIPMENT_QUALITIES,
-        quality_colors=player_save.EQUIPMENT_QUALITY_COLORS,
-        slot_labels=player_save.EQUIPMENT_SLOT_LABELS,
-        quality_labels=player_save.EQUIPMENT_QUALITY_LABELS,
-    )
+def legacy_equipment_redirect():
+    """旧装备 / 衣柜入口统一重定向到科技树，旧书签不至于 404。"""
+    return redirect("/tech")
 
 
 @app.get("/api/profile")
@@ -2242,65 +2323,28 @@ def api_shop_buy_road_transition():
     })
 
 
-@app.get("/api/equipment/state")
-def api_equipment_state():
-    """装备系统完整状态：背包、装配、属性加成、抽取价格。"""
-    profile = player_save.load()
-    return jsonify({
-        "ok": True,
-        "inventory": profile.get("equipment_inventory", []),
-        "loadout": profile.get("equipment_loadout", {}),
-        "bonuses": player_save.calculate_equipment_bonuses(profile),
-        "draw_price": player_save.EQUIPMENT_DRAW_PRICE,
-        "coins": profile["coins"],
-        "infinite_coins": profile["infinite_coins"],
-    })
+@app.get("/api/tech/state")
+def api_tech_state():
+    """科技树完整状态：节点等级、加成、金币与本地化文案。"""
+    language = request.args.get("lang", request.cookies.get("lang", "zh"))
+    if language not in LOCALE_PACKAGES:
+        language = "zh"
+    return jsonify({"ok": True, **localized_tech_state(language)})
 
 
-@app.post("/api/equipment/draw")
-def api_equipment_draw():
-    """花费金币抽取一件装备。"""
-    result = player_save.purchase_draw()
-    if not result["ok"]:
-        return jsonify({"ok": False, "reason": result["reason"], **profile_snapshot()}), 400
-    return jsonify({"ok": True, "item": result["item"], **profile_snapshot()})
-
-
-@app.post("/api/equipment/equip")
-def api_equipment_equip():
-    """装配指定装备。"""
-    body = request.get_json(silent=True) or {}
-    equip_id = str(body.get("equip_id", "")).strip()
-    if not equip_id:
+@app.post("/api/tech/upgrade")
+def api_tech_upgrade():
+    """升级一个科技节点；空参数/非法请求一律 400，不会 500。"""
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"ok": False, "reason": "invalid", **profile_snapshot()}), 400
+    node_id = str(body.get("node_id", "") or "").strip()
+    if not node_id:
         return jsonify({"ok": False, "reason": "missing_id", **profile_snapshot()}), 400
-    result = player_save.equip_item(equip_id)
-    if not result["ok"]:
-        return jsonify({"ok": False, "reason": result["reason"], **profile_snapshot()}), 400
-    return jsonify({"ok": True, "loadout": result["loadout"], **profile_snapshot()})
-
-
-@app.post("/api/equipment/unequip")
-def api_equipment_unequip():
-    """卸下指定槽位。"""
-    body = request.get_json(silent=True) or {}
-    slot = str(body.get("slot", "")).strip()
-    if slot not in player_save.EQUIPMENT_SLOTS:
-        return jsonify({"ok": False, "reason": "bad_slot", **profile_snapshot()}), 400
-    result = player_save.unequip_slot(slot)
-    return jsonify({"ok": True, "loadout": result["loadout"], **profile_snapshot()})
-
-
-@app.post("/api/equipment/delete")
-def api_equipment_delete():
-    """从背包删除一件装备（若已装配先卸下）。"""
-    body = request.get_json(silent=True) or {}
-    equip_id = str(body.get("equip_id", "")).strip()
-    if not equip_id:
-        return jsonify({"ok": False, "reason": "missing_id", **profile_snapshot()}), 400
-    result = player_save.delete_equipment(equip_id)
-    if not result["ok"]:
-        return jsonify({"ok": False, "reason": result["reason"], **profile_snapshot()}), 400
-    return jsonify({"ok": True, **profile_snapshot()})
+    result = player_save.purchase_tech_upgrade(node_id)
+    payload = {**profile_snapshot(), **result}
+    payload["ok"] = result["ok"]
+    return jsonify(payload), 200 if result["ok"] else 400
 
 
 @app.post("/api/run/settle")
@@ -3533,7 +3577,8 @@ def battle():
         map_event_key = "MAP_EVENT_MULTIPLAYER"
     locale_ui = get_locale(lang)["ui"]
     localized = {hero["id"]: hero for hero in localized_heroes(lang)}
-    equipment_bonuses = player_save.calculate_equipment_bonuses()
+    # 联机对局（合作/对抗）统一不应用科技树加成，保证公平；单机、训练场与剧情照常生效
+    tech_bonuses = {} if multiplayer_config else player_save.calculate_tech_bonuses()
     transition_map_name = locale_ui[map_name_key]
     transition_event = locale_ui[map_event_key]
     if multiplayer_config and multiplayer_config["mode"] == "duel":
@@ -3560,7 +3605,7 @@ def battle():
         story_context=story_context,
         transition_map_name=transition_map_name,
         transition_event=transition_event,
-        equipment_bonuses=equipment_bonuses,
+        tech_bonuses=tech_bonuses,
         weapon_type=player["weapon_type"],
         weapon_types=list(WEAPON_TYPES),
         weapon_relations=WEAPON_RELATIONS,

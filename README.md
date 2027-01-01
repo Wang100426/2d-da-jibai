@@ -8,14 +8,14 @@
 
 《2D大击败》是一款赛博风 2D 战斗竞技场游戏，技术栈为 **Flask + 原生 HTML/CSS/TypeScript**，桌面版用 **Electron** 封装、**PyInstaller** 打包后端。选择英雄，在霓虹废墟中迎战敌潮、挑战 AI，或与局域网好友并肩作战。
 
-游戏支持中文 / English / 日本語三种界面，英文名为 **2DFight Arena**，日文名为 **2D大撃破**。当前版本 **3.2.0-bdn**。
+游戏支持中文 / English / 日本語三种界面，英文名为 **2DFight Arena**，日文名为 **2D大撃破**。当前版本 **3.2.0-ultra**。
 
 ## 目录
 
 - [特性总览](#特性总览)
 - [游戏模式](#游戏模式)
 - [英雄](#英雄)
-- [装备系统](#装备系统)
+- [科技树系统](#科技树系统)
 - [地图](#地图)
 - [剧情模式](#剧情模式)
 - [操作](#操作)
@@ -32,8 +32,8 @@
 | **英雄** | 10 位，7 位免费 + 3 位金币解锁，每位都有独立被动与三技能升阶 |
 | **地图** | 10 张赛博场景，每张带随机事件与独立地形 |
 | **模式** | 单机肉鸽 / 人机对抗（先赢四分）/ 局域网联机 |
-| **养成** | 金币结算、英雄商店、存档导入导出、装备抽取与装配 |
-| **装备** | 5 个位置 × 5 种品质，属性直接带进战斗 |
+| **养成** | 金币结算、英雄商店、存档导入导出、科技树升级 |
+| **科技树** | 三阶共 43 个节点：一阶 5 系 × 3 层 + 5 交会 + 奇点核心；点亮奇点解锁二阶；点亮二阶归一奇点解锁三阶（终焉奇点），加成直接带进战斗 |
 | **语言** | 简体中文 / English / 日本語，三份语言包键结构一致 |
 | **画面** | 全站点击与过场动画、启动画面、战斗渲染优化 |
 
@@ -133,30 +133,84 @@
 
 「同一次施法对同一敌人只记 1 层被动」由 `resonanceCasts` 集合保证——碟片风暴一次扔 10 枚，但每张碟片共用同一个 `castId`，所以对单个敌人只 +1 层。需要 3 次**施法**才能叠满。
 
-## 装备系统
+## 科技树系统
 
-1.9.0 起加入。数据定义在 `player_save.py` 顶部。
+原装备系统在 3.2 开发线整体升级为科技树。数据定义在 `tech_tree.py`（唯一数据源），存档读写与购买在 `player_save.py`，页面 `/tech`。
 
-| 位置 | 属性 | 白色基础值 | 传说（×3） |
+五条基础分支（火力 / 战术 / 机动 / 能量 / 装甲）各 3 层：tier1 满 5 级 → tier2 满 3 级 → tier3 限 1 级；相邻的**两条**分支的 tier2 满级后汇合成 tier4 **交会节点**（双色六边形），5 条分支的 tier3 全点亮后解锁 tier5 **奇点核心**。一阶共 21 个节点。
+
+| 分支 | tier1（5 级：60/100/160/270/440） | tier2（3 级：300/540/970，需 tier1 3 级） | tier3（1 级：2400，需 tier1 满 + tier2 满） |
 | --- | --- | --- | --- |
-| 武器 `weapon` | 攻击 | 5 | 15 |
-| 头盔 `helmet` | 防御 | 3 | 9 |
-| 护甲 `armor` | 生命上限 | 20 | 60 |
-| 靴子 `boots` | 移速 | 5 | 15 |
-| 饰品 `accessory` | 能量上限 | 10 | 30 |
+| 火力 `firepower` | 膛线校准 `caliber`：攻击 +3/级 | 暴击矩阵 `crit_matrix`：暴击率 +3%/级 | 过载弹链 `overload`：伤害倍率 +10% |
+| 装甲 `armor` | 复合装甲 `plating`：生命上限 +20/级 | 反应装甲 `reactive_armor`：伤害减免 +2%/级 | 不屈协议 `undying`：生命上限 +50、减伤 +3% |
+| 机动 `mobility` | 推进器 `thruster`：移速 +4/级 | 闪避力场 `evade_field`：闪避 +2%/级 | 相位跃迁 `phase_jump`：移速 +8、闪避 +3% |
+| 能量 `energy` | 电池组 `battery`：能量上限 +12/级 | 回充回路 `regen_loop`：能量回复 +0.2/级 | 超频时钟 `overclock`：冷却缩减 +8% |
+| 战术 `tactics` | 扳机组 `trigger`：攻速 +0.1/级 | 回血回路 `blood_loop`：吸血 +1.5%/级 | 战斗专精 `combat_mastery`：攻速 +0.25、吸血 +3% |
 
-| 品质 | 倍率 | 抽取权重 |
+**交会节点（tier4，2 级：1200/2000，需两系 tier2 满级）**：
+
+| 交会 | 节点 | 每级加成 |
 | --- | --- | --- |
-| 普通 `common` | ×1.0 | 40 |
-| 精良 `uncommon` | ×1.5 | 30 |
-| 稀有 `rare` | ×2.0 | 20 |
-| 史诗 `epic` | ×2.5 | 8 |
-| 传说 `legendary` | ×3.0 | 2 |
+| 装甲 × 火力 | 重装火力 `juggernaut` | 攻击 +5、生命上限 +30、减伤 +1%（能打能抗） |
+| 火力 × 战术 | 狂战核心 `berserker` | 攻击 +4、攻速 +0.1、暴击率 +2% |
+| 战术 × 机动 | 猎杀本能 `predator` | 移速 +5、吸血 +1.5%、攻速 +0.05 |
+| 机动 × 能量 | 相位反应堆 `phase_reactor` | 移速 +5、能量上限 +30、冷却缩减 +2.5% |
+| 能量 × 装甲 | 能量壁垒 `aegis` | 生命上限 +25、减伤 +1.5%、能量回复 +0.15 |
 
-- **抽取**：`/equipment` 页单抽 **100 金币**，位置与品质随机，数值 = 基础值 × 品质倍率（四舍五入取整）
-- **装配**：5 个位置各装 1 件，属性在战斗初始化时应用，暂停面板可看到装备加成
-- **背包**：`/backpack` 页查看全部库存，可装备、卸下、分解
-- **测试存档**：`save/profile.json` 内含 5 位置 × 5 品质共 25 件，并自动装配每槽传说品质
+**核心（tier5）**：奇点核心 `singularity`，6000 金币，需五系 tier3 全部点亮，全部科技加成 ×1.1（同时自动解锁二阶科技）。
+
+### 二阶科技（`/tech` 顶部切换）
+
+点亮一阶奇点核心后二阶自动解锁，页面顶部的切换菜单可在一阶 / 二阶之间切换（未解锁时显示「未解锁」）。二阶节点更强、更贵，且一阶核心的 ×1.1 同样作用于二阶加成：
+
+| 二阶分支（3 级：2400/4000/6800） | 每级加成 |
+| --- | --- |
+| 火力 `asc_firepower` 湮灭校准 | 攻击 +10、暴击率 +4% |
+| 装甲 `asc_armor` 奇点装甲 | 生命上限 +130、伤害减免 +2.5% |
+| 机动 `asc_mobility` 跃迁引擎 | 移速 +14、闪避 +3% |
+| 能源 `asc_energy` 零点反应炉 | 能量上限 +55、能量回复 +0.45、冷却缩减 +3% |
+| 战术 `asc_tactics` 主宰律动 | 攻击 +4、攻速 +0.05、吸血 +3% |
+
+**二阶交会节点（2 级：5200/8800，需对应两条二阶分支满 3 级）**：
+
+| 二阶交会 | 节点 | 每级加成 |
+| --- | --- | --- |
+| 装甲 × 火力 | 天罚重装 `asc_juggernaut` | 攻击 +12、生命上限 +90、伤害减免 +2% |
+| 火力 × 战术 | 聚变狂潮 `asc_berserker` | 攻击 +10、攻速 +0.02、暴击率 +3% |
+| 战术 × 机动 | 暗影猎杀 `asc_predator` | 移速 +12、吸血 +3%、攻速 +0.02 |
+| 机动 × 能源 | 虚数反应堆 `asc_phase_reactor` | 移速 +12、能量上限 +65、冷却缩减 +2.5% |
+| 能源 × 装甲 | 永昼壁垒 `asc_aegis` | 生命上限 +90、伤害减免 +2%、能量回复 +0.4 |
+
+**二阶核心**：归一奇点 `asc_singularity`，15000 金币，需五条二阶分支全部满 3 级，**二阶**全部科技加成额外 ×1.25（在一阶 ×1.1 之后叠乘）。
+
+### 三阶科技（`/tech` 顶部切换）
+
+点亮二阶归一奇点后三阶自动解锁，页面顶部切换菜单变为一阶 / 二阶 / 三阶三档（未解锁显示「未解锁」，解锁瞬间自动切到该阶）。三阶为终点级数值，价格也最高：
+
+| 三阶分支（3 级：9000/15000/25000） | 每级加成 |
+| --- | --- |
+| 火力 `ult_firepower` 终焉校准 | 攻击 +22、暴击率 +5%、伤害倍率 +2% |
+| 装甲 `ult_armor` 不灭壁垒 | 生命上限 +280、伤害减免 +2% |
+| 机动 `ult_mobility` 超限跃迁 | 移速 +26、闪避 +4% |
+| 能源 `ult_energy` 永恒反应炉 | 能量上限 +120、能量回复 +0.9、冷却缩减 +1.5% |
+| 战术 `ult_tactics` 终焉律动 | 攻击 +10、吸血 +2.5%、伤害倍率 +1.5% |
+
+**三阶交会节点（2 级：19000/32000，需对应两条三阶分支满 3 级）**：
+
+| 三阶交会 | 节点 | 每级加成 |
+| --- | --- | --- |
+| 装甲 × 火力 | 终焉重装 `ult_juggernaut` | 攻击 +28、生命上限 +220、伤害减免 +2%、伤害倍率 +2% |
+| 火力 × 战术 | 聚变终潮 `ult_berserker` | 攻击 +22、暴击率 +3%、伤害倍率 +3% |
+| 战术 × 机动 | 暗影终猎 `ult_predator` | 移速 +24、吸血 +3%、伤害倍率 +2.5% |
+| 机动 × 能源 | 虚数终炉 `ult_phase_reactor` | 移速 +24、能量上限 +150、冷却缩减 +1.5% |
+| 能源 × 装甲 | 永昼终壁 `ult_aegis` | 生命上限 +220、伤害减免 +2%、能量回复 +0.9、吸血 +1% |
+
+**三阶核心**：终焉奇点 `ult_singularity`，60000 金币，需五条三阶分支全部满 3 级，**三阶**全部科技加成额外 ×1.5（在一阶 ×1.1 之后叠乘）。三阶共 21 + 11 + 11 = 43 个节点。
+
+- **购买**：`/tech` 点节点选中查看当前等级与下一级效果，再点「升级」确认；前置不足 / 金币不足 / 已满级都会被拒绝。API：`GET /api/tech/state`、`POST /api/tech/upgrade`（`{"node_id": "..."}`）；`state.layers` 给出两阶名称与解锁状态，每个节点带 `layer`（1/2）
+- **战斗生效**：`/battle` 把加成通过 `window.MAP_CONFIG.techBonuses` 注入，单机 / 训练场 / 剧情生效，联机对局为 `{}`；暂停面板可见科技攻击加成
+- **旧入口兼容**：`/equipment`、`/backpack`、`/wardrobe` 全部 302 到 `/tech`
+- **旧存档自动迁移**：读到 `equipment_inventory` / `equipment_loadout` 时按品质退币（普通 80 / 精良 120 / 稀有 160 / 史诗 200 / 传说 240），写入 `version: 6` 的 `tech_nodes` 结构并抹掉旧字段，重复读档不会二次退币
 
 ## 地图
 
@@ -237,7 +291,7 @@
 - `app.py` 的 `/battle` 解析 `story` / `node`，注入 `window.STORY_BATTLE = { chapter, node, target_waves, hero, return_url, map_theme, waves }`
 - `map.ts` 只加了几处钩子：`finishRun()` 判负、`updateWaveSpawner()` 达标判胜、结果跳回剧情页；敌人渲染、技能、AI、碰撞全部复用原有实现
 - 剧情战斗**不触发肉鸽金币结算**（`coinSettlementEnabled()` 排除），奖励改由 `reward` 节点发放
-- 剧情战斗**不弹肉鸽强化**：一波清完 2.2 秒后直接进下一波，强度只由装备与英雄决定
+- 剧情战斗**不弹肉鸽强化**：一波清完 2.2 秒后直接进下一波，强度只由科技树与英雄决定
 - 剧情战斗**不叠加地图随机事件**，避免剧本事件与随机事件同时扣血
 - 剧情战斗**地图锁定**：`battle.map_theme` 写哪张就打哪张；没写就是 1V1 竞技场
 - 剧情战斗**不跑随机地图事件**，过场页也显示「剧情战斗 · 无随机地图事件」，不会挂上该地图的随机事件文案
@@ -306,7 +360,7 @@ locale/story/RC-H01.zh.json   → 英雄剧情卡
 
 ### 存档结构
 
-剧情进度存在游戏存档的独立子结构里，与金币、英雄、装备互不干扰：
+剧情进度存在游戏存档的独立子结构里，与金币、英雄、科技树互不干扰：
 
 ```json
 {
@@ -477,19 +531,20 @@ mh render .tmp/opening.mov --json '{"codec":"prores-422"}'   # 60fps 母版
 | 打包版本 | `%LOCALAPPDATA%/2d-da-jibai/save.json` |
 | 自定义 | 环境变量 `DAJIBAI_SAVE` 指定完整路径 |
 
-存档结构（`version: 2`）：
+存档结构（`version: 6`）：
 
 ```json
 {
-  "version": 2,
+  "version": 6,
   "coins": 0,
   "infinite_coins": false,
   "unlocked_heroes": [],
-  "equipment_inventory": [],
-  "equipment_loadout": { "weapon": null, "helmet": null, "armor": null, "boots": null, "accessory": null },
+  "tech_nodes": {},
   "settled_runs": []
 }
 ```
+
+- `tech_nodes` 只记录已升级的节点 `{节点 id: 等级}`；`version` 低于 6 或含旧 `equipment_inventory` / `equipment_loadout` 的存档读档时自动退币迁移
 
 - `infinite_coins` 设为 `true` 或把 `coins` 写成 `"infinity"` 可获得无限金币（仅供测试，界面不提供开关）
 - `settled_runs` 是防止同一局重复发币的账本，重置存档时会保留
@@ -500,7 +555,8 @@ mh render .tmp/opening.mov --json '{"codec":"prores-422"}'   # 60fps 母版
 ```text
 2d-da-jibai/
 ├─ app.py                  Flask 入口 + HEROES 英雄唯一数据源
-├─ player_save.py          存档读写、金币结算、装备定义与抽取
+├─ tech_tree.py            科技树唯一数据源（节点 / 价格 / 前置 / 交会 / 加成 / 旧装备退币表）
+├─ player_save.py          存档读写、金币结算、科技树购买与旧存档迁移
 ├─ map_codex.py            地图图鉴数据（布局 / 配色 / 障碍）
 ├─ story_script.py         剧情脚本数据（节点图 + 战斗波次配置）
 ├─ desktop_server.py       桌面版启动的后端服务（输出 ready 端口）
@@ -509,7 +565,7 @@ mh render .tmp/opening.mov --json '{"codec":"prores-422"}'   # 60fps 母版
 ├─ frontend/               TypeScript 源码（每个页面一份）
 │  ├─ map.ts               战斗与地图逻辑（最大的一块）
 │  ├─ select.ts / codex.ts / shop.ts / save.ts
-│  ├─ multiplayer.ts / equipment.ts / backpack.ts / mode.ts
+│  ├─ multiplayer.ts / tech.ts / mode.ts
 │  ├─ story_engine.ts      剧情状态机（纯逻辑，可单测）
 │  ├─ story_wave.ts / battle_space.ts  波次数值 / 场地几何（纯逻辑，可单测）
 │  └─ story.ts / choose_story.ts   剧情执行页 / 剧情选择页
@@ -519,7 +575,7 @@ mh render .tmp/opening.mov --json '{"codec":"prores-422"}'   # 60fps 母版
 │  ├─ intro.js / loading-motion.js / intro/*.mp4   首页与战场视频
 │  ├─ home-background.png / gamecom.png / 图标
 │  └─ page-transition.js   站内跳转淡出过场
-├─ templates/              Jinja2 模板（index / mode / select / battle / shop / codex / equipment / backpack / multiplayer / story / story_choose）
+├─ templates/              Jinja2 模板（index / mode / select / battle / shop / codex / tech / multiplayer / story / story_choose）
 ├─ tests/                  剧情引擎测试（node:test）与章节 fixture
 ├─ opening-animation/      入场动画（MotionHarness Standard 工程，含健康游戏忠告片头）
 ├─ waiting-start-motion/   待机循环动画（4 秒无缝，等待空格 / 点击进入）
@@ -694,14 +750,14 @@ Licensed under [MIT + No Capture License (MITNC-1.1)](LICENSE) (`LicenseRef-MITN
 
 2DFight Arena is a cyberpunk 2D combat arena built with **Flask + plain HTML/CSS/TypeScript**. The desktop build wraps it in **Electron** with a **PyInstaller**-packaged backend. Pick a hero, fight through neon ruins, challenge an AI opponent, or battle alongside friends over a local network.
 
-The interface ships in Chinese, English, and Japanese (2D大撃破). Current version: **3.2.0-go-patch01**.
+The interface ships in Chinese, English, and Japanese (2D大撃破). Current version: **3.2.0-ultra**.
 
 ## Contents
 
 - [Feature overview](#feature-overview)
 - [Game modes](#game-modes)
 - [Heroes](#heroes)
-- [Equipment](#equipment)
+- [Tech Tree](#tech-tree)
 - [Maps](#maps)
 - [Story Mode](#story-mode)
 - [Controls](#controls)
@@ -718,8 +774,8 @@ The interface ships in Chinese, English, and Japanese (2D大撃破). Current ver
 | **Heroes** | 10 fighters — 7 free plus 3 unlocked with coins — each with a unique passive and three tiered skills |
 | **Maps** | 7 cyber arenas, each with its own terrain and random event |
 | **Modes** | Solo roguelike / AI duel (first to four) / LAN multiplayer |
-| **Progression** | Coin settlement, hero shop, save import-export, equipment draw and loadout |
-| **Equipment** | 5 slots × 5 rarities, bonuses applied directly in combat |
+| **Progression** | Coin settlement, hero shop, save import-export, tech tree upgrades |
+| **Tech Tree** | 43 nodes across three tiers: Tier 1 has 5 branches × 3 levels + 5 fusions + Singularity Core; lighting it unlocks Tier 2; lighting Tier 2's Convergence Singularity unlocks Tier 3 (Omega Singularity), bonuses apply in combat |
 | **Languages** | Simplified Chinese / English / Japanese, with identical key structures |
 | **Presentation** | Site-wide click and transition animations, launch screen, optimized battle rendering |
 
@@ -819,30 +875,84 @@ Lunar Expansion drops the extra meteor on an enemy **inside cast range that is n
 
 "Each cast counts only 1 stack per enemy" is enforced by the `resonanceCasts` set: Disc Storm throws 10 records but they all share one `castId`, so a single enemy only gains 1 stack. It takes **3 casts** to fill the meter.
 
-## Equipment
+## Tech Tree
 
-Added in 1.9.0. All definitions live at the top of `player_save.py`.
+The old equipment system was upgraded into a tech tree along the 3.2 line. All definitions live in `tech_tree.py` (single source of truth); save read/write and purchases live in `player_save.py`; the page is `/tech`.
 
-| Slot | Stat | Common base | Legendary (×3) |
+Five base branches (Firepower / Tactics / Mobility / Energy / Armor) each have 3 tiers: tier1 up to level 5 → tier2 up to level 3 → tier3 level 1. When the tier2 nodes of two adjacent branches are maxed, they converge into a tier4 **junction node** (two-tone hexagon); once all five tier3 nodes are lit, the tier5 **Singularity Core** unlocks. Tier 1 has 21 nodes.
+
+| Branch | tier1 (5 levels: 60/100/160/270/440) | tier2 (3 levels: 300/540/970, needs tier1 lv3) | tier3 (1 level: 2400, needs tier1 max + tier2 max) |
 | --- | --- | --- | --- |
-| Weapon `weapon` | Attack | 5 | 15 |
-| Helmet `helmet` | Defense | 3 | 9 |
-| Armor `armor` | Max HP | 20 | 60 |
-| Boots `boots` | Movement speed | 5 | 15 |
-| Accessory `accessory` | Max energy | 10 | 30 |
+| Firepower `firepower` | Caliber `caliber`: +3 attack / lv | Crit Matrix `crit_matrix`: +3% crit / lv | Overload `overload`: +10% damage multiplier |
+| Armor `armor` | Plating `plating`: +20 max HP / lv | Reactive Armor `reactive_armor`: +2% damage reduction / lv | Undying `undying`: +50 max HP, +3% damage reduction |
+| Mobility `mobility` | Thruster `thruster`: +4 speed / lv | Evade Field `evade_field`: +2% dodge / lv | Phase Jump `phase_jump`: +8 speed, +3% dodge |
+| Energy `energy` | Battery `battery`: +12 max energy / lv | Regen Loop `regen_loop`: +0.2 energy regen / lv | Overclock `overclock`: +8% cooldown reduction |
+| Tactics `tactics` | Trigger `trigger`: +0.1 attack speed / lv | Blood Loop `blood_loop`: +1.5% lifesteal / lv | Combat Mastery `combat_mastery`: +0.25 attack speed, +3% lifesteal |
 
-| Rarity | Multiplier | Draw weight |
+**Junction nodes (tier4, 2 levels: 1200/2000, requires both tier2 nodes maxed)**:
+
+| Junction | Node | Bonus per level |
 | --- | --- | --- |
-| Common `common` | ×1.0 | 40 |
-| Uncommon `uncommon` | ×1.5 | 30 |
-| Rare `rare` | ×2.0 | 20 |
-| Epic `epic` | ×2.5 | 8 |
-| Legendary `legendary` | ×3.0 | 2 |
+| Armor × Firepower | Juggernaut `juggernaut` | +5 attack, +30 max HP, +1% damage reduction |
+| Firepower × Tactics | Berserker `berserker` | +4 attack, +0.1 attack speed, +2% crit |
+| Tactics × Mobility | Predator `predator` | +5 speed, +1.5% lifesteal, +0.05 attack speed |
+| Mobility × Energy | Phase Reactor `phase_reactor` | +5 speed, +30 max energy, +2.5% cooldown reduction |
+| Energy × Armor | Aegis `aegis` | +25 max HP, +1.5% damage reduction, +0.15 energy regen |
 
-- **Draw**: **100 coins** per pull on `/equipment`; slot and rarity are random, and the value is base × rarity multiplier, rounded
-- **Loadout**: one item per slot across 5 slots; bonuses apply when combat starts, and the pause panel shows the total
-- **Backpack**: `/backpack` lists everything you own and lets you equip, unequip, or dismantle
-- **Test save**: `save/profile.json` ships with all 25 pieces (5 slots × 5 rarities) and legendary gear equipped in every slot
+**Core (tier5)**: Singularity `singularity`, 6000 coins, requires all five tier3 nodes, multiplies every tech bonus by ×1.1 (and unlocks Tier 2 tech automatically).
+
+### Tier 2 Tech (switch at the top of `/tech`)
+
+Lighting the Tier 1 Singularity Core auto-unlocks Tier 2; the switch menu at the top center of `/tech` toggles between Tier 1 and Tier 2 (shows "LOCKED" until then). Tier 2 nodes are stronger and pricier, and the Tier 1 core's ×1.1 also applies to them:
+
+| Tier 2 branch (3 levels: 2400/4000/6800) | Bonus per level |
+| --- | --- |
+| Firepower `asc_firepower` Annihilation Calibration | +10 attack, +4% crit chance |
+| Armor `asc_armor` Singularity Plating | +130 max HP, +2.5% damage reduction |
+| Mobility `asc_mobility` Warp Engine | +14 speed, +3% dodge |
+| Energy `asc_energy` Zero-Point Reactor | +55 max energy, +0.45 energy regen, +3% cooldown reduction |
+| Tactics `asc_tactics` Dominion Rhythm | +4 attack, +0.05 attack speed, +3% lifesteal |
+
+**Tier 2 junction nodes (2 levels: 5200/8800, requires both Tier 2 branch nodes at level 3)**:
+
+| Tier 2 junction | Node | Bonus per level |
+| --- | --- | --- |
+| Armor × Firepower | Nemesis Juggernaut `asc_juggernaut` | +12 attack, +90 max HP, +2% damage reduction |
+| Firepower × Tactics | Fusion Berserker `asc_berserker` | +10 attack, +0.02 attack speed, +3% crit chance |
+| Tactics × Mobility | Shadow Predator `asc_predator` | +12 speed, +3% lifesteal, +0.02 attack speed |
+| Mobility × Energy | Imaginary Reactor `asc_phase_reactor` | +12 speed, +65 max energy, +2.5% cooldown reduction |
+| Energy × Armor | Eternal Aegis `asc_aegis` | +90 max HP, +2% damage reduction, +0.4 energy regen |
+
+**Tier 2 core**: Convergence Singularity `asc_singularity`, 15000 coins, requires all five Tier 2 branches at level 3, multiplies **Tier 2** bonuses by an extra ×1.25 (stacked after the Tier 1 ×1.1).
+
+### Tier 3 Tech (switch at the top of `/tech`)
+
+Lighting the Tier 2 Convergence Singularity auto-unlocks Tier 3; the switch menu becomes Tier 1 / Tier 2 / Tier 3 (locked tiers show "LOCKED", and the page hops to the tier the moment it unlocks). Tier 3 holds endgame numbers and the steepest prices:
+
+| Tier 3 branch (3 levels: 9000/15000/25000) | Bonus per level |
+| --- | --- |
+| Firepower `ult_firepower` Terminal Calibration | +22 attack, +5% crit chance, +2% damage multiplier |
+| Armor `ult_armor` Immortal Bulwark | +280 max HP, +2% damage reduction |
+| Mobility `ult_mobility` Transcendent Warp | +26 speed, +4% dodge |
+| Energy `ult_energy` Eternal Reactor | +120 max energy, +0.9 energy regen, +1.5% cooldown reduction |
+| Tactics `ult_tactics` Final Rhythm | +10 attack, +2.5% lifesteal, +1.5% damage multiplier |
+
+**Tier 3 junction nodes (2 levels: 19000/32000, requires both Tier 3 branch nodes at level 3)**:
+
+| Tier 3 junction | Node | Bonus per level |
+| --- | --- | --- |
+| Armor × Firepower | Omega Juggernaut `ult_juggernaut` | +28 attack, +220 max HP, +2% damage reduction, +2% damage multiplier |
+| Firepower × Tactics | Fusion Cataclysm `ult_berserker` | +22 attack, +3% crit chance, +3% damage multiplier |
+| Tactics × Mobility | Shadow Finale `ult_predator` | +24 speed, +3% lifesteal, +2.5% damage multiplier |
+| Mobility × Energy | Infinity Reactor `ult_phase_reactor` | +24 speed, +150 max energy, +1.5% cooldown reduction |
+| Energy × Armor | Eternal Dawn `ult_aegis` | +220 max HP, +2% damage reduction, +0.9 energy regen, +1% lifesteal |
+
+**Tier 3 core**: Omega Singularity `ult_singularity`, 60000 coins, requires all five Tier 3 branches at level 3, multiplies **Tier 3** bonuses by an extra ×1.5 (stacked after the Tier 1 ×1.1). 21 + 11 + 11 = 43 nodes total.
+
+- **Purchasing**: on `/tech`, click a node to inspect its current level and next-level effect, then click Upgrade to confirm; locked / poor / maxed states are rejected. APIs: `GET /api/tech/state`, `POST /api/tech/upgrade` (`{"node_id": "..."}`); `state.layers` lists all three tiers with unlock state, and every node carries `layer` (1/2/3)
+- **In combat**: `/battle` injects bonuses via `window.MAP_CONFIG.techBonuses` — active in solo / training / story, `{}` in multiplayer; the pause panel shows tech attack bonus
+- **Legacy routes**: `/equipment`, `/backpack`, `/wardrobe` all 302 to `/tech`
+- **Automatic save migration**: loading a save with `equipment_inventory` / `equipment_loadout` refunds coins by rarity (common 80 / uncommon 120 / rare 160 / epic 200 / legendary 240), writes the `version: 6` `tech_nodes` structure, and drops the old fields; repeated loads never refund twice
 
 ## Maps
 
@@ -920,7 +1030,7 @@ The battle implementation is **not duplicated** — only two edges connect the s
 - `/battle` in `app.py` reads `story` / `node` and injects `window.STORY_BATTLE = { chapter, node, target_waves, hero, return_url, map_theme, waves }`
 - `map.ts` adds only a handful of hooks around the existing battle loop: `finishRun()` for the loss, `updateWaveSpawner()` for the win and wave pacing, plus the redirect back. Enemy rendering, skills, AI and collision are untouched
 - Story battles **skip rogue coin settlement** (`coinSettlementEnabled()` excludes them); rewards come from `reward` nodes instead
-- Story battles **never show rogue upgrades**: a cleared wave waits 2.2s and rolls straight into the next one, so strength comes from heroes and equipment only
+- Story battles **never show rogue upgrades**: a cleared wave waits 2.2s and rolls straight into the next one, so strength comes from the tech tree and heroes only
 - Story battles **do not stack random map events** on top of scripted wave events
 - Story battle **maps are locked**: `battle.map_theme` picks the arena, and omitting it falls back to the 1V1 arena
 - Story battles **never run random map events**, and the transition screen shows "Story battle · no random map events" instead of the map's random-event blurb
@@ -989,7 +1099,7 @@ Skill `effect` supports `眩晕` (stun), `禁锢` (root), `减速` (slow), `击�
 
 ### Save layout
 
-Story progress lives in its own sub-structure of the game save, isolated from coins, heroes and equipment:
+Story progress lives in its own sub-structure of the game save, isolated from coins, heroes and the tech tree:
 
 ```json
 {
@@ -1114,15 +1224,16 @@ Save layout (`version: 2`):
 
 ```json
 {
-  "version": 2,
+  "version": 6,
   "coins": 0,
   "infinite_coins": false,
   "unlocked_heroes": [],
-  "equipment_inventory": [],
-  "equipment_loadout": { "weapon": null, "helmet": null, "armor": null, "boots": null, "accessory": null },
+  "tech_nodes": {},
   "settled_runs": []
 }
 ```
+
+- `tech_nodes` only stores upgraded nodes as `{node id: level}`; saves below version 6 (or carrying the old `equipment_inventory` / `equipment_loadout`) are refunded and migrated on load
 
 - Set `infinite_coins` to `true`, or write `"coins": "infinity"`, for unlimited coins (test only — there is deliberately no in-game toggle)
 - `settled_runs` is the ledger that prevents the same run from paying out twice and survives a save reset
@@ -1133,7 +1244,8 @@ Save layout (`version: 2`):
 ```text
 2d-da-jibai/
 ├─ app.py                  Flask entry point + HEROES, the hero source of truth
-├─ player_save.py          Save I/O, coin settlement, equipment definitions and draws
+├─ tech_tree.py            Single source for the tech tree (nodes / costs / prereqs / junctions / bonuses / legacy refunds)
+├─ player_save.py          Save I/O, coin settlement, tech tree purchases and legacy save migration
 ├─ map_codex.py            Map codex data (layout / palette / obstacles)
 ├─ story_script.py         Story script data (node graph + battle wave config)
 ├─ desktop_server.py       Backend launched by the desktop build (emits the ready port)
@@ -1142,7 +1254,7 @@ Save layout (`version: 2`):
 ├─ frontend/               TypeScript sources (one per page)
 │  ├─ map.ts               Combat and map logic (the largest module)
 │  ├─ select.ts / codex.ts / shop.ts / save.ts
-│  ├─ multiplayer.ts / equipment.ts / backpack.ts / mode.ts
+│  ├─ multiplayer.ts / tech.ts / mode.ts
 │  ├─ story_engine.ts      Story state machine (pure logic, unit-tested)
 │  ├─ story_wave.ts / battle_space.ts  Wave numbers / battlefield geometry (pure, unit-tested)
 │  └─ story.ts / choose_story.ts   Story runner / story select
@@ -1152,7 +1264,7 @@ Save layout (`version: 2`):
 │  ├─ intro.js / loading-motion.js / intro/*.mp4   Intro & battle videos
 │  ├─ home-background.png / gamecom.png / icons
 │  └─ page-transition.js   Fade-out transition for in-site navigation
-├─ templates/              Jinja2 templates (index / mode / select / battle / shop / codex / equipment / backpack / multiplayer / story / story_choose)
+├─ templates/              Jinja2 templates (index / mode / select / battle / shop / codex / tech / multiplayer / story / story_choose)
 ├─ tests/                  Story engine tests (node:test) and chapter fixture
 ├─ opening-animation/      Intro animation (incl. health-game compliance splash)
 ├─ waiting-start-motion/   Waiting loop (seamless 4s, waits for SPACE / click)
